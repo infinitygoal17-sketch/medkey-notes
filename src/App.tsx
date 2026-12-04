@@ -54,7 +54,7 @@ function Marquee() {
         const t = trackRef.current;
         if (!t || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         let raf = 0; let x = 0; let last = performance.now();
-        const SPEED = 0.11; // px per ms
+        const SPEED = 0.045; // px per ms
         const step = (now: number) => {
             const half = t.scrollWidth / 2;
             if (half > 0) {
@@ -153,12 +153,13 @@ function Home({ c }: { c: Ctx }) {
     }, []);
     const count = c.mods.filter(m => m.year === n).length;
     return <>
-        <section className="mk-hero mk-hero-v2" onMouseMove={e => { const el = e.currentTarget; const r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`); }}>
+        <section className="mk-hero mk-hero-v2">
+            <div className="mk-hero-copy">
+                <motion.p className="mk-kick" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: 'easeOut' }}><svg className="mk-kick-ecg" viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H16 L22 10 L27 3 L32 17 L37 10 H60" fill="none" /></svg>{d.heroKicker}</motion.p>
+                <h1><TextAnimation divideBy="word" delay={0.1}>{t('heroTitle')}</TextAnimation></h1>
+                <motion.p className="mk-hero-sub" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.5, ease: 'easeOut' }}>{t('heroSub')}</motion.p>
+            </div>
             <PulseShelf />
-            <div className="mk-spot" aria-hidden="true" />
-            <motion.p className="mk-kick" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: 'easeOut' }}><svg className="mk-kick-ecg" viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H16 L22 10 L27 3 L32 17 L37 10 H60" fill="none" /></svg>{d.heroKicker}</motion.p>
-            <h1><TextAnimation divideBy="word" delay={0.1}>{t('heroTitle')}</TextAnimation></h1>
-            <motion.p className="mk-hero-sub" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.5, ease: 'easeOut' }}>{t('heroSub')}</motion.p>
         </section>
         <Marquee />
         <YearTabs n={n} setN={setN} />

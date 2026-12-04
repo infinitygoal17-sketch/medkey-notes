@@ -1,65 +1,112 @@
 import React from "react";
 
 /**
- * PulseShelf — MedKey hero visual.
- * An ECG heartbeat trace with a glowing pulse traveling along it,
- * over a shelf of book spines. Themes itself via CSS vars (--acc, --line, --mute).
+ * PulseShelf — MedKey hero illustration.
+ * A small library of medical books resting on a shelf, with one calm
+ * heartbeat line drawn above it. A soft light travels along the line now
+ * and then. Every colour comes from CSS variables, so it follows the theme.
  */
 
-const BEAT = (x: number) =>
-    `L${x + 60} 100 Q${x + 70} 90 ${x + 80} 100 L${x + 112} 100 L${x + 120} 58 L${x + 130} 132 L${x + 140} 100 L${x + 160} 100 Q${x + 180} 78 ${x + 200} 100 L${x + 300} 100`;
+const SHELF_Y = 282;
 
-const ECG = "M0 100 " + [0, 300, 600, 900].map(BEAT).join(" ");
+type Book = { x: number; w: number; h: number; tone: string; label: string; lean?: number };
 
-const SPINES_LEFT = [
-    { x: 380, w: 22, h: 66, c: "b1", r: 0 },
-    { x: 406, w: 27, h: 82, c: "b2", r: 0 },
-    { x: 437, w: 19, h: 58, c: "b1", r: 0 },
-    { x: 460, w: 24, h: 74, c: "b3", r: 0 },
-    { x: 488, w: 21, h: 63, c: "b1", r: 0 },
-    { x: 513, w: 25, h: 78, c: "b2", r: 0 },
-    { x: 542, w: 18, h: 60, c: "b4", r: -9 },
-];
-const SPINES_RIGHT = [
-    { x: 640, w: 24, h: 76, c: "b2", r: 0 },
-    { x: 668, w: 20, h: 62, c: "b1", r: 0 },
-    { x: 692, w: 26, h: 84, c: "b3", r: 0 },
-    { x: 722, w: 19, h: 58, c: "b1", r: 0 },
-    { x: 745, w: 23, h: 70, c: "b2", r: 0 },
-    { x: 772, w: 21, h: 64, c: "b1", r: 0 },
-    { x: 797, w: 18, h: 56, c: "b4", r: 8 },
+// Upright spines, left to right. `lean` tilts a book against its neighbour.
+const UPRIGHT: Book[] = [
+    { x: 48, w: 36, h: 168, tone: "t1", label: "ANATOMY" },
+    { x: 86, w: 28, h: 146, tone: "t2", label: "PHYSIOLOGY" },
+    { x: 116, w: 40, h: 186, tone: "t3", label: "PATHOLOGY" },
+    { x: 158, w: 25, h: 134, tone: "t4", label: "HISTOLOGY" },
+    { x: 185, w: 33, h: 160, tone: "t5", label: "BIOCHEMISTRY" },
+    { x: 256, w: 27, h: 150, tone: "t1", label: "PHARMACOLOGY", lean: -14 },
 ];
 
-const SHELF_Y = 218;
+// A short stack lying flat, bottom to top.
+const STACK = [
+    { x: 300, w: 140, h: 22, tone: "t6" },
+    { x: 308, w: 126, h: 18, tone: "t2" },
+    { x: 303, w: 132, h: 20, tone: "t1" },
+];
 
-function Spine({ x, w, h, c, r }: { x: number; w: number; h: number; c: string; r: number }) {
+// One clean beat between two long flat runs.
+const ECG = "M0 72 H236 L250 72 L258 60 L266 72 L276 72 L284 30 L296 112 L306 72 L318 72 Q330 56 342 72 H480";
+
+function Spine({ b, i }: { b: Book; i: number }) {
+    const top = SHELF_Y - b.h;
+    const cx = b.x + b.w / 2;
+    const inner = (
+        <>
+            <rect x={b.x} y={top} width={b.w} height={b.h} rx={3.5} className={`bk-body ${b.tone}`} />
+            <rect x={b.x} y={top} width={4} height={b.h} rx={2} className="bk-edge" />
+            <rect x={b.x + 5} y={top + 14} width={b.w - 10} height={2.5} rx={1} className="bk-band" />
+            <rect x={b.x + 5} y={top + 20} width={b.w - 10} height={1.2} rx={.6} className="bk-band" />
+            <rect x={b.x + 5} y={SHELF_Y - 22} width={b.w - 10} height={2.5} rx={1} className="bk-band" />
+            <text x={cx} y={top + b.h / 2 + 4} transform={`rotate(-90 ${cx} ${top + b.h / 2})`} textAnchor="middle" className={`bk-label ${b.tone}`}>{b.label}</text>
+        </>
+    );
     return (
-        <rect
-            x={x}
-            y={SHELF_Y - h}
-            width={w}
-            height={h}
-            rx={3}
-            className={c}
-            transform={r ? `rotate(${r} ${x + w / 2} ${SHELF_Y})` : undefined}
-        />
+        <g className="bk" style={{ ["--i" as any]: i }}>
+            {b.lean ? <g transform={`rotate(${b.lean} ${b.x} ${SHELF_Y})`}>{inner}</g> : inner}
+        </g>
     );
 }
 
 export function PulseShelf() {
     return (
-        <div className="mk-pulse" aria-hidden="true">
-            <svg viewBox="0 0 1200 220" preserveAspectRatio="xMidYMid slice">
-                <g className="mk-books">
-                    <rect x="360" y={SHELF_Y} width="480" height="2.5" rx="1" className="shelf" />
-                    {SPINES_LEFT.map((s, i) => <Spine key={"l" + i} {...s} />)}
-                    {SPINES_RIGHT.map((s, i) => <Spine key={"r" + i} {...s} />)}
+        <div className="mk-shelf" aria-hidden="true">
+            <svg viewBox="0 0 480 330" role="presentation">
+                <defs>
+                    <linearGradient id="mkEcgFade" x1="0" x2="1" y1="0" y2="0">
+                        <stop offset="0" stopColor="var(--acc)" stopOpacity="0" />
+                        <stop offset=".25" stopColor="var(--acc)" stopOpacity=".55" />
+                        <stop offset=".75" stopColor="var(--acc)" stopOpacity=".55" />
+                        <stop offset="1" stopColor="var(--acc)" stopOpacity="0" />
+                    </linearGradient>
+                    <radialGradient id="mkShelfGlow" cx=".5" cy=".55" r=".5">
+                        <stop offset="0" stopColor="var(--acc)" stopOpacity=".16" />
+                        <stop offset="1" stopColor="var(--acc)" stopOpacity="0" />
+                    </radialGradient>
+                    <linearGradient id="mkShelfShade" x1="0" x2="0" y1="0" y2="1">
+                        <stop offset="0" stopColor="var(--ink)" stopOpacity=".12" />
+                        <stop offset="1" stopColor="var(--ink)" stopOpacity="0" />
+                    </linearGradient>
+                </defs>
+
+                <ellipse cx="240" cy="190" rx="240" ry="130" fill="url(#mkShelfGlow)" />
+
+                {/* heartbeat */}
+                <path className="ecg-base" d={ECG} stroke="url(#mkEcgFade)" fill="none" />
+                <path className="ecg-run" d={ECG} pathLength={1000} fill="none" />
+
+                {/* books */}
+                {UPRIGHT.map((b, i) => <Spine key={b.label} b={b} i={i} />)}
+                <g className="bk bk-stack" style={{ ["--i" as any]: 6 }}>
+                    {(() => {
+                        let y = SHELF_Y;
+                        return STACK.map((s, k) => {
+                            y -= s.h;
+                            return (
+                                <g key={k}>
+                                    <rect x={s.x} y={y} width={s.w} height={s.h} rx={3.5} className={`bk-body ${s.tone}`} />
+                                    <rect x={s.x + s.w - 4} y={y} width={4} height={s.h} rx={2} className="bk-edge" />
+                                    <rect x={s.x + 14} y={y + 4} width={2} height={s.h - 8} rx={1} className="bk-band" />
+                                    <rect x={s.x + s.w - 20} y={y + 4} width={2} height={s.h - 8} rx={1} className="bk-band" />
+                                </g>
+                            );
+                        });
+                    })()}
+                    {/* small plant on the stack */}
+                    <g className="bk-plant">
+                        <path d="M372 200 C360 182 356 168 362 154 C372 166 376 182 372 200 Z" className="leaf" />
+                        <path d="M372 200 C384 184 392 172 404 168 C400 184 390 194 372 200 Z" className="leaf l2" />
+                        <path d="M372 200 C366 188 350 180 340 180 C344 192 356 198 372 200 Z" className="leaf l2" />
+                        <path d="M357 198 H387 L383 222 H361 Z" className="pot" />
+                    </g>
                 </g>
-                <path className="mk-ecg-base" d={ECG} pathLength={1200} fill="none" />
-                <path className="mk-ecg-run" d={ECG} pathLength={1200} fill="none" />
-                <circle className="mk-ecg-dot" r="4.5">
-                    <animateMotion dur="4.8s" repeatCount="indefinite" path={ECG} />
-                </circle>
+
+                {/* shelf */}
+                <rect x="20" y={SHELF_Y} width="440" height="9" rx="3" className="plank" />
+                <rect x="28" y={SHELF_Y + 9} width="424" height="22" fill="url(#mkShelfShade)" />
             </svg>
         </div>
     );
