@@ -548,7 +548,7 @@ html[lang='ar'] .mk-hero-v2 h1 { font-size: clamp(58px, 11.5vw, 118px); line-hei
 
 /* marquee divider */
 .mk-marq { overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 0; margin: 4px 0 34px; }
-.mk-marq-track { display: flex; width: max-content; direction: ltr; }
+.mk-marq-track { display: flex; width: max-content; direction: ltr; will-change: transform; }
 .mk-marq-track span {
     display: inline-flex; align-items: center; white-space: nowrap; padding: 0 18px;
     font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--mute);
