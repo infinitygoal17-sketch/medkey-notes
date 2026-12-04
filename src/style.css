@@ -809,16 +809,37 @@ html[dir='rtl'] .mk-files li a::after { transform: translate(4px, 4px); }
 .mk-hero-v2 .mk-hero-sub, .mk-hero-v2 .mk-kick { text-shadow: 0 0 14px var(--bg), 0 0 6px var(--bg), 0 0 2px var(--bg); }
 .mk-hero-v2 h1 { text-shadow: 0 0 24px var(--bg); }
 
-/* phones: the whole shelf sits under the copy instead of behind it */
-@media (max-width: 560px) {
-    .mk-hero-v2 { padding-bottom: 168px; }
+/* subheading: a soft scrim keeps the spines from cutting through the words */
+.mk-hero-v2 .mk-hero-sub {
+    width: fit-content;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    box-shadow: 0 0 20px 16px color-mix(in srgb, var(--bg) 94%, transparent);
+    border-radius: 12px;
+}
+
+/* marquee: edge fade mask (borders stay solid); travel direction is set in App.tsx */
+.mk-marq::before, .mk-marq::after { content: none; }
+.mk-marq {
+    -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    -webkit-mask-size: 100% 1px, 100% 1px, 100% 100%;
+    -webkit-mask-position: top, bottom, 0 0;
+    -webkit-mask-repeat: no-repeat;
+    mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    mask-size: 100% 1px, 100% 1px, 100% 100%;
+    mask-position: top, bottom, 0 0;
+    mask-repeat: no-repeat;
+}
+
+/* phones: hero keeps its original height, the shelf sits high, spine labels are dropped */
+@media (max-width: 600px) {
     .mk-hero-v2 .mk-pulse {
-        inset: auto -16px 6px; height: 170px;
+        inset: -62px -16px auto; height: 140px;
         -webkit-mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent);
         mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent);
     }
+    .mk-book .label { display: none; }
 }
-@media (min-width: 561px) and (max-width: 860px) {
+@media (min-width: 601px) and (max-width: 860px) {
     .mk-hero-v2 { padding-bottom: 120px; }
     .mk-hero-v2 .mk-pulse { inset: auto -30px 0; height: 230px; }
 }

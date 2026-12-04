@@ -59,14 +59,12 @@ function Marquee() {
             const half = t.scrollWidth / 2;
             if (half > 0) {
                 x = (x + (now - last) * SPEED) % half;
-                // transform, not marginInlineStart: an inline-start margin is the end
-                // margin in RTL, and the browser drops it on an over-constrained box,
-                // so the track never moved once the page turned RTL. Travel with the
-                // reading direction: leftwards in LTR, rightwards in RTL, which is the
-                // side the track actually overflows on. Read live, so a language switch
-                // needs no restart.
+                // transform, not marginInlineStart (an inline-start margin never moved the
+                // track in RTL). Direction: Arabic runs right to left, English left to right.
+                // The track overflows to the right in LTR and to the left in RTL, so each
+                // case is offset by one half-width to keep the strip filled while it wraps.
                 const rtl = !!t.parentElement && getComputedStyle(t.parentElement).direction === 'rtl';
-                t.style.transform = `translate3d(${rtl ? x : -x}px, 0, 0)`;
+                t.style.transform = `translate3d(${rtl ? half - x : x - half}px, 0, 0)`;
             }
             last = now;
             raf = requestAnimationFrame(step);
