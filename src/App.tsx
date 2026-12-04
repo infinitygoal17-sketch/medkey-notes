@@ -59,14 +59,23 @@ function Marquee() {
             const half = t.scrollWidth / 2;
             if (half > 0) {
                 x = (x + (now - last) * SPEED) % half;
-                t.style.marginInlineStart = `${-x}px`;
+                // transform, not marginInlineStart: an inline-start margin is the end
+                // margin in RTL, and the browser drops it on an over-constrained box,
+                // so the track never moved once the page turned RTL. Travel with the
+                // reading direction: leftwards in LTR, rightwards in RTL, which is the
+                // side the track actually overflows on. Read live, so a language switch
+                // needs no restart.
+                const rtl = !!t.parentElement && getComputedStyle(t.parentElement).direction === 'rtl';
+                t.style.transform = `translate3d(${rtl ? x : -x}px, 0, 0)`;
             }
             last = now;
             raf = requestAnimationFrame(step);
         };
         raf = requestAnimationFrame(step);
         return () => cancelAnimationFrame(raf);
-    }, [d.marqueeItems]);
+        // runs once: the loop reads the live track width every frame, so a language
+        // switch no longer cancels and restarts it (which reset the strip to x=0)
+    }, []);
     const half = [...d.marqueeItems, ...d.marqueeItems, ...d.marqueeItems, ...d.marqueeItems, ...d.marqueeItems];
     const items = [...half, ...half];
     return <div className="mk-marq" aria-hidden="true"><div className="mk-marq-track" ref={trackRef}>{items.map((x, i) => <span key={i}>{x}</span>)}</div></div>;
