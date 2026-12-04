@@ -1,0 +1,370 @@
+import React, { useEffect, useState } from 'react';
+import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams, Navigate } from 'react-router-dom';
+import { motion, MotionConfig, useScroll } from 'framer-motion';
+import logo from './photos/logo.png';
+import PulseShelf from './components/pulse-shelf';
+import TextAnimation from './components/ui/staggerText';
+import { sb, useSession, useCatalog, publicUrl, openAttachment, fmtSize, type Mod, type FileRow, type Addition } from './lib';
+import { Prose } from './prose';
+import { LangProvider, useI18n, fmtDate } from './i18n';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+type Ctx = { mods: Mod[]; files: FileRow[]; adds: Addition[]; loading: boolean; reload: () => void; email: string | null; ready: boolean; owner: boolean };
+const YEARS = [1, 2, 3, 4, 5];
+const latest = (files: FileRow[], y: number, slug: string, kind: string) => files.filter(f => f.year === y && f.module === slug && f.kind === kind);
+
+
+const THEME_KEY = 'medkey-theme.v1';
+const THEMES = ['light', 'sand', 'dark'] as const;
+const THEME_SWATCH: Record<string, string> = { light: '#fbfaf6', sand: '#e4572e', dark: '#111a24' };
+function ThemeMenu() {
+    const { d } = useI18n();
+    const [open, setOpen] = useState(false);
+    const [theme, setTheme] = useState<string>(() => { try { return localStorage.getItem(THEME_KEY) || 'light'; } catch { return 'light'; } });
+    const ref = React.useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (theme === 'light') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme);
+        try { localStorage.setItem(THEME_KEY, theme); } catch {}
+    }, [theme]);
+    useEffect(() => {
+        if (!open) return;
+        const off = (e: Event) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+        document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc);
+        return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
+    }, [open]);
+    const label = (k: string) => k === 'light' ? d.themeLight : k === 'sand' ? d.themeSand : d.themeDark;
+    return <div className="mk-theme" ref={ref}>
+        <button type="button" className="mk-lang mk-theme-btn" aria-label={d.appearance} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+            <span className="mk-sw" style={{ background: THEME_SWATCH[theme] }} />
+        </button>
+        {open && <div className="mk-pop" role="menu">
+            <p className="mk-pop-h">{d.appearance}</p>
+            {THEMES.map(k => <button key={k} type="button" role="menuitemradio" aria-checked={theme === k} className={`mk-pop-i${theme === k ? ' is-on' : ''}`} onClick={() => { setTheme(k); setOpen(false); }}>
+                <span className="mk-sw" style={{ background: THEME_SWATCH[k] }} /><span className="mk-pop-l">{label(k)}</span><span className="mk-pop-ck">{theme === k ? '\u2713' : ''}</span>
+            </button>)}
+        </div>}
+    </div>;
+}
+
+function Marquee() {
+    const { d } = useI18n();
+    const trackRef = React.useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const t = trackRef.current;
+        if (!t || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        let raf = 0; let x = 0; let last = performance.now();
+        const SPEED = 0.11; // px per ms
+        const step = (now: number) => {
+            const half = t.scrollWidth / 2;
+            if (half > 0) {
+                x = (x + (now - last) * SPEED) % half;
+                t.style.marginInlineStart = `${-x}px`;
+            }
+            last = now;
+            raf = requestAnimationFrame(step);
+        };
+        raf = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(raf);
+    }, [d.marqueeItems]);
+    const half = [...d.marqueeItems, ...d.marqueeItems, ...d.marqueeItems, ...d.marqueeItems, ...d.marqueeItems];
+    const items = [...half, ...half];
+    return <div className="mk-marq" aria-hidden="true"><div className="mk-marq-track" ref={trackRef}>{items.map((x, i) => <span key={i}>{x}</span>)}</div></div>;
+}
+
+function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx }) {
+    const { t, d, lang, setLang } = useI18n();
+    const nav = useNavigate();
+    return <header className="mk-bar">
+        <Link to="/" className="mk-mark" aria-label="MedKey"><img src={logo} alt="MedKey" /></Link>
+        <div className="mk-bar-end">
+            <button type="button" className="mk-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label={d.langLabel} lang={lang === 'ar' ? 'en' : 'ar'}>{d.otherLang}</button>
+            <ThemeMenu />
+            {c.owner && <Link to="/owner" className="mk-pill mk-pill-ghost">{t('dashboard')}</Link>}
+            {c.email
+                ? <button type="button" className="mk-pill mk-pill-ghost" onClick={async () => { await sb.auth.signOut(); nav('/'); }}>{t('signOut')}</button>
+                : <Link to="/account" className="mk-pill mk-pill-on">{t('signIn')}</Link>}
+        </div>
+        {crumbs && <nav className="mk-crumbs" aria-label="Breadcrumb">{crumbs.map((x, i) => x.to ? <Link key={i} to={x.to}>{x.label}</Link> : <b key={i}>{x.label}</b>)}</nav>}
+    </header>;
+}
+
+function ModuleCard({ m, i, c }: { m: Mod; i: number; c: Ctx }) {
+    const { t } = useI18n();
+    const note = latest(c.files, m.year, m.slug, 'note')[0];
+    return <motion.article className="mk-mod" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.07, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+        <Link to={`/year/${m.year}/${m.slug}`} className="mk-mod-main">
+            <span className="mk-mod-n">{pad(i + 1)}</span>
+            <span className="mk-mod-t">{m.name}</span>
+        </Link>
+        <div className="mk-mod-actions">
+            {note
+                ? <a className="mk-btn mk-btn-note" href={publicUrl(note.path)} target="_blank" rel="noreferrer">{t('note')}</a>
+                : <Link className="mk-btn mk-btn-note" to={`/year/${m.year}/${m.slug}`}>{t('note')}</Link>}
+            <Link className="mk-btn mk-btn-add" to={`/year/${m.year}/${m.slug}/additions`}>{t('additions')}</Link>
+        </div>
+    </motion.article>;
+}
+
+function Flatline() {
+    return <svg className="mk-flat" viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H24 L28 10 L31 6 L34 14 L37 10 H60" fill="none" /></svg>;
+}
+
+function List({ n, c }: { n: number; c: Ctx }) {
+    const { t, lang } = useI18n();
+    const ms = c.mods.filter(m => m.year === n);
+    return <motion.div className="mk-list" key={n} initial={{ opacity: 0, x: lang === 'ar' ? 30 : -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
+        {!c.loading && ms.length === 0 && <p className="mk-empty"><Flatline />{t('emptyYear')}</p>}
+        {ms.map((m, i) => <ModuleCard key={m.id} m={m} i={i} c={c} />)}
+    </motion.div>;
+}
+
+function YearTabs({ n, setN }: { n: number; setN: (v: number) => void }) {
+    const { d } = useI18n();
+    return <div className="mk-tabs" role="tablist" aria-label={d.yearWord}>
+        {YEARS.map(v => <button key={v} type="button" role="tab" aria-selected={v === n} className={`mk-tab${v === n ? ' is-on' : ''}`} onClick={() => setN(v)}>
+            {v === n && <motion.span layoutId="mkTabLine" className="mk-tab-line" transition={{ type: 'spring', stiffness: 500, damping: 45 }} />}
+            <b>{pad(v)}</b><small>{d.yearWord}</small>
+        </button>)}
+    </div>;
+}
+
+function Home({ c }: { c: Ctx }) {
+    const { t, d } = useI18n();
+    const [n, setN] = useState(1);
+    useEffect(() => {
+        const on = (e: KeyboardEvent) => {
+            const el = e.target as HTMLElement | null;
+            if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+            const v = Number(e.key);
+            if (YEARS.includes(v)) setN(v);
+        };
+        window.addEventListener('keydown', on);
+        return () => window.removeEventListener('keydown', on);
+    }, []);
+    const count = c.mods.filter(m => m.year === n).length;
+    return <>
+        <section className="mk-hero mk-hero-v2" onMouseMove={e => { const el = e.currentTarget; const r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`); }}>
+            <PulseShelf />
+            <div className="mk-spot" aria-hidden="true" />
+            <motion.p className="mk-kick" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: 'easeOut' }}><svg className="mk-kick-ecg" viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H16 L22 10 L27 3 L32 17 L37 10 H60" fill="none" /></svg>{d.heroKicker}</motion.p>
+            <h1><TextAnimation divideBy="word" delay={0.1}>{t('heroTitle')}</TextAnimation></h1>
+            <motion.p className="mk-hero-sub" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.5, ease: 'easeOut' }}>{t('heroSub')}</motion.p>
+        </section>
+        <Marquee />
+        <YearTabs n={n} setN={setN} />
+        <div className="mk-head">
+            <h2>{t('yearTitle', { y: d.yearName[n] })}</h2>
+            <span>{count ? t('modulesCount', { n: count }) : t('comingSoon')}</span>
+        </div>
+        <List n={n} c={c} />
+        <p className="mk-legend">{t('legend')}</p>
+    </>;
+}
+
+function YearPage({ n, c }: { n: number; c: Ctx }) {
+    const { t, d } = useI18n();
+    return <>
+        <section className="mk-hero mk-hero-s"><h1>{t('yearTitle', { y: d.yearName[n] })}</h1></section>
+        <List n={n} c={c} />
+    </>;
+}
+
+function FileList({ items }: { items: FileRow[] }) {
+    const { t, lang } = useI18n();
+    if (!items.length) return <p className="mk-doc-empty"><Flatline />{t('noteEmpty')}</p>;
+    return <ul className="mk-files">{items.map((f, i) => <li key={f.id}>
+        <a href={publicUrl(f.path)} target="_blank" rel="noreferrer">
+            <span>{f.title}</span>
+            <small>{i === 0 ? t('latest') : ''}{fmtDate(f.created_at, lang)}{f.size ? ' · ' + fmtSize(f.size) : ''}</small>
+        </a>
+    </li>)}</ul>;
+}
+
+function Badge({ level }: { level: number }) {
+    const { d } = useI18n();
+    if (!level) return null;
+    return <span className={`mk-imp mk-imp-${level}`}><i>{[0, 1, 2].map(k => <u key={k} className={k < level ? 'on' : ''} />)}</i>{d.imp[level]}</span>;
+}
+
+function AdditionItem({ a, m, i }: { a: Addition; m: Mod; i: number }) {
+    const { t, lang } = useI18n();
+    const snippet = plainText(a.body_html).slice(0, 130);
+    return <MotionLink to={`/year/${m.year}/${m.slug}/additions/${a.id}`} className="mk-add" style={{ ['--tone' as any]: a.color || 'var(--line)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 + i * 0.06, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+        <span className="mk-add-body">
+            <span className="mk-add-top"><small>{fmtDate(a.created_at, lang)}</small><Badge level={a.importance} />{a.file_path && <span className="mk-clip">{t('pdfAttached')}</span>}</span>
+            <span className="mk-add-t">{a.title}</span>
+            {snippet && <span className="mk-add-s">{snippet}{snippet.length >= 130 ? '…' : ''}</span>}
+        </span>
+        <span className="mk-add-go" aria-hidden="true" />
+    </MotionLink>;
+}
+
+function plainText(html: string) {
+    return (new DOMParser().parseFromString(html.replace(/<\/(p|h2|h3|li|blockquote|ul|ol)>|<br\s*\/?>|<hr\s*\/?>/gi, ' '), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+function Gate({ next }: { next: string }) {
+    const { t } = useI18n();
+    return <div className="mk-gate">
+        <h2>{t('gateTitle')}</h2><p>{t('gateSub')}</p>
+        <Link className="mk-btn mk-btn-note" to={`/account?next=${encodeURIComponent(next)}`}>{t('gateBtn')}</Link>
+    </div>;
+}
+
+function AdditionsPage({ m, c }: { m: Mod; c: Ctx }) {
+    const { t, d } = useI18n();
+    const items = c.adds.filter(a => a.year === m.year && a.module === m.slug);
+    const here = `/year/${m.year}/${m.slug}/additions`;
+    return <>
+        <section className="mk-hero mk-hero-s">
+            <p className="mk-kick">{t('moduleKicker', { y: d.yearName[m.year], n: m.name })}</p>
+            <h1>{t('addTitle')}</h1>
+            <p className="mk-lede">{t('additionsLede')}</p>
+        </section>
+        {!c.ready ? <p className="mk-empty">{t('loading')}</p> : !c.email ? <Gate next={here} /> :
+            items.length === 0 ? <p className="mk-empty"><Flatline />{t('noneYet')}</p> :
+            <div className="mk-adds">{items.map((a, i) => <AdditionItem key={a.id} a={a} m={m} i={i} />)}</div>}
+        <p className="mk-back"><Link to={`/year/${m.year}/${m.slug}`}><span className="mk-arw" />{t('backTo', { name: m.name })}</Link></p>
+    </>;
+}
+
+function AdditionPage({ m, c, id }: { m: Mod; c: Ctx; id: string }) {
+    const { t, lang } = useI18n();
+    const a = c.adds.find(x => x.id === id);
+    const here = `/year/${m.year}/${m.slug}/additions/${id}`;
+    if (!c.ready) return <p className="mk-empty">{t('loading')}</p>;
+    if (!c.email) return <Gate next={here} />;
+    if (!a) return <p className="mk-empty">{c.loading ? t('loading') : t('notFoundAdd')}</p>;
+    return <article className="mk-article">
+        <p className="mk-kick">{m.name} · {t('addTitle')}</p>
+        <h1>{a.title}</h1>
+        <div className="mk-art-meta"><Badge level={a.importance} /><small>{fmtDate(a.created_at, lang)}</small></div>
+        {a.file_path && <button type="button" className="mk-btn mk-btn-note mk-attach" onClick={() => openAttachment(a.file_path!)}>
+            {t('openFile')}{a.file_name ? ` · ${a.file_name}` : ''}{a.file_size ? ` · ${fmtSize(a.file_size)}` : ''}
+        </button>}
+        {a.body_html ? <Prose html={a.body_html} /> : !a.file_path && <p className="mk-empty">{t('noContent')}</p>}
+        <p className="mk-back"><Link to={`/year/${m.year}/${m.slug}/additions`}><span className="mk-arw" />{t('allAdditions')}</Link></p>
+    </article>;
+}
+
+function ModulePage({ m, c }: { m: Mod; c: Ctx }) {
+    const { t, d, lang } = useI18n();
+    const side = lang === 'ar' ? 90 : -90;
+    const sib = c.mods.filter(o => o.year === m.year);
+    const i = sib.indexOf(m);
+    const notes = latest(c.files, m.year, m.slug, 'note');
+    const adds = c.adds.filter(a => a.year === m.year && a.module === m.slug);
+    return <>
+        <section className="mk-hero mk-hero-s">
+            <p className="mk-kick">{t('moduleKicker', { y: d.yearName[m.year], n: pad(i + 1) })}</p>
+            <h1>{m.name}</h1>
+        </section>
+        <div className="mk-docs">
+            <motion.div className="mk-doc mk-doc-note" initial={{ opacity: 0, x: side }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
+                <span className="mk-doc-t">{t('noteTitle')}</span>
+                <span className="mk-doc-s">{t('noteSub')}</span>
+                <FileList items={notes} />
+            </motion.div>
+            <MotionLink to={`/year/${m.year}/${m.slug}/additions`} className="mk-doc mk-doc-add" initial={{ opacity: 0, x: -side }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
+                <span className="mk-doc-t">{t('addTitle')}</span>
+                <span className="mk-doc-s">{t('addSub')}</span>
+                <span className="mk-doc-a">
+                    {adds.length > 0 && <span className="mk-live" aria-hidden="true" />}
+                    {c.email ? (adds.length ? t('openAdditionsCount', { n: adds.length }) : t('openAdditions')) : t('signInToOpen')}
+                    <span className="mk-arw" />
+                </span>
+            </MotionLink>
+        </div>
+        {sib.length > 1 && <>
+            <p className="mk-label">{t('otherModules', { y: d.yearName[m.year] })}</p>
+            <div className="mk-others">{sib.filter(o => o !== m).map(o => <Link key={o.id} to={`/year/${o.year}/${o.slug}`}>{o.name}</Link>)}</div>
+        </>}
+    </>;
+}
+
+function Account({ c }: { c: Ctx }) {
+    const { t } = useI18n();
+    const [params] = useSearchParams();
+    const next = params.get('next') || '/';
+    const nav = useNavigate();
+    const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+    useEffect(() => { if (c.ready && c.email) nav(next, { replace: true }); }, [c.ready, c.email]);
+    const go = async () => {
+        setBusy(true); setErr('');
+        const r = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + next, queryParams: { prompt: 'select_account' } } });
+        if (r.error) { setErr(r.error.message); setBusy(false); }
+    };
+    return <section className="mk-auth">
+        <h1>{t('signInTitle')}</h1>
+        <p className="mk-auth-s">{t('signInSub')}</p>
+        <button type="button" className="mk-google" onClick={go} disabled={busy}>
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.2 5.5-4.7 7.2l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+            <span>{busy ? t('openingGoogle') : t('continueGoogle')}</span>
+        </button>
+        {err && <p className="mk-err" role="alert">{err}</p>}
+    </section>;
+}
+
+const MotionLink = motion(Link);
+
+function ScrollProgress() {
+    const { scrollYProgress } = useScroll();
+    return <motion.div className="mk-progress" style={{ scaleX: scrollYProgress }} aria-hidden="true" />;
+}
+
+function BackTop() {
+    const { t } = useI18n();
+    const [show, setShow] = useState(false);
+    useEffect(() => {
+        const on = () => setShow(window.scrollY > 240);
+        on();
+        window.addEventListener('scroll', on, { passive: true });
+        return () => window.removeEventListener('scroll', on);
+    }, []);
+    return <motion.button type="button" className="mk-top" aria-label={t('toTop')} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} initial={false} animate={{ opacity: show ? 1 : 0, scale: show ? 1 : 0.6 }} style={{ pointerEvents: show ? 'auto' : 'none' }}>
+        <svg viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H16 L22 10 L27 3 L32 17 L37 10 H60" fill="none" /></svg>
+    </motion.button>;
+}
+const Owner = React.lazy(() => import('./owner').then(m => ({ default: m.Owner })));
+
+function ModuleRoute({ c, bar, view }: { c: Ctx; bar: (x?: { to?: string; label: string }[]) => React.ReactNode; view?: 'list' | 'item' }) {
+    const { t, d } = useI18n();
+    const { y, slug, id } = useParams();
+    const m = c.mods.find(o => String(o.year) === y && o.slug === slug);
+    if (!m) return <>{bar([{ to: '/', label: t('crumbHome') }])}<p className="mk-empty">{c.loading ? t('loading') : t('notFoundModule')}</p></>;
+    const crumbs = [{ to: '/', label: t('crumbHome') }, { to: `/year/${m.year}`, label: t('yearTitle', { y: d.yearName[m.year] }) }, view ? { to: `/year/${m.year}/${m.slug}`, label: m.name } : { label: m.name }];
+    if (view === 'list') crumbs.push({ label: t('additions') });
+    if (view === 'item') crumbs.push({ to: `/year/${m.year}/${m.slug}/additions`, label: t('additions') } as any, { label: t('read') });
+    return <>{bar(crumbs)}{view === 'list' ? <AdditionsPage m={m} c={c} /> : view === 'item' ? <AdditionPage m={m} c={c} id={id!} /> : <ModulePage m={m} c={c} />}</>;
+}
+
+function Shell() {
+    const { t, d } = useI18n();
+    const s = useSession();
+    const cat = useCatalog(s.email);
+    const c: Ctx = { ...cat, ...s };
+    const bar = (crumbs?: { to?: string; label: string }[]) => <Bar crumbs={crumbs} c={c} />;
+    const loc = useLocation();
+    return <MotionConfig reducedMotion="user"><div className="mk-root">
+        <ScrollProgress />
+        <BackTop />
+        <motion.div key={loc.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
+        <Routes>
+            <Route path="/" element={<>{bar()}<Home c={c} /></>} />
+            <Route path="/account" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('account') }])}<Account c={c} /></>} />
+            <Route path="/owner" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('dashboard') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><Owner c={c} /></React.Suspense></>} />
+            {YEARS.map(n => <Route key={n} path={`/year/${n}`} element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('yearTitle', { y: d.yearName[n] }) }])}<YearPage n={n} c={c} /></>} />)}
+            <Route path="/year/:y/:slug" element={<ModuleRoute c={c} bar={bar} />} />
+            <Route path="/year/:y/:slug/additions" element={<ModuleRoute c={c} bar={bar} view="list" />} />
+            <Route path="/year/:y/:slug/additions/:id" element={<ModuleRoute c={c} bar={bar} view="item" />} />
+            <Route path="*" element={<>{bar([{ to: '/', label: t('crumbHome') }])}<p className="mk-empty">{t('notFoundModule')}</p></>} />
+        </Routes>
+        </motion.div>
+        <p className="mk-foot">{t('footer')}</p>
+    </div></MotionConfig>;
+}
+
+export function App() {
+    return <LangProvider><Shell /></LangProvider>;
+}
