@@ -774,3 +774,72 @@ html[dir='rtl'] .mk-files li a::after { transform: translate(4px, 4px); }
 }
 
 /* v2.5: marquee always runs (no pause on hover/touch) */
+
+/* ================= v3: GSAP pulse shelf ================= */
+/* GSAP drives the trace, the light and the books; CSS only paints them. */
+.mk-hero-v2 .mk-pulse, .mk-hero-v2:hover .mk-pulse { animation: none; }
+.mk-ecg-base { stroke-width: 1.4; opacity: .38; stroke-linecap: round; stroke-linejoin: round; }
+.mk-ecg-run {
+    animation: none; stroke-dasharray: none; stroke-dashoffset: 0;
+    stroke: var(--acc); stroke-width: 2.4; opacity: 1; stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 0 4px var(--acc));
+}
+.mk-ecg-dot { filter: none; }
+.mk-ecg-dot .halo { fill: var(--acc); opacity: .55; }
+.mk-ecg-dot .core { fill: var(--bg); stroke: var(--acc); stroke-width: 2; }
+
+.mk-book .glow { fill: var(--acc); opacity: 0; }
+.mk-book .body { fill: color-mix(in srgb, var(--mute) 26%, var(--bg)); }
+.mk-book.b2 .body { fill: color-mix(in srgb, var(--mute) 44%, var(--bg)); }
+.mk-book.b3 .body { fill: color-mix(in srgb, var(--acc) 82%, var(--bg)); }
+.mk-book.b4 .body { fill: color-mix(in srgb, var(--acc) 38%, var(--bg)); }
+.mk-books .b3 { animation: none; opacity: 1; }
+.mk-book .shine { fill: #fff; opacity: .22; }
+.mk-book .band { fill: color-mix(in srgb, var(--ink) 30%, transparent); opacity: .45; }
+.mk-book.b3 .band, .mk-book.b4 .band { fill: #fff; opacity: .55; }
+.mk-book .label {
+    font-family: 'Inter', system-ui, sans-serif; font-size: 7px; font-weight: 700; letter-spacing: .16em;
+    fill: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.mk-book.b3 .label { fill: #fff; }
+.mk-books .shelf { fill: color-mix(in srgb, var(--mute) 40%, var(--line)); }
+.mk-book .label { opacity: .55; }
+.mk-book.b3 .label { opacity: .9; }
+/* keep the copy crisp over the shelf */
+.mk-hero-v2 .mk-hero-sub, .mk-hero-v2 .mk-kick { text-shadow: 0 0 14px var(--bg), 0 0 6px var(--bg), 0 0 2px var(--bg); }
+.mk-hero-v2 h1 { text-shadow: 0 0 24px var(--bg); }
+
+/* subheading: a soft scrim keeps the spines from cutting through the words */
+.mk-hero-v2 .mk-hero-sub {
+    width: fit-content;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    box-shadow: 0 0 20px 16px color-mix(in srgb, var(--bg) 94%, transparent);
+    border-radius: 12px;
+}
+
+/* marquee: edge fade mask (borders stay solid); travel direction is set in App.tsx */
+.mk-marq::before, .mk-marq::after { content: none; }
+.mk-marq {
+    -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    -webkit-mask-size: 100% 1px, 100% 1px, 100% 100%;
+    -webkit-mask-position: top, bottom, 0 0;
+    -webkit-mask-repeat: no-repeat;
+    mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    mask-size: 100% 1px, 100% 1px, 100% 100%;
+    mask-position: top, bottom, 0 0;
+    mask-repeat: no-repeat;
+}
+
+/* phones: hero keeps its original height, the shelf sits high, spine labels are dropped */
+@media (max-width: 600px) {
+    .mk-hero-v2 .mk-pulse {
+        inset: -62px -16px auto; height: 140px;
+        -webkit-mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent);
+        mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent);
+    }
+    .mk-book .label { display: none; }
+}
+@media (min-width: 601px) and (max-width: 860px) {
+    .mk-hero-v2 { padding-bottom: 120px; }
+    .mk-hero-v2 .mk-pulse { inset: auto -30px 0; height: 230px; }
+}
