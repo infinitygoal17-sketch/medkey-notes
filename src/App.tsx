@@ -50,6 +50,12 @@ const LEGACY_TO_CHOICE: Record<string, string> = {
 };
 const CHOICE_TO_LEGACY: Record<string, string> = Object.fromEntries(Object.entries(LEGACY_TO_CHOICE).map(([k, v]) => [v, k]));
 const ACCENT_DOT: Record<Accent, string> = { teal: '#0a7b84', sand: '#c14a22', purple: '#7c3aed' };
+/* The accent surface each card shows in the current mode: deep enough for white ink. */
+const ACCENT_CARD: Record<Accent, { light: string; dark: string }> = {
+    teal: { light: '#0a7b84', dark: '#12797c' },
+    sand: { light: '#c14a22', dark: '#b34a1f' },
+    purple: { light: '#7c3aed', dark: '#7c3aed' },
+};
 
 function readChoice(): { mode: Mode; accent: Accent } {
     const ok = (m: string, a: string) => (m === 'light' || m === 'dark') && (a === 'teal' || a === 'sand' || a === 'purple');
@@ -79,8 +85,10 @@ function ThemeMenu() {
     const [choice, setChoice] = useState<{ mode: Mode; accent: Accent }>(readChoice);
     const [open, setOpen] = useState(false);
     const [shown, setShown] = useState(false);
-    const ref = React.useRef<HTMLDivElement>(null);
-    const coloursRef = React.useRef<HTMLButtonElement>(null);
+    const btnRef = React.useRef<HTMLButtonElement>(null);
+    const panelRef = React.useRef<HTMLDivElement>(null);
+    const closeTimer = React.useRef<number | null>(null);
+    const [origin, setOrigin] = useState({ x: 0, y: 0 });
     const id = `${choice.mode}:${choice.accent}`;
     useEffect(() => {
         const themeName = THEME_ID[id] || 'light';
@@ -91,33 +99,85 @@ function ThemeMenu() {
             localStorage.setItem(THEME_LEGACY, CHOICE_TO_LEGACY[id] || 'light');
         } catch {}
     }, [id]);
+    const openView = () => {
+        const r = btnRef.current?.getBoundingClientRect();
+        if (r) setOrigin({ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) });
+        if (closeTimer.current) { window.clearTimeout(closeTimer.current); closeTimer.current = null; }
+        setOpen(true);
+        requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
+    };
+    const closeView = (back = true) => {
+        setShown(false);
+        if (closeTimer.current) window.clearTimeout(closeTimer.current);
+        closeTimer.current = window.setTimeout(() => {
+            setOpen(false);
+            closeTimer.current = null;
+            if (back) btnRef.current?.focus();
+        }, 340);
+    };
     useEffect(() => {
-        if (!open) { setShown(false); return; }
-        const raf = requestAnimationFrame(() => setShown(true));
-        const off = (e: Event) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); coloursRef.current?.focus(); } };
-        document.addEventListener('pointerdown', off);
+        if (!open) return;
+        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') closeView(); };
         document.addEventListener('keydown', esc);
-        return () => { cancelAnimationFrame(raf); document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
+        const first = panelRef.current?.querySelector<HTMLElement>('button');
+        first?.focus();
+        document.body.style.overflow = 'hidden';
+        return () => { document.removeEventListener('keydown', esc); document.body.style.overflow = ''; };
     }, [open]);
+    useEffect(() => () => { if (closeTimer.current) window.clearTimeout(closeTimer.current); document.body.style.overflow = ''; }, []);
     const accents: { id: Accent; label: string }[] = [
         { id: 'teal', label: d.accentTeal }, { id: 'sand', label: d.accentSand }, { id: 'purple', label: d.accentPurple },
     ];
     const isDark = choice.mode === 'dark';
-    return <div className="mk-theme" ref={ref}>
-        <button type="button" className="mk-lang mk-mode-btn" aria-label={`${d.mode}: ${isDark ? d.modeDark : d.modeLight}. ${isDark ? d.toLight : d.toDark}`} aria-pressed={isDark} onClick={() => setChoice(c => ({ ...c, mode: isDark ? 'light' : 'dark' }))}>
+    const accentLabel = accents.find(a => a.id === choice.accent)?.label || '';
+    return <>
+        <button ref={btnRef} type="button" className="mk-lang mk-theme-btn" aria-label={`${d.appearance}: ${isDark ? d.modeDark : d.modeLight}, ${accentLabel}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? closeView() : openView())}>
             {isDark ? <MoonIcon /> : <SunIcon />}
         </button>
-        <button ref={coloursRef} type="button" className="mk-lang mk-acc-btn" aria-label={`${d.accentColor}: ${accents.find(a => a.id === choice.accent)?.label}`} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-            <span className="mk-sw" style={{ background: ACCENT_DOT[choice.accent] }} />
-        </button>
-        {open && <div className={`mk-fan${shown ? ' is-open' : ''}`} role="group" aria-label={d.accentColor}>
-            {accents.map(a => <button key={a.id} type="button" role="radio" aria-checked={choice.accent === a.id} className={`mk-fan-i${choice.accent === a.id ? ' is-on' : ''}`} onClick={() => { setChoice(c => ({ ...c, accent: a.id })); setOpen(false); coloursRef.current?.focus(); }}>
-                <span className="mk-fan-dot" style={{ background: ACCENT_DOT[a.id] }} aria-hidden="true">{choice.accent === a.id ? '\u2713' : ''}</span>
-                <span className="mk-fan-l">{a.label}</span>
-            </button>)}
+        {open && <div
+            ref={panelRef}
+            className={`mk-tv${shown ? ' is-open' : ''}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label={d.appearance}
+            style={{ ['--tvx' as string]: `${origin.x}px`, ['--tvy' as string]: `${origin.y}px` } as React.CSSProperties}
+            onPointerDown={(e) => { if (e.target === e.currentTarget) closeView(); }}
+        >
+            <div className="mk-tv-in">
+                <div className="mk-tv-top">
+                    <p className="mk-tv-h">{d.appearance}</p>
+                    <button type="button" className="mk-tv-x" aria-label={d.close} onClick={() => closeView()}>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    </button>
+                </div>
+                <div className="mk-tv-mode" role="group" aria-label={d.mode}>
+                    <button type="button" className={`mk-tv-mode-i${!isDark ? ' is-on' : ''}`} aria-pressed={!isDark} onClick={() => setChoice(c => ({ ...c, mode: 'light' }))}>
+                        <SunIcon /><span>{d.modeLight}</span>
+                    </button>
+                    <button type="button" className={`mk-tv-mode-i${isDark ? ' is-on' : ''}`} aria-pressed={isDark} onClick={() => setChoice(c => ({ ...c, mode: 'dark' }))}>
+                        <MoonIcon /><span>{d.modeDark}</span>
+                    </button>
+                </div>
+                <p className="mk-tv-h2">{d.accentColor}</p>
+                <div className="mk-tv-cards">
+                    {accents.map(a => <button
+                        key={a.id}
+                        type="button"
+                        aria-pressed={choice.accent === a.id}
+                        className={`mk-tv-card${choice.accent === a.id ? ' is-on' : ''}`}
+                        style={{ background: ACCENT_CARD[a.id][choice.mode] }}
+                        onClick={() => { setChoice(c => ({ ...c, accent: a.id })); closeView(); }}
+                    >
+                        <span className="mk-tv-card-txt">
+                            <span className="mk-tv-card-l">{a.label}</span>
+                            <span className="mk-tv-card-s">{d.noteSample}</span>
+                        </span>
+                        <span className="mk-tv-card-ck" aria-hidden="true">{choice.accent === a.id ? '\u2713' : ''}</span>
+                    </button>)}
+                </div>
+            </div>
         </div>}
-    </div>;
+    </>;
 }
 
 function Marquee() {
