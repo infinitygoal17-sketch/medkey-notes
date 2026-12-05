@@ -883,3 +883,12 @@ html[lang='ar'] .mk-subj-t { font-weight: 400; font-size: 20px; }
     background: transparent; color: #c0392b; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
 }
 .mk-step .mk-del:hover { border-color: #c0392b; }
+
+/* ================= cube-word background ================= */
+.mk-cubeband {
+    position: relative; width: 100vw; margin-inline: calc(50% - 50vw);
+    height: clamp(220px, 26vw, 340px); margin-top: 64px; overflow: hidden;
+}
+.mk-cubeband > .mk-cubes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
+
+@media (max-width: 600px) { .mk-cubeband { height: 300px; margin-top: 48px; } }

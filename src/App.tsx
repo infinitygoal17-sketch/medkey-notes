@@ -7,6 +7,20 @@ import PulseShelf from './components/pulse-shelf';
 import TextAnimation from './components/ui/staggerText';
 import { sb, useSession, useCatalog, publicUrl, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { Prose } from './prose';
+const CubeWord = React.lazy(() => import('./components/cube-word'));
+function CubeBand() {
+    const [on, setOn] = useState(false);
+    const [host, setHost] = useState<HTMLElement | null>(null);
+    useEffect(() => {
+        const go = () => setOn(true);
+        const w = window as any;
+        const id = w.requestIdleCallback ? w.requestIdleCallback(go, { timeout: 1800 }) : setTimeout(go, 900);
+        return () => { w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id); };
+    }, []);
+    return <div ref={setHost} className="mk-cubeband" aria-hidden="true">
+        {on && host ? <React.Suspense fallback={null}><CubeWord host={host} /></React.Suspense> : null}
+    </div>;
+}
 import { LangProvider, useI18n, fmtDate } from './i18n';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -322,6 +336,7 @@ function Account({ c }: { c: Ctx }) {
             <span>{busy ? t('openingGoogle') : t('continueGoogle')}</span>
         </button>
         {err && <p className="mk-err" role="alert">{err}</p>}
+        <CubeBand />
     </section>;
 }
 
