@@ -13,6 +13,7 @@ import TextAnimation from './components/ui/staggerText';
 import { getSb, useSession, useCatalog, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { Prose } from './prose';
 import { ContentGuard } from './guard';
+import { useBuildCheck } from './buildcheck';
 const CubeWord = React.lazy(() => import('./components/cube-word'));
 function CubeBand() {
     const [on, setOn] = useState(false);
@@ -714,6 +715,7 @@ function ModuleRoute({ c, bar, view }: { c: Ctx; bar: (x?: { to?: string; label:
 
 function Shell() {
     useShine();
+    useBuildCheck();
     const { t, d } = useI18n();
     const s = useSession();
     const cat = useCatalog(s.email);
