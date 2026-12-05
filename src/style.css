@@ -30,7 +30,7 @@
     --danger: #b4382c;
     --radius: 18px;
 }
-html[data-theme='sand'] { --bg: #faf6ef; --card: #fffdf8; --card-solid: #fffdf8; --ink: #12332f; --mute: #62716d; --line: #e2d9c8; --acc: #e4572e; --acc-ink: #ffffff; --acc-soft: #fbe7de; --acc-surface: #c14a22; --acc-surface-ink: #ffffff; --acc-text: #c14a22; }
+html[data-theme='sand'] { --bg: #faf6ef; --card: #fffdf8; --card-solid: #fffdf8; --ink: #12332f; --mute: #62716d; --line: #e2d9c8; --acc: #e4572e; --acc-ink: #ffffff; --acc-soft: #fbe7de; --acc-surface: #c14a22; --acc-surface-ink: #ffffff; --acc-text: #a83e1b; }
 html[data-theme='dark'] { --bg: #111a24; --card: #1b2733; --card-solid: #1b2733; --ink: #eaf0f5; --mute: #93a4b4; --line: #2a3947; --acc: #4cc3c0; --acc-ink: #07202a; --acc-soft: #1b2d38; --acc-surface: #12797c; --acc-surface-ink: #ffffff; --acc-text: #4cc3c0; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='dark'] .mk-google { background: #fff; }
 /* Purple: light page, violet accent — the Light theme's read in purple. */
@@ -410,6 +410,10 @@ html[lang='ar'] .mk-back a { font-weight: 400; }
 
 .mk-foot { margin: 44px 0 0; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
 html[lang='ar'] .mk-foot { letter-spacing: 0; text-transform: none; font-size: 14px; }
+
+/* Placeholders: the browser default is a translucent grey that drops below
+   readable contrast, especially on the dark palettes. */
+input::placeholder, textarea::placeholder { color: var(--mute); opacity: 1; }
 
 /* ---------- small screens ---------- */
 @media (max-width: 560px) {
