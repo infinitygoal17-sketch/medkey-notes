@@ -25,16 +25,18 @@
        enough for light text in every theme. */
     --acc-surface: #0a7b84;
     --acc-surface-ink: #ffffff;
+    /* Accent used for TEXT on the page background: same hue, deep enough to read. */
+    --acc-text: #0a7b84;
     --danger: #b4382c;
     --radius: 18px;
 }
-html[data-theme='sand'] { --bg: #faf6ef; --card: #fffdf8; --card-solid: #fffdf8; --ink: #12332f; --mute: #62716d; --line: #e2d9c8; --acc: #e4572e; --acc-ink: #ffffff; --acc-soft: #fbe7de; --acc-surface: #c14a22; --acc-surface-ink: #ffffff; }
-html[data-theme='dark'] { --bg: #111a24; --card: #1b2733; --card-solid: #1b2733; --ink: #eaf0f5; --mute: #93a4b4; --line: #2a3947; --acc: #4cc3c0; --acc-ink: #07202a; --acc-soft: #1b2d38; --acc-surface: #12797c; --acc-surface-ink: #ffffff; --danger: #ff8b7b; color-scheme: dark; }
+html[data-theme='sand'] { --bg: #faf6ef; --card: #fffdf8; --card-solid: #fffdf8; --ink: #12332f; --mute: #62716d; --line: #e2d9c8; --acc: #e4572e; --acc-ink: #ffffff; --acc-soft: #fbe7de; --acc-surface: #c14a22; --acc-surface-ink: #ffffff; --acc-text: #c14a22; }
+html[data-theme='dark'] { --bg: #111a24; --card: #1b2733; --card-solid: #1b2733; --ink: #eaf0f5; --mute: #93a4b4; --line: #2a3947; --acc: #4cc3c0; --acc-ink: #07202a; --acc-soft: #1b2d38; --acc-surface: #12797c; --acc-surface-ink: #ffffff; --acc-text: #4cc3c0; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='dark'] .mk-google { background: #fff; }
 /* Purple: light page, violet accent — the Light theme's read in purple. */
-html[data-theme='purple'] { --bg: #faf8fe; --card: #ffffff; --card-solid: #ffffff; --ink: #241640; --mute: #6f6390; --line: #e7dff5; --acc: #7c3aed; --acc-ink: #ffffff; --acc-soft: #f1eafd; --acc-surface: #7c3aed; --acc-surface-ink: #ffffff; }
+html[data-theme='purple'] { --bg: #faf8fe; --card: #ffffff; --card-solid: #ffffff; --ink: #241640; --mute: #6f6390; --line: #e7dff5; --acc: #7c3aed; --acc-ink: #ffffff; --acc-soft: #f1eafd; --acc-surface: #7c3aed; --acc-surface-ink: #ffffff; --acc-text: #7c3aed; }
 /* Purple dark: the original deep-violet palette, kept alongside. */
-html[data-theme='purpledark'] { --bg: #171221; --card: #221b32; --card-solid: #221b32; --ink: #f1ebfa; --mute: #a99bcb; --line: #3a2f52; --acc: #a78bfa; --acc-ink: #241540; --acc-soft: #2d2347; --acc-surface: #7c3aed; --acc-surface-ink: #ffffff; --danger: #ff8b7b; color-scheme: dark; }
+html[data-theme='purpledark'] { --bg: #171221; --card: #221b32; --card-solid: #221b32; --ink: #f1ebfa; --mute: #a99bcb; --line: #3a2f52; --acc: #a78bfa; --acc-ink: #241540; --acc-soft: #2d2347; --acc-surface: #7c3aed; --acc-surface-ink: #ffffff; --acc-text: #a78bfa; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='purpledark'] .mk-doc:hover { box-shadow: 0 18px 34px -18px rgba(0,0,0,.7); }
 /* Logo accent follows the theme: teal by default, violet on the purple palettes.
    Dark keeps the all-white logo with no plate behind it. */
@@ -95,7 +97,7 @@ html[lang='ar'] body { font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 
     flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
     font-size: 14px; color: var(--mute); padding-top: 2px;
 }
-.mk-crumbs a { color: var(--acc); font-weight: 600; min-height: 30px; display: inline-flex; align-items: center; }
+.mk-crumbs a { color: var(--acc-text); font-weight: 600; min-height: 30px; display: inline-flex; align-items: center; }
 .mk-crumbs a::after { content: '/'; margin-inline-start: 8px; color: var(--line); }
 .mk-crumbs b { color: var(--ink); font-weight: 600; }
 
@@ -109,7 +111,7 @@ html[lang='ar'] body { font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 
 .mk-hero p { margin: 16px 0 0; font-size: 19px; line-height: 1.6; color: var(--mute); max-width: 44ch; }
 .mk-hero .mk-kick {
     margin: 0 0 10px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
-    color: var(--acc); font-weight: 700;
+    color: var(--acc-text); font-weight: 700;
 }
 .mk-lede { color: var(--mute); max-width: 52ch; margin: 12px 0 0; line-height: 1.6; font-size: 17px; }
 
@@ -151,7 +153,7 @@ html[lang='ar'] .mk-head h2 { font-weight: 400; letter-spacing: 0; font-size: 30
 .mk-mod-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 12px; min-height: 48px; }
 .mk-mod-n { font-size: 13px; font-weight: 600; color: var(--mute); font-variant-numeric: tabular-nums; }
 .mk-mod-t { font-size: clamp(21px, 4.6vw, 25px); font-weight: 600; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.mk-mod-main:hover .mk-mod-t { color: var(--acc); }
+.mk-mod-main:hover .mk-mod-t { color: var(--acc-text); }
 html[lang='ar'] .mk-mod-t { font-weight: 400; letter-spacing: 0; font-size: clamp(22px, 4.8vw, 26px); }
 .mk-mod-actions { display: flex; gap: 8px; flex: none; }
 
@@ -238,7 +240,7 @@ html[lang='ar'] .mk-add-s { line-height: 1.8; }
 [dir='rtl'] .mk-add-go { transform: rotate(-135deg); }
 .mk-clip {
     font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
-    background: var(--acc-soft); color: var(--acc);
+    background: var(--acc-soft); color: var(--acc-text);
 }
 html[lang='ar'] .mk-clip { font-weight: 400; }
 
@@ -271,7 +273,7 @@ html[lang='ar'] .mk-auth h1, html[lang='ar'] .mk-owner h1 { font-weight: 400; le
 .mk-google:disabled { opacity: .6; cursor: default; }
 html[lang='ar'] .mk-google { font-weight: 400; }
 .mk-err { color: var(--danger); margin: 12px 0 0; font-size: 14px; line-height: 1.6; }
-.mk-msg { margin: 14px 0 0; font-weight: 600; color: var(--acc); font-size: 15px; }
+.mk-msg { margin: 14px 0 0; font-weight: 600; color: var(--acc-text); font-size: 15px; }
 html[lang='ar'] .mk-msg { font-weight: 400; }
 
 /* ---------- owner dashboard ---------- */
@@ -398,12 +400,12 @@ html[lang='ar'] .mk-article h1 { font-weight: 400; letter-spacing: 0; line-heigh
 .mk-prose li { margin: 0 0 8px; }
 .mk-prose blockquote { margin: 0 0 16px; padding: 4px 0 4px 16px; padding-inline-start: 16px; border-inline-start: 3px solid var(--acc); color: var(--mute); }
 .mk-prose hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
-.mk-prose a { color: var(--acc); text-decoration: underline; }
+.mk-prose a { color: var(--acc-text); text-decoration: underline; }
 .mk-prose img { max-width: 100%; height: auto; border-radius: 12px; }
 html[lang='ar'] .mk-prose { font-size: 19px; line-height: 1.95; }
 
 .mk-back { margin: 32px 0 0; }
-.mk-back a { display: inline-flex; align-items: center; gap: 8px; color: var(--acc); font-weight: 600; min-height: 44px; }
+.mk-back a { display: inline-flex; align-items: center; gap: 8px; color: var(--acc-text); font-weight: 600; min-height: 44px; }
 html[lang='ar'] .mk-back a { font-weight: 400; }
 
 .mk-foot { margin: 44px 0 0; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
@@ -470,7 +472,7 @@ html[lang='ar'] .mk-prose h2, html[lang='ar'] .mk-prose h3 { font-weight: 400; }
 }
 .mk-pop-i:hover, .mk-pop-i.is-on { background: var(--acc-soft); }
 .mk-pop-l { flex: 1; }
-.mk-pop-ck { color: var(--acc); font-weight: 700; width: 16px; text-align: center; }
+.mk-pop-ck { color: var(--acc-text); font-weight: 700; width: 16px; text-align: center; }
 @media (max-width: 520px) { .mk-bar-end { gap: 6px; } .mk-theme-btn { width: 40px; } }
 
 /* ---------- motion layer (2026-12-03) ---------- */
@@ -562,7 +564,7 @@ html[data-theme='sand'] .mk-hero-rays .mk-rays {
 .mk-books .b2 { fill: color-mix(in srgb, var(--mute) 48%, var(--bg)); }
 .mk-books .b3 { fill: var(--acc); opacity: .85; }
 .mk-books .b4 { fill: color-mix(in srgb, var(--acc) 40%, var(--bg)); }
-.mk-hero-v2 .mk-kick { margin: 0 0 14px; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--acc); font-weight: 700; }
+.mk-hero-v2 .mk-kick { margin: 0 0 14px; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--acc-text); font-weight: 700; }
 html[lang='ar'] .mk-hero-v2 .mk-kick { letter-spacing: 0; text-transform: none; font-size: 15px; font-weight: 400; }
 .mk-hero-v2 h1 { font-size: clamp(56px, 12vw, 124px); line-height: .96; max-width: none; letter-spacing: -.045em; }
 html[lang='ar'] .mk-hero-v2 h1 { font-size: clamp(58px, 11.5vw, 118px); line-height: 1.28; letter-spacing: 0; }
@@ -575,7 +577,7 @@ html[lang='ar'] .mk-hero-v2 h1 { font-size: clamp(58px, 11.5vw, 118px); line-hei
     display: inline-flex; align-items: center; white-space: nowrap; padding: 0 18px;
     font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--mute);
 }
-.mk-marq-track span::after { content: '\2726'; margin-inline-start: 36px; color: var(--acc); font-size: 11px; }
+.mk-marq-track span::after { content: '\2726'; margin-inline-start: 36px; color: var(--acc-text); font-size: 11px; }
 html[lang='ar'] .mk-marq-track span { letter-spacing: 0; text-transform: none; font-size: 15px; font-weight: 400; }
 
 /* year selector: numbered index with sliding underline */
@@ -591,7 +593,7 @@ html[lang='ar'] .mk-marq-track span { letter-spacing: 0; text-transform: none; f
 html[lang='ar'] .mk-tab small { letter-spacing: 0; text-transform: none; font-size: 13px; }
 .mk-tab:hover b, .mk-tab:hover small { color: var(--ink); }
 .mk-tab.is-on { background: transparent; border-color: transparent; color: inherit; }
-.mk-tab.is-on b, .mk-tab.is-on small { color: var(--acc); opacity: 1; }
+.mk-tab.is-on b, .mk-tab.is-on small { color: var(--acc-text); opacity: 1; }
 .mk-tab-line { position: absolute; bottom: -2px; left: 0; right: 0; height: 3px; border-radius: 3px; background: var(--acc); }
 
 /* modules: editorial index rows */
@@ -611,7 +613,7 @@ html[lang='ar'] .mk-tab small { letter-spacing: 0; text-transform: none; font-si
 .mk-mod:hover::before { transform: scaleX(1); }
 .mk-mod > * { position: relative; z-index: 1; }
 .mk-mod:hover { border-color: var(--line); box-shadow: none; }
-.mk-mod-n { font-size: 16px; font-weight: 700; color: var(--acc); }
+.mk-mod-n { font-size: 16px; font-weight: 700; color: var(--acc-text); }
 .mk-mod-t { font-size: clamp(24px, 5vw, 30px); transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
 html[lang='ar'] .mk-mod-t { font-size: clamp(25px, 5vw, 31px); }
 .mk-mod:hover .mk-mod-t { transform: translateX(8px); }
@@ -658,7 +660,7 @@ html[lang='ar'] .mk-mod-t { font-size: clamp(25px, 5vw, 31px); }
 .mk-mod-n { position: relative; display: inline-block; min-width: 26px; }
 .mk-mod-n::after {
     content: '\2192'; position: absolute; inset-inline-start: 0; top: 50%; translate: 0 -50%;
-    font-family: system-ui, sans-serif; font-size: 18px; color: var(--acc);
+    font-family: system-ui, sans-serif; font-size: 18px; color: var(--acc-text);
     opacity: 0; transform: translateX(-8px);
     transition: opacity .25s, transform .3s cubic-bezier(.22, 1, .36, 1);
 }
@@ -755,7 +757,7 @@ body { transition: background-color .45s ease, color .45s ease; }
 
 /* hero words tint accent on hover */
 .mk-hero-v2 h1 span { transition: color .3s ease; }
-@media (hover: hover) { .mk-hero-v2 h1 span:hover { color: var(--acc); } }
+@media (hover: hover) { .mk-hero-v2 h1 span:hover { color: var(--acc-text); } }
 
 /* marquee edge fades */
 .mk-marq { position: relative; }
@@ -776,7 +778,7 @@ body { transition: background-color .45s ease, color .45s ease; }
     opacity: 0; transform: translate(-4px, 4px); transition: opacity .25s ease, transform .25s cubic-bezier(.22, 1, .36, 1);
 }
 html[dir='rtl'] .mk-files li a::after { transform: translate(4px, 4px); }
-.mk-doc-add .mk-files li a::after { color: var(--acc); }
+.mk-doc-add .mk-files li a::after { color: var(--acc-text); }
 @media (hover: hover) {
     .mk-files li a:hover::after { opacity: .95; transform: none; }
     .mk-files li a:hover { filter: none; transform: translateX(-3px); }
@@ -921,7 +923,7 @@ html[lang='ar'] .mk-subj-t { font-weight: 400; font-size: 20px; }
 @media (hover: hover) { .mk-acc.is-open > .mk-add:hover { border-color: var(--acc); box-shadow: none; } }
 .mk-acc.is-open > .mk-add .mk-add-go { transform: rotate(225deg); border-color: var(--acc); }
 [dir='rtl'] .mk-acc.is-open > .mk-add .mk-add-go { transform: rotate(315deg); }
-.mk-acc.is-open > .mk-add .mk-add-t { color: var(--acc); }
+.mk-acc.is-open > .mk-add .mk-add-t { color: var(--acc-text); }
 .mk-acc-p {
     padding: 20px 18px 22px; background: var(--card);
     border: 1px solid var(--acc); border-top: 0;
