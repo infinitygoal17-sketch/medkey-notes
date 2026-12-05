@@ -5,6 +5,7 @@ import logo from './photos/logo.png';
 import logoSand from './photos/logo-sand.png';
 import logoPurple from './photos/logo-purple.png';
 import logoDark from './photos/logo-dark.png';
+import logoSandDark from './photos/logo-sand-dark.png';
 import logoWhitePurple from './photos/logo-white-purple.png';
 import PulseShelf from './components/pulse-shelf';
 import TextAnimation from './components/ui/staggerText';
@@ -32,36 +33,89 @@ const YEARS = [1, 2, 3, 4, 5];
 const latest = (files: FileRow[], y: number, slug: string, kind: string) => files.filter(f => f.year === y && f.module === slug && f.kind === kind);
 
 
-const THEME_KEY = 'medkey-theme.v1';
-const THEMES = ['light', 'sand', 'dark', 'purple', 'purpledark'] as const;
-const THEME_SWATCH: Record<string, string> = { light: '#fbfaf6', sand: '#e4572e', dark: '#111a24', purple: '#7c3aed', purpledark: '#a78bfa' };
+const THEME_V2 = 'medkey-theme.v2';
+const THEME_LEGACY = 'medkey-theme.v1';
+type Mode = 'light' | 'dark';
+type Accent = 'teal' | 'sand' | 'purple';
+/* Six palettes: the three accents, each in a light and a dark mode. */
+const THEME_ID: Record<string, string> = {
+    'light:teal': 'light', 'light:sand': 'sand', 'light:purple': 'purple',
+    'dark:teal': 'dark', 'dark:sand': 'sanddark', 'dark:purple': 'purpledark',
+};
+/* Anyone whose browser still holds one of the five old theme names lands on the
+   matching mode and accent instead of an unstyled page. */
+const LEGACY_TO_CHOICE: Record<string, string> = {
+    light: 'light:teal', sand: 'light:sand', purple: 'light:purple',
+    dark: 'dark:teal', purpledark: 'dark:purple', sanddark: 'dark:sand',
+};
+const CHOICE_TO_LEGACY: Record<string, string> = Object.fromEntries(Object.entries(LEGACY_TO_CHOICE).map(([k, v]) => [v, k]));
+const ACCENT_DOT: Record<Accent, string> = { teal: '#0a7b84', sand: '#c14a22', purple: '#7c3aed' };
+
+function readChoice(): { mode: Mode; accent: Accent } {
+    const ok = (m: string, a: string) => (m === 'light' || m === 'dark') && (a === 'teal' || a === 'sand' || a === 'purple');
+    try {
+        const v2 = localStorage.getItem(THEME_V2);
+        if (v2) { const [m, a] = v2.split(':'); if (ok(m, a)) return { mode: m as Mode, accent: a as Accent }; }
+        const v1 = localStorage.getItem(THEME_LEGACY);
+        if (v1) { const mapped = LEGACY_TO_CHOICE[v1]; if (mapped) { const [m, a] = mapped.split(':'); return { mode: m as Mode, accent: a as Accent }; } }
+    } catch {}
+    return { mode: 'light', accent: 'teal' };
+}
+
 function ThemeMenu() {
     const { d } = useI18n();
     const [open, setOpen] = useState(false);
-    const [theme, setTheme] = useState<string>(() => { try { return localStorage.getItem(THEME_KEY) || 'light'; } catch { return 'light'; } });
+    const [choice, setChoice] = useState<{ mode: Mode; accent: Accent }>(readChoice);
     const ref = React.useRef<HTMLDivElement>(null);
+    const triggerRef = React.useRef<HTMLButtonElement>(null);
+    const panelRef = React.useRef<HTMLDivElement>(null);
+    const id = `${choice.mode}:${choice.accent}`;
     useEffect(() => {
-        if (theme === 'light') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme);
-        try { localStorage.setItem(THEME_KEY, theme); } catch {}
-    }, [theme]);
+        const themeName = THEME_ID[id] || 'light';
+        if (themeName === 'light') document.documentElement.removeAttribute('data-theme');
+        else document.documentElement.setAttribute('data-theme', themeName);
+        try {
+            localStorage.setItem(THEME_V2, id);
+            localStorage.setItem(THEME_LEGACY, CHOICE_TO_LEGACY[id] || 'light');
+        } catch {}
+    }, [id]);
     useEffect(() => {
         if (!open) return;
         const off = (e: Event) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-        document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc);
+        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus(); } };
+        document.addEventListener('pointerdown', off);
+        document.addEventListener('keydown', esc);
+        const first = panelRef.current?.querySelector<HTMLElement>('[aria-checked="true"]');
+        first?.focus();
         return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
     }, [open]);
-    const label = (k: string) => k === 'light' ? d.themeLight : k === 'sand' ? d.themeSand : k === 'dark' ? d.themeDark : k === 'purple' ? d.themePurple : d.themePurpleDark;
+    const accents: { id: Accent; label: string }[] = [
+        { id: 'teal', label: d.accentTeal }, { id: 'sand', label: d.accentSand }, { id: 'purple', label: d.accentPurple },
+    ];
+    const modeLabel = choice.mode === 'dark' ? d.modeDark : d.modeLight;
+    const accentLabel = accents.find(a => a.id === choice.accent)?.label || '';
     return <div className="mk-theme" ref={ref}>
-        <button type="button" className="mk-lang mk-theme-btn" aria-label={d.appearance} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-            <span className="mk-sw" style={{ background: THEME_SWATCH[theme] }} />
+        <button ref={triggerRef} type="button" className="mk-lang mk-theme-btn" aria-label={`${d.appearance}: ${modeLabel}, ${accentLabel}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+            <span className="mk-sw" style={{ background: ACCENT_DOT[choice.accent] }} />
         </button>
-        {open && <div className="mk-pop" role="menu">
-            <p className="mk-pop-h">{d.appearance}</p>
-            {THEMES.map(k => <button key={k} type="button" role="menuitemradio" aria-checked={theme === k} className={`mk-pop-i${theme === k ? ' is-on' : ''}`} onClick={() => { setTheme(k); setOpen(false); }}>
-                <span className="mk-sw" style={{ background: THEME_SWATCH[k] }} /><span className="mk-pop-l">{label(k)}</span><span className="mk-pop-ck">{theme === k ? '\u2713' : ''}</span>
-            </button>)}
-        </div>}
+        {open && <>
+            <div className="mk-pop-back" aria-hidden="true" />
+            <div className="mk-pop" role="dialog" aria-label={d.appearance} ref={panelRef}>
+                <span className="mk-pop-caret" aria-hidden="true" />
+                <div className="mk-seg" role="radiogroup" aria-label={d.mode} data-mode={choice.mode}>
+                    <span className="mk-seg-thumb" aria-hidden="true" />
+                    <button type="button" role="radio" aria-checked={choice.mode === 'light'} className="mk-seg-i" onClick={() => setChoice(c => ({ ...c, mode: 'light' }))}>{d.modeLight}</button>
+                    <button type="button" role="radio" aria-checked={choice.mode === 'dark'} className="mk-seg-i" onClick={() => setChoice(c => ({ ...c, mode: 'dark' }))}>{d.modeDark}</button>
+                </div>
+                <p className="mk-pop-h" id="mk-accent-h">{d.accentColor}</p>
+                <div className="mk-accs" role="radiogroup" aria-labelledby="mk-accent-h">
+                    {accents.map(a => <button key={a.id} type="button" role="radio" aria-checked={choice.accent === a.id} className={`mk-acc-i${choice.accent === a.id ? ' is-on' : ''}`} onClick={() => setChoice(c => ({ ...c, accent: a.id }))}>
+                        <span className="mk-acc-dot" style={{ background: ACCENT_DOT[a.id] }} aria-hidden="true">{choice.accent === a.id ? '\u2713' : ''}</span>
+                        <span className="mk-acc-l">{a.label}</span>
+                    </button>)}
+                </div>
+            </div>
+        </>}
     </div>;
 }
 
@@ -101,7 +155,7 @@ function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx 
     const { t, d, lang, setLang } = useI18n();
     const nav = useNavigate();
     return <header className="mk-bar">
-        <Link to="/" className="mk-mark" aria-label="MedKey"><img className="mk-logo-c" src={logo} alt="MedKey" /><img className="mk-logo-s" src={logoSand} alt="MedKey" /><img className="mk-logo-p" src={logoPurple} alt="MedKey" /><img className="mk-logo-d" src={logoDark} alt="MedKey" /><img className="mk-logo-wp" src={logoWhitePurple} alt="MedKey" /></Link>
+        <Link to="/" className="mk-mark" aria-label="MedKey"><img className="mk-logo-c" src={logo} alt="MedKey" /><img className="mk-logo-s" src={logoSand} alt="MedKey" /><img className="mk-logo-p" src={logoPurple} alt="MedKey" /><img className="mk-logo-d" src={logoDark} alt="MedKey" /><img className="mk-logo-sd" src={logoSandDark} alt="MedKey" /><img className="mk-logo-wp" src={logoWhitePurple} alt="MedKey" /></Link>
         <div className="mk-bar-end">
             <button type="button" className="mk-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label={d.langLabel} lang={lang === 'ar' ? 'en' : 'ar'}>{d.otherLang}</button>
             <ThemeMenu />
