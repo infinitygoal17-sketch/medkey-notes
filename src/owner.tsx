@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { sb, fmtSize, COLORS, type Mod, type FileRow, type Addition, type Subject } from './lib';
+import { sb } from './sb';
+import { fmtSize, COLORS, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { RichEditor } from './rich';
 import { useI18n, fmtDate } from './i18n';
 

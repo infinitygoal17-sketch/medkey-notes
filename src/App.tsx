@@ -10,7 +10,7 @@ import logoSandDark from './photos/logo-sand-dark.webp';
 import logoWhitePurple from './photos/logo-white-purple.webp';
 import PulseShelf from './components/pulse-shelf';
 import TextAnimation from './components/ui/staggerText';
-import { sb, useSession, useCatalog, publicUrl, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
+import { getSb, useSession, useCatalog, publicUrl, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { Prose } from './prose';
 const CubeWord = React.lazy(() => import('./components/cube-word'));
 function CubeBand() {
@@ -217,7 +217,7 @@ function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx 
             <ThemeMenu />
             {c.owner && <Link to="/owner" className="mk-pill mk-pill-ghost">{t('dashboard')}</Link>}
             {c.email
-                ? <button type="button" className="mk-pill mk-pill-ghost" onClick={async () => { await sb.auth.signOut(); nav('/'); }}>{t('signOut')}</button>
+                ? <button type="button" className="mk-pill mk-pill-ghost" onClick={async () => { await (await getSb()).auth.signOut(); nav('/'); }}>{t('signOut')}</button>
                 : <Link to="/account" className="mk-pill mk-pill-on">{t('signIn')}</Link>}
         </div>
         {crumbs && <nav className="mk-crumbs" aria-label="Breadcrumb">{crumbs.map((x, i) => x.to ? <Link key={i} to={x.to}>{x.label}</Link> : <b key={i}>{x.label}</b>)}</nav>}
@@ -453,7 +453,7 @@ function Account({ c }: { c: Ctx }) {
     useEffect(() => { if (c.ready && c.email) nav(next, { replace: true }); }, [c.ready, c.email]);
     const go = async () => {
         setBusy(true); setErr('');
-        const r = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + next, queryParams: { prompt: 'select_account' } } });
+        const r = await (await getSb()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + next, queryParams: { prompt: 'select_account' } } });
         if (r.error) { setErr(r.error.message); setBusy(false); }
     };
     return <section className="mk-auth">

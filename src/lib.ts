@@ -1,7 +1,6 @@
-import { createClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useState } from 'react';
 
-export const sb = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
+export const getSb = () => import('./sb').then(m => m.sb);
 
 export type Mod = { id: string; year: number; slug: string; name: string; position: number };
 export type Subject = { id: string; year: number; module: string; name: string; position: number; created_at: string };
@@ -17,12 +16,17 @@ export function useSession() {
   useEffect(() => {
     const apply = async (e: string | null) => {
       setEmail(e);
-      if (e) { const { data } = await sb.from('owners').select('email').limit(1); setOwner(!!data?.length); } else setOwner(false);
+      if (e) { const sb = await getSb(); const { data } = await sb.from('owners').select('email').limit(1); setOwner(!!data?.length); } else setOwner(false);
       setReady(true);
     };
-    sb.auth.getSession().then(({ data }) => apply(data.session?.user.email ?? null));
-    const { data: sub } = sb.auth.onAuthStateChange((_e, s) => { apply(s?.user.email ?? null); });
-    return () => sub.subscription.unsubscribe();
+    let unsub = () => {}; let gone = false;
+    getSb().then(sb => {
+      if (gone) return;
+      sb.auth.getSession().then(({ data }) => apply(data.session?.user.email ?? null));
+      const { data: sub } = sb.auth.onAuthStateChange((_e, s) => { apply(s?.user.email ?? null); });
+      unsub = () => sub.subscription.unsubscribe();
+    });
+    return () => { gone = true; unsub(); };
   }, []);
   return { email, ready, owner };
 }
@@ -37,6 +41,7 @@ export function useCatalog(key: string | null) {
   useEffect(() => {
     let live = true;
     (async () => {
+      const sb = await getSb();
       const [m, f, a, sj] = await Promise.all([
         sb.from('modules').select('*').order('year').order('position'),
         sb.from('files').select('*').eq('kind', 'note').order('created_at', { ascending: false }),
@@ -53,9 +58,10 @@ export function useCatalog(key: string | null) {
   return { mods, files, adds, subjects, loading, reload };
 }
 
-export const publicUrl = (path: string) => sb.storage.from('notes').getPublicUrl(path).data.publicUrl;
+export const publicUrl = (path: string) => `${String(import.meta.env.VITE_SUPABASE_URL).replace(/\/+$/, '')}/storage/v1/object/public/notes/${encodeURI(path)}`;
 export async function openAddition(path: string) {
   const w = window.open('', '_blank');
+  const sb = await getSb();
   const { data, error } = await sb.storage.from('additions').createSignedUrl(path, 3600);
   if (error || !data) { w?.close(); alert('Could not open this file. Please try again.'); return; }
   if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
@@ -65,6 +71,7 @@ export const fmtDate = (s: string) => new Date(s).toLocaleDateString('en-GB', { 
 
 export async function openAttachment(path: string) {
   const w = window.open('', '_blank');
+  const sb = await getSb();
   const { data, error } = await sb.storage.from('additions').createSignedUrl(path, 3600);
   if (error || !data) { w?.close(); alert('Could not open this file. Please try again.'); return; }
   if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
