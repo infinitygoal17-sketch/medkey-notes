@@ -12,6 +12,7 @@ import PulseShelf from './components/pulse-shelf';
 import TextAnimation from './components/ui/staggerText';
 import { getSb, useSession, useCatalog, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { Prose } from './prose';
+import { ContentGuard } from './guard';
 const CubeWord = React.lazy(() => import('./components/cube-word'));
 function CubeBand() {
     const [on, setOn] = useState(false);
@@ -601,12 +602,25 @@ function NotePage({ m }: { m: Mod }) {
 }
 
 function RightsPage() {
-    const { t } = useI18n();
-    return <article className="mk-article mk-why">
+    const { t, d } = useI18n();
+    return <article className="mk-article mk-why mk-rights">
         <h1>{t('rightsTitle')}</h1>
-        <p>{t('rightsP1')}</p>
-        <p>{t('rightsP2')}</p>
-        <p>{t('rightsContact')} <a className="mk-why-link" href="https://t.me/Medkey_team" target="_blank" rel="noreferrer"><span dir="ltr">@Medkey_team</span></a></p>
+        <p>{t('rightsIntro')}</p>
+        <h2>{t('rightsOwnSiteH')}</h2>
+        <p>{t('rightsOwnSite')}</p>
+        <h2>{t('rightsOwnBookH')}</h2>
+        <p>{t('rightsOwnBook')}</p>
+        <h2>{t('rightsAllowedH')}</h2>
+        <ul>{d.rightsAllowed.map(x => <li key={x}>{x}</li>)}</ul>
+        <h2>{t('rightsForbiddenH')}</h2>
+        <ul>{d.rightsForbidden.map(x => <li key={x}>{x}</li>)}</ul>
+        <h2>{t('rightsPrintH')}</h2>
+        <p>{t('rightsPrint')}</p>
+        <h2>{t('rightsPermH')}</h2>
+        <p>{t('rightsPerm')} <a className="mk-why-link" href="https://t.me/Medkey_team" target="_blank" rel="noreferrer"><span dir="ltr">@Medkey_team</span></a></p>
+        <h2>{t('rightsEnforceH')}</h2>
+        <p>{t('rightsEnforce')}</p>
+        <p className="mk-rights-upd">{t('rightsUpdated')}</p>
     </article>;
 }
 
@@ -702,6 +716,7 @@ function Shell() {
             <Route path="*" element={<>{bar([{ to: '/', label: t('crumbHome') }])}<p className="mk-empty">{t('notFoundModule')}</p></>} />
         </Routes>
         </motion.div>
+        <ContentGuard />
         <footer className="mk-foot">
             <p>{t('footer')}</p>
             <p className="mk-foot-rights">

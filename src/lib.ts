@@ -62,7 +62,7 @@ export const publicUrl = (path: string) => `${String(import.meta.env.VITE_SUPABA
 export async function openAddition(path: string) {
   const w = window.open('', '_blank');
   const sb = await getSb();
-  const { data, error } = await sb.storage.from('additions').createSignedUrl(path, 3600);
+  const { data, error } = await sb.storage.from('additions').createSignedUrl(path, 300);
   if (error || !data) { w?.close(); alert('Could not open this file. Please try again.'); return; }
   if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
 }
@@ -72,7 +72,7 @@ export const fmtDate = (s: string) => new Date(s).toLocaleDateString('en-GB', { 
 export async function openAttachment(path: string) {
   const w = window.open('', '_blank');
   const sb = await getSb();
-  const { data, error } = await sb.storage.from('additions').createSignedUrl(path, 3600);
+  const { data, error } = await sb.storage.from('additions').createSignedUrl(path, 300);
   if (error || !data) { w?.close(); alert('Could not open this file. Please try again.'); return; }
   if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
 }

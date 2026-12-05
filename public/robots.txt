@@ -1,2 +1,4 @@
 User-agent: *
-Allow: /
+Disallow: /year/
+Disallow: /owner
+Disallow: /account

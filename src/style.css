@@ -481,13 +481,13 @@ html[lang='ar'] .mk-back a { font-weight: 400; }
 html[lang='ar'] .mk-foot { letter-spacing: 0; text-transform: none; font-size: 14px; }
 .mk-foot-rights { margin-top: 8px !important; letter-spacing: 0; text-transform: none; font-size: 13px; }
 html[lang='ar'] .mk-foot-rights { font-size: 14.5px; }
-.mk-foot-id { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.mk-foot-id { display: inline-flex; align-items: center; gap: 0; vertical-align: middle; }
 .mk-foot-name { font-weight: 600; color: var(--ink); }
-.mk-foot-ic { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin: -10px 2px; vertical-align: middle; border-radius: 50%; color: var(--acc-text, var(--acc)); text-decoration: none; transition: background .15s ease; }
+.mk-foot-ic { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 36px; margin: -9px -3px; vertical-align: middle; border-radius: 50%; color: var(--acc-text, var(--acc)); text-decoration: none; transition: background .15s ease; }
 .mk-foot-ic svg { display: block; }
 .mk-foot p .mk-foot-ic, .mk-foot .mk-foot-ic { color: var(--acc-text, var(--acc)); text-decoration: none; }
 .mk-foot-ic:hover, .mk-foot-ic:focus-visible { background: var(--acc-soft); }
-.mk-foot-rl { color: var(--mute); text-decoration: none; border-bottom: 1px solid var(--line); margin-inline-start: 6px; white-space: nowrap; }
+.mk-foot-rl { color: var(--mute); text-decoration: none; border-bottom: 1px solid var(--line); margin-inline-start: 3px; white-space: nowrap; }
 .mk-foot-rl:hover { color: var(--acc-text, var(--acc)); border-color: currentColor; }
 .mk-why-link { color: var(--acc-text, var(--acc)); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
@@ -1097,3 +1097,38 @@ html[lang='ar'] .mk-subj-t { font-weight: 400; font-size: 20px; }
 .mk-list.is-loading { min-height: 560px; border-bottom-color: transparent; }
 @media (min-width: 720px) { .mk-list.is-loading { min-height: 340px; } }
 .mk-hold { min-height: 70vh; }
+
+
+/* ---- rights page ---- */
+.mk-rights ul { margin: 0 0 16px; padding-inline-start: 1.3em; }
+.mk-rights li { font-size: 16.5px; line-height: 1.85; margin: 0 0 7px; color: var(--ink); }
+html[lang='ar'] .mk-rights li { font-size: 17px; line-height: 1.95; }
+.mk-rights-upd { margin-top: 26px !important; font-size: 13px !important; letter-spacing: .04em; color: var(--mute) !important; }
+
+/* ---- rights protection ---- */
+html.mk-guarded, html.mk-guarded body { -webkit-touch-callout: none; }
+html.mk-guarded .mk-article, html.mk-guarded .mk-prose, html.mk-guarded .mk-card,
+html.mk-guarded .mk-foot, html.mk-guarded main { -webkit-user-select: none; user-select: none; }
+html.mk-guarded input, html.mk-guarded textarea, html.mk-guarded [contenteditable='true'] { -webkit-user-select: text; user-select: text; }
+html.mk-guarded img { -webkit-user-drag: none; }
+html.mk-guarded .mk-prose img, html.mk-guarded .mk-wm img { pointer-events: none; }
+
+.mk-wm { position: relative; display: inline-block; max-width: 100%; }
+.mk-wm::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='110'%3E%3Ctext x='8' y='66' font-family='Inter,Arial,sans-serif' font-size='12' letter-spacing='2' fill='%23000' fill-opacity='0.17' transform='rotate(-24 100 55)'%3EMedKey%3C/text%3E%3C/svg%3E");
+  background-repeat: repeat; }
+
+.mk-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 14px); z-index: 90;
+  max-width: min(92vw, 420px); padding: 10px 16px; border-radius: 999px; text-align: center;
+  background: var(--ink); color: var(--bg); font-size: 13.5px; line-height: 1.5;
+  opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+.mk-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+.mk-printnote { display: none; }
+@media print {
+  html.mk-guarded #root { display: none !important; }
+  html.mk-guarded .mk-printnote { display: block !important; padding: 36px 22px; color: #000; background: #fff; }
+  html.mk-guarded .mk-printnote h1 { font-size: 21px; line-height: 1.5; margin: 0 0 12px; }
+  html.mk-guarded .mk-printnote p { font-size: 15px; line-height: 1.9; margin: 0; }
+}
