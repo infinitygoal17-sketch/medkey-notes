@@ -20,14 +20,15 @@ function toast(text: string) {
     toastTimer = window.setTimeout(() => el?.classList.remove('is-on'), 2400);
 }
 
-/* Off on the dashboard and the account pages, so the editor and the sign-in form behave normally. */
-const isAdmin = (p: string) => /^\/(owner|account)(\/|$)/.test(p);
+/* The guard belongs to the book page only. The additions are free to students: print, save, take.
+   The dashboard and the account pages stay untouched. */
+const isBook = (p: string) => /\/note(\/|$)/.test(p);
 const SAVE_KEYS = ['s', 'p', 'u'];
 
 export function ContentGuard() {
     const { pathname } = useLocation();
     const { t } = useI18n();
-    const on = !isAdmin(pathname);
+    const on = isBook(pathname);
     useEffect(() => {
         document.documentElement.classList.toggle('mk-guarded', on);
         if (!on) return;
