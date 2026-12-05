@@ -62,13 +62,25 @@ function readChoice(): { mode: Mode; accent: Accent } {
     return { mode: 'light', accent: 'teal' };
 }
 
+function SunIcon() {
+    return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="4.2" />
+        <path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6" />
+    </svg>;
+}
+function MoonIcon() {
+    return <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" focusable="false">
+        <path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a7.1 7.1 0 1 0 11 11Z" />
+    </svg>;
+}
+
 function ThemeMenu() {
     const { d } = useI18n();
-    const [open, setOpen] = useState(false);
     const [choice, setChoice] = useState<{ mode: Mode; accent: Accent }>(readChoice);
+    const [open, setOpen] = useState(false);
+    const [shown, setShown] = useState(false);
     const ref = React.useRef<HTMLDivElement>(null);
-    const triggerRef = React.useRef<HTMLButtonElement>(null);
-    const panelRef = React.useRef<HTMLDivElement>(null);
+    const coloursRef = React.useRef<HTMLButtonElement>(null);
     const id = `${choice.mode}:${choice.accent}`;
     useEffect(() => {
         const themeName = THEME_ID[id] || 'light';
@@ -80,42 +92,31 @@ function ThemeMenu() {
         } catch {}
     }, [id]);
     useEffect(() => {
-        if (!open) return;
+        if (!open) { setShown(false); return; }
+        const raf = requestAnimationFrame(() => setShown(true));
         const off = (e: Event) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus(); } };
+        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); coloursRef.current?.focus(); } };
         document.addEventListener('pointerdown', off);
         document.addEventListener('keydown', esc);
-        const first = panelRef.current?.querySelector<HTMLElement>('[aria-checked="true"]');
-        first?.focus();
-        return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
+        return () => { cancelAnimationFrame(raf); document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
     }, [open]);
     const accents: { id: Accent; label: string }[] = [
         { id: 'teal', label: d.accentTeal }, { id: 'sand', label: d.accentSand }, { id: 'purple', label: d.accentPurple },
     ];
-    const modeLabel = choice.mode === 'dark' ? d.modeDark : d.modeLight;
-    const accentLabel = accents.find(a => a.id === choice.accent)?.label || '';
+    const isDark = choice.mode === 'dark';
     return <div className="mk-theme" ref={ref}>
-        <button ref={triggerRef} type="button" className="mk-lang mk-theme-btn" aria-label={`${d.appearance}: ${modeLabel}, ${accentLabel}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <button type="button" className="mk-lang mk-mode-btn" aria-label={`${d.mode}: ${isDark ? d.modeDark : d.modeLight}. ${isDark ? d.toLight : d.toDark}`} aria-pressed={isDark} onClick={() => setChoice(c => ({ ...c, mode: isDark ? 'light' : 'dark' }))}>
+            {isDark ? <MoonIcon /> : <SunIcon />}
+        </button>
+        <button ref={coloursRef} type="button" className="mk-lang mk-acc-btn" aria-label={`${d.accentColor}: ${accents.find(a => a.id === choice.accent)?.label}`} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(o => !o)}>
             <span className="mk-sw" style={{ background: ACCENT_DOT[choice.accent] }} />
         </button>
-        {open && <>
-            <div className="mk-pop-back" aria-hidden="true" />
-            <div className="mk-pop" role="dialog" aria-label={d.appearance} ref={panelRef}>
-                <span className="mk-pop-caret" aria-hidden="true" />
-                <div className="mk-seg" role="radiogroup" aria-label={d.mode} data-mode={choice.mode}>
-                    <span className="mk-seg-thumb" aria-hidden="true" />
-                    <button type="button" role="radio" aria-checked={choice.mode === 'light'} className="mk-seg-i" onClick={() => setChoice(c => ({ ...c, mode: 'light' }))}>{d.modeLight}</button>
-                    <button type="button" role="radio" aria-checked={choice.mode === 'dark'} className="mk-seg-i" onClick={() => setChoice(c => ({ ...c, mode: 'dark' }))}>{d.modeDark}</button>
-                </div>
-                <p className="mk-pop-h" id="mk-accent-h">{d.accentColor}</p>
-                <div className="mk-accs" role="radiogroup" aria-labelledby="mk-accent-h">
-                    {accents.map(a => <button key={a.id} type="button" role="radio" aria-checked={choice.accent === a.id} className={`mk-acc-i${choice.accent === a.id ? ' is-on' : ''}`} onClick={() => setChoice(c => ({ ...c, accent: a.id }))}>
-                        <span className="mk-acc-dot" style={{ background: ACCENT_DOT[a.id] }} aria-hidden="true">{choice.accent === a.id ? '\u2713' : ''}</span>
-                        <span className="mk-acc-l">{a.label}</span>
-                    </button>)}
-                </div>
-            </div>
-        </>}
+        {open && <div className={`mk-fan${shown ? ' is-open' : ''}`} role="group" aria-label={d.accentColor}>
+            {accents.map(a => <button key={a.id} type="button" role="radio" aria-checked={choice.accent === a.id} className={`mk-fan-i${choice.accent === a.id ? ' is-on' : ''}`} onClick={() => { setChoice(c => ({ ...c, accent: a.id })); setOpen(false); coloursRef.current?.focus(); }}>
+                <span className="mk-fan-dot" style={{ background: ACCENT_DOT[a.id] }} aria-hidden="true">{choice.accent === a.id ? '\u2713' : ''}</span>
+                <span className="mk-fan-l">{a.label}</span>
+            </button>)}
+        </div>}
     </div>;
 }
 
