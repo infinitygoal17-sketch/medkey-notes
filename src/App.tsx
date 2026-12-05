@@ -551,10 +551,8 @@ function NotePage({ m }: { m: Mod }) {
         <p className="mk-kick">{m.name}</p>
         <h1>{t('noteTitle')}</h1>
         <p>{t('printOnlyMsg')}</p>
-        <h2>{t('whyTitle')}</h2>
-        <p>{t('whyP1')}</p>
-        <p>{t('whyP2')}</p>
         <ShopSection />
+        <p className="mk-why-more"><Link to="/why-print">{t('whyLinkLong')}</Link></p>
     </article>;
 }
 

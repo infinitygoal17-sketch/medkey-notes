@@ -245,6 +245,8 @@ a.mk-doc .mk-add-go { margin-top: auto; align-self: flex-end; border-color: curr
 }
 .mk-map iframe { display: block; width: 100%; height: 100%; border: 0; }
 @media (max-width: 719px) { .mk-map { height: 260px; } }
+.mk-why-more { margin: 4px 0 26px; }
+.mk-why-more a { color: var(--acc-text, var(--acc)); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 
 .mk-label { margin: 32px 0 10px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); font-weight: 700; }
 html[lang='ar'] .mk-label { letter-spacing: 0; text-transform: none; font-size: 14px; font-weight: 400; }
