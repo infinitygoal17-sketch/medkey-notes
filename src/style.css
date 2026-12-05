@@ -218,26 +218,16 @@ html[lang='ar'] .mk-doc-a { font-weight: 400; font-size: 16px; }
 html[lang='ar'] .mk-files li span { font-weight: 400; font-size: 16px; }
 .mk-doc-empty { margin: 8px 0 0; opacity: .85; font-size: 15px; }
 
-/* print-only note card */
-.mk-print-msg { margin: 4px 0 2px; font-size: 15px; line-height: 1.8; opacity: .96; }
-.mk-print-addr {
-    display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px;
-    background: rgba(255,255,255,.18); color: inherit; text-decoration: none;
-}
-.mk-print-addr:hover { filter: brightness(.97); }
-.mk-print-addr b { font-size: 17px; font-weight: 700; }
-.mk-print-addr span { font-size: 13.5px; opacity: .9; line-height: 1.6; }
-html[lang='ar'] .mk-print-addr b { font-weight: 400; font-size: 18px; }
-.mk-print-why {
-    margin-top: auto; padding-top: 10px; color: inherit; font-size: 14.5px; font-weight: 600;
-    text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; opacity: .95;
-    width: fit-content;
-}
-.mk-print-why:hover { opacity: 1; }
+/* clean entry cards (module page) */
+a.mk-doc { text-decoration: none; color: inherit; }
+a.mk-doc .mk-add-go { margin-top: auto; align-self: flex-end; border-color: currentColor; opacity: .85; }
 
-/* why-print page */
+/* why-print page + note page */
+.mk-shopsec { max-width: 640px; margin: 34px auto 6px; }
+.mk-shopsec .mk-why-get { margin-top: 0 !important; font-size: 15px; font-weight: 600; color: var(--mute); }
 .mk-why { max-width: 640px; margin: 0 auto; padding: 28px 0 8px; }
 .mk-why h1 { font-size: clamp(26px, 5vw, 34px); line-height: 1.35; margin: 0 0 14px; }
+.mk-why h2 { font-size: clamp(20px, 4vw, 25px); line-height: 1.4; margin: 26px 0 10px; }
 .mk-why p { font-size: 16.5px; line-height: 2.05; color: var(--ink); margin: 0 0 12px; }
 .mk-why-get { margin-top: 26px !important; font-weight: 700; }
 .mk-shop {

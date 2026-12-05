@@ -276,8 +276,8 @@ function ModuleCard({ m, i, c }: { m: Mod; i: number; c: Ctx }) {
             <span className="mk-mod-t">{m.name}</span>
         </Link>
         <div className="mk-mod-actions">
-            <Link className="mk-btn mk-btn-note" to={`/year/${m.year}/${m.slug}`}>{t('note')}</Link>
-            <Link className="mk-btn mk-btn-add" to={`/year/${m.year}/${m.slug}`}>{t('subjectsBtn')}</Link>
+            <Link className="mk-btn mk-btn-note" to={`/year/${m.year}/${m.slug}/note`}>{t('note')}</Link>
+            <Link className="mk-btn mk-btn-add" to={`/year/${m.year}/${m.slug}/subjects`}>{t('subjectsBtn')}</Link>
         </div>
     </motion.article>;
 }
@@ -435,29 +435,40 @@ function ModulePage({ m, c }: { m: Mod; c: Ctx }) {
     const side = lang === 'ar' ? 90 : -90;
     const sib = c.mods.filter(o => o.year === m.year);
     const i = sib.indexOf(m);
-    const adds = c.adds.filter(a => a.year === m.year && a.module === m.slug);
-    const subs = c.subjects.filter(x => x.year === m.year && x.module === m.slug);
-    const general = adds.filter(a => !a.subject_id).length;
-    const count = (id: string | null) => adds.filter(a => (a.subject_id ?? null) === id).length;
     return <>
         <section className="mk-hero mk-hero-s">
             <p className="mk-kick">{t('moduleKicker', { y: d.yearName[m.year], n: pad(i + 1) })}</p>
             <h1>{m.name}</h1>
         </section>
         <div className="mk-docs">
-            <motion.div className="mk-doc mk-doc-note" initial={{ opacity: 0, x: side }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
+            <MotionLink to={`/year/${m.year}/${m.slug}/note`} className="mk-doc mk-doc-note" initial={{ opacity: 0, x: side }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
                 <span className="mk-doc-t">{t('noteTitle')}</span>
-                <span className="mk-doc-s">{t('noteSub')}</span>
-                <p className="mk-print-msg">{t('printOnlyMsg')}</p>
-                <a className="mk-print-addr" href={MAPS_URL} target="_blank" rel="noreferrer" aria-label={t('openMaps')}>
-                    <b>{t('bookshopName')}</b>
-                    <span>{t('bookshopAddr')}</span>
-                </a>
-                <Link className="mk-print-why" to="/why-print">{t('whyLink')}</Link>
-            </motion.div>
+                <span className="mk-add-go" aria-hidden="true" />
+            </MotionLink>
+            <MotionLink to={`/year/${m.year}/${m.slug}/subjects`} className="mk-doc mk-doc-add" initial={{ opacity: 0, x: -side }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.16, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
+                <span className="mk-doc-t">{t('subjectsTitle')}</span>
+                <span className="mk-add-go" aria-hidden="true" />
+            </MotionLink>
         </div>
-        <h2 className="mk-sub mk-subj-h">{t('subjectsTitle')}</h2>
-        <p className="mk-subj-s">{t('subjectsSub')}</p>
+        {sib.length > 1 && <>
+            <p className="mk-label">{t('otherModules', { y: d.yearName[m.year] })}</p>
+            <div className="mk-others">{sib.filter(o => o !== m).map(o => <Link key={o.id} to={`/year/${o.year}/${o.slug}`}>{o.name}</Link>)}</div>
+        </>}
+    </>;
+}
+
+function SubjectsPage({ m, c }: { m: Mod; c: Ctx }) {
+    const { t } = useI18n();
+    const adds = c.adds.filter(a => a.year === m.year && a.module === m.slug);
+    const subs = c.subjects.filter(x => x.year === m.year && x.module === m.slug);
+    const general = adds.filter(a => !a.subject_id).length;
+    const count = (id: string | null) => adds.filter(a => (a.subject_id ?? null) === id).length;
+    return <>
+        <section className="mk-hero mk-hero-s">
+            <p className="mk-kick">{m.name}</p>
+            <h1>{t('subjectsTitle')}</h1>
+            <p className="mk-lede">{t('subjectsSub')}</p>
+        </section>
         <div className="mk-subjs">
             {subs.length === 0 && general === 0 && <p className="mk-empty"><Flatline />{t('noSubjects')}</p>}
             {subs.map((x, k) => <MotionLink key={x.id} to={`/year/${m.year}/${m.slug}/subjects/${x.id}`} className="mk-subj" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 + k * 0.05, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
@@ -471,10 +482,7 @@ function ModulePage({ m, c }: { m: Mod; c: Ctx }) {
                 <span className="mk-add-go" aria-hidden="true" />
             </MotionLink>}
         </div>
-        {sib.length > 1 && <>
-            <p className="mk-label">{t('otherModules', { y: d.yearName[m.year] })}</p>
-            <div className="mk-others">{sib.filter(o => o !== m).map(o => <Link key={o.id} to={`/year/${o.year}/${o.slug}`}>{o.name}</Link>)}</div>
-        </>}
+        <p className="mk-back"><Link to={`/year/${m.year}/${m.slug}`}><span className="mk-arw" />{t('backTo', { name: m.name })}</Link></p>
     </>;
 }
 
@@ -508,7 +516,7 @@ const SHOP_QUERY = 'مكتبة أبشر، شارع أبو حنفي، مستشف�
 const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(SHOP_QUERY);
 const mapsEmbed = (hl: string) => `https://www.google.com/maps?q=${encodeURIComponent(SHOP_QUERY)}&hl=${hl}&z=16&output=embed`;
 
-function WhyPrint() {
+function LazyMap() {
     const { t, lang } = useI18n();
     const mapRef = useRef<HTMLDivElement>(null);
     const [showMap, setShowMap] = useState(false);
@@ -519,19 +527,44 @@ function WhyPrint() {
         io.observe(el);
         return () => io.disconnect();
     }, [showMap]);
-    return <article className="mk-article mk-why">
-        <h1>{t('whyTitle')}</h1>
-        <p>{t('whyP1')}</p>
-        <p>{t('whyP2')}</p>
+    return <div className="mk-map" ref={mapRef}>
+        {showMap && <iframe title={t('openMaps')} src={mapsEmbed(lang)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />}
+    </div>;
+}
+
+function ShopSection() {
+    const { t } = useI18n();
+    return <>
         <p className="mk-why-get">{t('whyGet')}</p>
         <a className="mk-shop" href={MAPS_URL} target="_blank" rel="noreferrer" aria-label={t('openMaps')}>
             <b>{t('bookshopName')}</b>
             <span>{t('bookshopAddr')}</span>
             <small>{t('openMaps')}</small>
         </a>
-        <div className="mk-map" ref={mapRef}>
-            {showMap && <iframe title={t('openMaps')} src={mapsEmbed(lang)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />}
-        </div>
+        <LazyMap />
+    </>;
+}
+
+function NotePage({ m }: { m: Mod }) {
+    const { t } = useI18n();
+    return <article className="mk-article mk-why">
+        <p className="mk-kick">{m.name}</p>
+        <h1>{t('noteTitle')}</h1>
+        <p>{t('printOnlyMsg')}</p>
+        <h2>{t('whyTitle')}</h2>
+        <p>{t('whyP1')}</p>
+        <p>{t('whyP2')}</p>
+        <ShopSection />
+    </article>;
+}
+
+function WhyPrint() {
+    const { t } = useI18n();
+    return <article className="mk-article mk-why">
+        <h1>{t('whyTitle')}</h1>
+        <p>{t('whyP1')}</p>
+        <p>{t('whyP2')}</p>
+        <ShopSection />
     </article>;
 }
 
@@ -575,16 +608,18 @@ function BackTop() {
 }
 const Owner = React.lazy(() => import('./owner').then(m => ({ default: m.Owner })));
 
-function ModuleRoute({ c, bar, view }: { c: Ctx; bar: (x?: { to?: string; label: string }[]) => React.ReactNode; view?: 'list' | 'item' | 'subject' }) {
+function ModuleRoute({ c, bar, view }: { c: Ctx; bar: (x?: { to?: string; label: string }[]) => React.ReactNode; view?: 'list' | 'item' | 'subject' | 'note' | 'subjects' }) {
     const { t, d } = useI18n();
     const { y, slug, id, sid } = useParams();
     const m = c.mods.find(o => String(o.year) === y && o.slug === slug);
     if (!m) return <>{bar([{ to: '/', label: t('crumbHome') }])}<p className={c.loading ? 'mk-empty mk-hold' : 'mk-empty'}>{c.loading ? t('loading') : t('notFoundModule')}</p></>;
     const crumbs = [{ to: '/', label: t('crumbHome') }, { to: `/year/${m.year}`, label: t('yearTitle', { y: d.yearName[m.year] }) }, view ? { to: `/year/${m.year}/${m.slug}`, label: m.name } : { label: m.name }];
+    if (view === 'note') crumbs.push({ label: t('noteTitle') });
+    if (view === 'subjects') crumbs.push({ label: t('subjectsTitle') });
     if (view === 'list') crumbs.push({ label: t('generalSubject') });
     if (view === 'subject') crumbs.push({ label: c.subjects.find(x => x.id === sid)?.name ?? t('subjectsTitle') });
     if (view === 'item') crumbs.push({ to: `/year/${m.year}/${m.slug}/additions`, label: t('additions') } as any, { label: t('read') });
-    return <>{bar(crumbs)}{view === 'list' ? <AdditionsPage m={m} c={c} /> : view === 'subject' ? <AdditionsPage m={m} c={c} sid={sid} /> : view === 'item' ? <AdditionPage m={m} c={c} id={id!} /> : <ModulePage m={m} c={c} />}</>;
+    return <>{bar(crumbs)}{view === 'note' ? <NotePage m={m} /> : view === 'subjects' ? <SubjectsPage m={m} c={c} /> : view === 'list' ? <AdditionsPage m={m} c={c} /> : view === 'subject' ? <AdditionsPage m={m} c={c} sid={sid} /> : view === 'item' ? <AdditionPage m={m} c={c} id={id!} /> : <ModulePage m={m} c={c} />}</>;
 }
 
 function Shell() {
@@ -606,6 +641,8 @@ function Shell() {
             {YEARS.map(n => <Route key={n} path={`/year/${n}`} element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('yearTitle', { y: d.yearName[n] }) }])}<YearPage n={n} c={c} /></>} />)}
             <Route path="/why-print" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('whyLink') }])}<WhyPrint /></>} />
             <Route path="/year/:y/:slug" element={<ModuleRoute c={c} bar={bar} />} />
+            <Route path="/year/:y/:slug/note" element={<ModuleRoute c={c} bar={bar} view="note" />} />
+            <Route path="/year/:y/:slug/subjects" element={<ModuleRoute c={c} bar={bar} view="subjects" />} />
             <Route path="/year/:y/:slug/additions" element={<ModuleRoute c={c} bar={bar} view="list" />} />
             <Route path="/year/:y/:slug/subjects/:sid" element={<ModuleRoute c={c} bar={bar} view="subject" />} />
             <Route path="/year/:y/:slug/additions/:id" element={<ModuleRoute c={c} bar={bar} view="item" />} />
