@@ -875,4 +875,8 @@ html[lang='ar'] .mk-subj-t { font-weight: 400; font-size: 20px; }
 .mk-step .mk-del:hover { border-color: #c0392b; }
 
 /* ================= cube-word background ================= */
-.mk-hero-v2 > .mk-cubes { position: absolute; inset: 0; z-index: 0; pointer-events: none; display: block; }
+.mk-cubeband {
+    position: relative; width: 100vw; margin-inline: calc(50% - 50vw);
+    height: clamp(240px, 30vw, 400px); margin-block: 24px; overflow: hidden;
+}
+.mk-cubeband > .mk-cubes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }

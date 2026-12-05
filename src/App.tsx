@@ -7,16 +7,18 @@ import TextAnimation from './components/ui/staggerText';
 import { sb, useSession, useCatalog, publicUrl, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { Prose } from './prose';
 const CubeWord = React.lazy(() => import('./components/cube-word'));
-function CubeLayer({ host }: { host: HTMLElement | null }) {
+function CubeBand() {
     const [on, setOn] = useState(false);
+    const [host, setHost] = useState<HTMLElement | null>(null);
     useEffect(() => {
         const go = () => setOn(true);
         const w = window as any;
         const id = w.requestIdleCallback ? w.requestIdleCallback(go, { timeout: 1800 }) : setTimeout(go, 900);
         return () => { w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id); };
     }, []);
-    if (!on || !host) return null;
-    return <React.Suspense fallback={null}><CubeWord host={host} /></React.Suspense>;
+    return <section ref={setHost} className="mk-cubeband" aria-hidden="true">
+        {on && host ? <React.Suspense fallback={null}><CubeWord host={host} /></React.Suspense> : null}
+    </section>;
 }
 import { LangProvider, useI18n, fmtDate } from './i18n';
 
@@ -162,16 +164,15 @@ function Home({ c }: { c: Ctx }) {
         return () => window.removeEventListener('keydown', on);
     }, []);
     const count = c.mods.filter(m => m.year === n).length;
-    const [heroEl, setHeroEl] = useState<HTMLElement | null>(null);
     return <>
-        <section ref={setHeroEl} className="mk-hero mk-hero-v2" onMouseMove={e => { const el = e.currentTarget; const r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`); }}>
-            <CubeLayer host={heroEl} />
+        <section className="mk-hero mk-hero-v2" onMouseMove={e => { const el = e.currentTarget; const r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`); }}>
             <PulseShelf />
             <div className="mk-spot" aria-hidden="true" />
             <motion.p className="mk-kick" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: 'easeOut' }}><svg className="mk-kick-ecg" viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H16 L22 10 L27 3 L32 17 L37 10 H60" fill="none" /></svg>{d.heroKicker}</motion.p>
             <h1><TextAnimation divideBy="word" delay={0.1}>{t('heroTitle')}</TextAnimation></h1>
             <motion.p className="mk-hero-sub" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.5, ease: 'easeOut' }}>{t('heroSub')}</motion.p>
         </section>
+        <CubeBand />
         <Marquee />
         <YearTabs n={n} setN={setN} />
         <div className="mk-head">

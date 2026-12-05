@@ -66,7 +66,7 @@ export default function CubeWord({ host }: { host: HTMLElement }) {
             canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
             camera.left = -W / 2; camera.right = W / 2; camera.top = H / 2; camera.bottom = -H / 2; camera.updateProjectionMatrix();
             // sample the word
-            const tw = Math.min(W * 0.98, H * 3.4, 1100);
+            const tw = Math.min(W * 0.9, 1000);
             cell = Math.max(4, Math.round(tw / 104));
             const cols = Math.floor(W / cell), rows = Math.floor(H / cell);
             const off = document.createElement('canvas'); off.width = cols; off.height = rows;
@@ -74,7 +74,7 @@ export default function CubeWord({ host }: { host: HTMLElement }) {
             let fs = rows * 0.7;
             g.font = `800 ${fs}px Inter, "Helvetica Neue", Arial, sans-serif`;
             const mw = g.measureText(WORD).width;
-            fs = Math.min(fs * (cols * (tw / W)) / mw, rows * 0.6);
+            fs = Math.min(fs * (cols * (tw / W)) / mw, rows * 0.55);
             g.font = `800 ${fs}px Inter, "Helvetica Neue", Arial, sans-serif`;
             g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000';
             g.fillText(WORD, cols / 2, rows / 2 + fs * 0.04);
