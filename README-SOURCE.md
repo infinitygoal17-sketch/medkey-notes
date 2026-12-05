@@ -35,3 +35,13 @@ Tailwind CSS v3 + the shadcn toolchain are set up so animated-component registri
 Notes: Tailwind preflight is disabled (tailwind.config.cjs) so the existing design in
 src/style.css is untouched. Registry styles live in src/tw.css (imported after style.css).
 Path alias "@" maps to src/. Postcss config is postcss.config.cjs (.cjs because package type is module).
+
+## Content endpoint and protection (Dec 2026)
+
+- `api/content.js` is the only server-side door to the content tables. It mints a 30-minute HttpOnly signed session (HMAC, `MK_SIGN`), limits each IP to 90 requests a minute, signs file links for 5 minutes, and reads with `SUPABASE_SERVICE_ROLE`. The browser never sees that key.
+- The per-IP counter lives in Postgres: table `public.rl_hits` plus `public.rl_hit(p_key, p_limit)`, called over REST with the service key. An in-memory bucket in the function is only the fallback.
+- `service_role` needed `select` on `public.modules`, `public.files`, `public.additions`, `public.subjects`; granted on 5 Dec 2026.
+- Vercel env vars used by the function: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE`, `MK_SIGN`.
+- The frontend falls back to a direct Supabase read if `/api/content` fails, so a bad deploy cannot blank the site.
+- Still open: the anon key in the bundle can still read those tables. Closing that means revoking anon select and moving the owner's dashboard reads onto authenticated policies, which has to be verified with the owner signed in.
+- The content guard (`src/guard.tsx`) runs on the book page only (`/note`). The subject additions are free to print, save and share.
