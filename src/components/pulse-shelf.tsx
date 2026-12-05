@@ -13,8 +13,10 @@ gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin, useGSAP);
  * Themes itself via CSS vars (--acc, --line, --mute, --bg).
  */
 
+// One beat: small sharp rise, a narrow spike, small sharp fall — the heartbeat
+// from the MK mark, not broad domes.
 const BEAT = (x: number) =>
-    `L${x + 60} 100 Q${x + 70} 90 ${x + 80} 100 L${x + 112} 100 L${x + 120} 58 L${x + 130} 132 L${x + 140} 100 L${x + 160} 100 Q${x + 180} 78 ${x + 200} 100 L${x + 300} 100`;
+    `L${x + 64} 100 L${x + 70} 91 L${x + 76} 100 L${x + 106} 100 L${x + 110} 104 L${x + 116} 58 L${x + 123} 132 L${x + 129} 97 L${x + 133} 100 L${x + 162} 100 L${x + 169} 89 L${x + 176} 100 L${x + 300} 100`;
 
 const ECG = "M0 100 " + [0, 300, 600, 900].map(BEAT).join(" ");
 
