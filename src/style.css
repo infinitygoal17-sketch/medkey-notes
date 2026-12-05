@@ -31,15 +31,15 @@
     --radius: 18px;
 }
 html[data-theme='sand'] { --bg: #faf6ef; --card: #fffdf8; --card-solid: #fffdf8; --ink: #12332f; --mute: #62716d; --line: #e2d9c8; --acc: #a86a12; --acc-ink: #ffffff; --acc-soft: #f6e9d2; --acc-surface: #96620f; --acc-surface-ink: #ffffff; --acc-text: #8a5a12; }
-html[data-theme='dark'] { --bg: #111a24; --card: #1b2733; --card-solid: #1b2733; --ink: #eaf0f5; --mute: #93a4b4; --line: #2a3947; --acc: #4cc3c0; --acc-ink: #07202a; --acc-soft: #1b2d38; --acc-surface: #12797c; --acc-surface-ink: #ffffff; --acc-text: #4cc3c0; --danger: #ff8b7b; color-scheme: dark; }
+html[data-theme='dark'] { --bg: #141416; --card: #202024; --card-solid: #202024; --ink: #f4f3f6; --mute: #b2aeb8; --line: #32323a; --acc: #4cc3c0; --acc-ink: #07202a; --acc-soft: #1b2d38; --acc-surface: #12797c; --acc-surface-ink: #ffffff; --acc-text: #4cc3c0; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='dark'] .mk-google { background: #fff; }
 /* Purple: light page, violet accent — the Light theme's read in purple. */
 html[data-theme='purple'] { --bg: #faf8fe; --card: #ffffff; --card-solid: #ffffff; --ink: #241640; --mute: #6f6390; --line: #e7dff5; --acc: #7c3aed; --acc-ink: #ffffff; --acc-soft: #f1eafd; --acc-surface: #7c3aed; --acc-surface-ink: #ffffff; --acc-text: #7c3aed; }
 /* Purple dark: the original deep-violet palette, kept alongside. */
-html[data-theme='purpledark'] { --bg: #171221; --card: #221b32; --card-solid: #221b32; --ink: #f1ebfa; --mute: #a99bcb; --line: #3a2f52; --acc: #a78bfa; --acc-ink: #241540; --acc-soft: #2d2347; --acc-surface: #7c3aed; --acc-surface-ink: #ffffff; --acc-text: #a78bfa; --danger: #ff8b7b; color-scheme: dark; }
+html[data-theme='purpledark'] { --bg: #141416; --card: #202024; --card-solid: #202024; --ink: #f4f3f6; --mute: #b2aeb8; --line: #32323a; --acc: #a78bfa; --acc-ink: #241540; --acc-soft: #2d2347; --acc-surface: #7c3aed; --acc-surface-ink: #ffffff; --acc-text: #a78bfa; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='purpledark'] .mk-doc:hover { box-shadow: 0 18px 34px -18px rgba(0,0,0,.7); }
 /* Sand dark: the sand accent on a warm near-black page. */
-html[data-theme='sanddark'] { --bg: #1e1813; --card: #2a211a; --card-solid: #2a211a; --ink: #fdf5ec; --mute: #cdb7a2; --line: #42342a; --acc: #f0c25e; --acc-ink: #2a1e08; --acc-soft: #33281c; --acc-surface: #c08f1e; --acc-surface-ink: #241a06; --acc-text: #f0c469; --danger: #ff8b7b; color-scheme: dark; }
+html[data-theme='sanddark'] { --bg: #141416; --card: #202024; --card-solid: #202024; --ink: #f4f3f6; --mute: #b2aeb8; --line: #32323a; --acc: #f7d488; --acc-ink: #2a1e08; --acc-soft: #33281c; --acc-surface: #d9a832; --acc-surface-ink: #241a06; --acc-text: #f7d488; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='sanddark'] .mk-doc:hover { box-shadow: 0 18px 34px -18px rgba(0,0,0,.7); }
 html[data-theme='sanddark'] .mk-google { background: #fff; }
 /* Logo accent follows the theme in all six palettes: the monogram keeps its ink,
@@ -557,7 +557,7 @@ html[data-theme='sanddark'] .mk-hero-rays .mk-rays {
     opacity: .5;
     --stripe-color: rgba(255,255,255,.08);
     --rays-blend: normal;
-    --rays-rainbow: repeating-linear-gradient(100deg, #c08f1e 10%, #8a6410 15%, #c08f1e 20%, #f0c469 25%, #c08f1e 30%);
+    --rays-rainbow: repeating-linear-gradient(100deg, #d9a832 10%, #a97c18 15%, #d9a832 20%, #f7d488 25%, #d9a832 30%);
 }
 /* Arabic hero: title sits on the right, so the glow moves to the left corner. */
 [dir='rtl'] .mk-hero-rays .mk-rays { --rays-mask: radial-gradient(ellipse at 0% 0%, black 40%, transparent 70%); }
