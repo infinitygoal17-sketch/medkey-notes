@@ -341,6 +341,24 @@ function Account({ c }: { c: Ctx }) {
 
 const MotionLink = motion(Link);
 
+
+/* Shine sweep on primary buttons: start on pointer enter or press, let it finish on its own. */
+function useShine() {
+    useEffect(() => {
+        const start = (e: Event) => {
+            const el = (e.target as Element | null)?.closest?.('.mk-btn-note') as HTMLElement | null;
+            if (!el || el.classList.contains('is-shine')) return;
+            el.classList.add('is-shine');
+            const done = () => { el.classList.remove('is-shine'); el.removeEventListener('animationend', done); };
+            el.addEventListener('animationend', done);
+            window.setTimeout(done, 1200);
+        };
+        document.addEventListener('pointerover', start);
+        document.addEventListener('pointerdown', start);
+        return () => { document.removeEventListener('pointerover', start); document.removeEventListener('pointerdown', start); };
+    }, []);
+}
+
 function ScrollProgress() {
     const { scrollYProgress } = useScroll();
     return <motion.div className="mk-progress" style={{ scaleX: scrollYProgress }} aria-hidden="true" />;
@@ -374,6 +392,7 @@ function ModuleRoute({ c, bar, view }: { c: Ctx; bar: (x?: { to?: string; label:
 }
 
 function Shell() {
+    useShine();
     const { t, d } = useI18n();
     const s = useSession();
     const cat = useCatalog(s.email);

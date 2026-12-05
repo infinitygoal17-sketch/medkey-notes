@@ -650,9 +650,12 @@ html[lang='ar'] .mk-mod-t { font-size: clamp(25px, 5vw, 31px); }
     content: ''; position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.38) 50%, transparent 58%);
     background-size: 260% 100%; background-position: 130% 0;
-    transition: background-position .7s ease;
 }
-.mk-btn-note:hover::after { background-position: -130% 0; }
+/* the sweep is an animation started by a class (see App.tsx) so it always runs to the end,
+   even if the pointer leaves halfway; it is not tied to :hover */
+.mk-btn-note.is-shine::after { animation: mk-shine .7s ease-in-out both; }
+@keyframes mk-shine { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+@media (prefers-reduced-motion: reduce) { .mk-btn-note.is-shine::after { animation: none; } }
 
 /* doc cards: lift on hover */
 .mk-doc { transition: transform .25s cubic-bezier(.22, 1, .36, 1), box-shadow .25s, background .18s, color .18s; }
