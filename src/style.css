@@ -218,6 +218,44 @@ html[lang='ar'] .mk-doc-a { font-weight: 400; font-size: 16px; }
 html[lang='ar'] .mk-files li span { font-weight: 400; font-size: 16px; }
 .mk-doc-empty { margin: 8px 0 0; opacity: .85; font-size: 15px; }
 
+/* print-only note card */
+.mk-print-msg { margin: 4px 0 2px; font-size: 15px; line-height: 1.8; opacity: .96; }
+.mk-print-addr {
+    display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px;
+    background: rgba(255,255,255,.18); color: inherit; text-decoration: none;
+}
+.mk-print-addr:hover { filter: brightness(.97); }
+.mk-print-addr b { font-size: 17px; font-weight: 700; }
+.mk-print-addr span { font-size: 13.5px; opacity: .9; line-height: 1.6; }
+html[lang='ar'] .mk-print-addr b { font-weight: 400; font-size: 18px; }
+.mk-print-why {
+    margin-top: auto; padding-top: 10px; color: inherit; font-size: 14.5px; font-weight: 600;
+    text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; opacity: .95;
+    width: fit-content;
+}
+.mk-print-why:hover { opacity: 1; }
+
+/* why-print page */
+.mk-why { max-width: 640px; margin: 0 auto; padding: 28px 0 8px; }
+.mk-why h1 { font-size: clamp(26px, 5vw, 34px); line-height: 1.35; margin: 0 0 14px; }
+.mk-why p { font-size: 16.5px; line-height: 2.05; color: var(--ink); margin: 0 0 12px; }
+.mk-why-get { margin-top: 26px !important; font-weight: 700; }
+.mk-shop {
+    display: grid; gap: 6px; margin: 10px 0 26px; padding: 26px 24px;
+    background: var(--card); border: 1.5px solid var(--acc); border-radius: 20px;
+    color: var(--ink); text-decoration: none; text-align: center;
+}
+.mk-shop:hover { border-color: var(--acc); box-shadow: 0 10px 30px -18px rgb(0 0 0 / .35); }
+.mk-shop b { font-size: clamp(30px, 7vw, 44px); font-weight: 700; line-height: 1.25; color: var(--acc-text, var(--acc)); }
+.mk-shop span { font-size: clamp(16px, 3.4vw, 20px); line-height: 1.8; }
+.mk-shop small { margin-top: 6px; font-size: 13px; color: var(--mute); text-decoration: underline; text-underline-offset: 3px; }
+.mk-map {
+    margin: 0 0 26px; height: 340px; border-radius: 20px; overflow: hidden;
+    border: 1.5px solid var(--line); background: var(--card);
+}
+.mk-map iframe { display: block; width: 100%; height: 100%; border: 0; }
+@media (max-width: 719px) { .mk-map { height: 260px; } }
+
 .mk-label { margin: 32px 0 10px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); font-weight: 700; }
 html[lang='ar'] .mk-label { letter-spacing: 0; text-transform: none; font-size: 14px; font-weight: 400; }
 .mk-others { display: flex; flex-wrap: wrap; gap: 8px; }

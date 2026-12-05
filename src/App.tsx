@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams, Navigate } from 'react-router-dom';
 import { motion, MotionConfig, useScroll } from 'framer-motion';
@@ -10,7 +10,7 @@ import logoSandDark from './photos/logo-sand-dark.webp';
 import logoWhitePurple from './photos/logo-white-purple.webp';
 import PulseShelf from './components/pulse-shelf';
 import TextAnimation from './components/ui/staggerText';
-import { getSb, useSession, useCatalog, publicUrl, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
+import { getSb, useSession, useCatalog, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { Prose } from './prose';
 const CubeWord = React.lazy(() => import('./components/cube-word'));
 function CubeBand() {
@@ -34,7 +34,6 @@ import { LangProvider, useI18n, fmtDate } from './i18n';
 const pad = (n: number) => String(n).padStart(2, '0');
 type Ctx = { mods: Mod[]; files: FileRow[]; adds: Addition[]; subjects: Subject[]; loading: boolean; reload: () => void; email: string | null; ready: boolean; owner: boolean };
 const YEARS = [1, 2, 3, 4, 5];
-const latest = (files: FileRow[], y: number, slug: string, kind: string) => files.filter(f => f.year === y && f.module === slug && f.kind === kind);
 
 
 const THEME_V2 = 'medkey-theme.v2';
@@ -226,16 +225,13 @@ function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx 
 
 function ModuleCard({ m, i, c }: { m: Mod; i: number; c: Ctx }) {
     const { t } = useI18n();
-    const note = latest(c.files, m.year, m.slug, 'note')[0];
     return <motion.article className="mk-mod" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.07, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
         <Link to={`/year/${m.year}/${m.slug}`} className="mk-mod-main">
             <span className="mk-mod-n">{pad(i + 1)}</span>
             <span className="mk-mod-t">{m.name}</span>
         </Link>
         <div className="mk-mod-actions">
-            {note
-                ? <a className="mk-btn mk-btn-note" href={publicUrl(note.path)} target="_blank" rel="noreferrer">{t('note')}</a>
-                : <Link className="mk-btn mk-btn-note" to={`/year/${m.year}/${m.slug}`}>{t('note')}</Link>}
+            <Link className="mk-btn mk-btn-note" to={`/year/${m.year}/${m.slug}`}>{t('note')}</Link>
             <Link className="mk-btn mk-btn-add" to={`/year/${m.year}/${m.slug}`}>{t('subjectsBtn')}</Link>
         </div>
     </motion.article>;
@@ -303,17 +299,6 @@ function YearPage({ n, c }: { n: number; c: Ctx }) {
         <section className="mk-hero mk-hero-s"><h1>{t('yearTitle', { y: d.yearName[n] })}</h1></section>
         <List n={n} c={c} />
     </>;
-}
-
-function FileList({ items }: { items: FileRow[] }) {
-    const { t, lang } = useI18n();
-    if (!items.length) return <p className="mk-doc-empty"><Flatline />{t('noteEmpty')}</p>;
-    return <ul className="mk-files">{items.map((f, i) => <li key={f.id}>
-        <a href={publicUrl(f.path)} target="_blank" rel="noreferrer">
-            <span>{f.title}</span>
-            <small>{i === 0 ? t('latest') : ''}{fmtDate(f.created_at, lang)}{f.size ? ' · ' + fmtSize(f.size) : ''}</small>
-        </a>
-    </li>)}</ul>;
 }
 
 function Badge({ level }: { level: number }) {
@@ -405,7 +390,6 @@ function ModulePage({ m, c }: { m: Mod; c: Ctx }) {
     const side = lang === 'ar' ? 90 : -90;
     const sib = c.mods.filter(o => o.year === m.year);
     const i = sib.indexOf(m);
-    const notes = latest(c.files, m.year, m.slug, 'note');
     const adds = c.adds.filter(a => a.year === m.year && a.module === m.slug);
     const subs = c.subjects.filter(x => x.year === m.year && x.module === m.slug);
     const general = adds.filter(a => !a.subject_id).length;
@@ -419,7 +403,12 @@ function ModulePage({ m, c }: { m: Mod; c: Ctx }) {
             <motion.div className="mk-doc mk-doc-note" initial={{ opacity: 0, x: side }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
                 <span className="mk-doc-t">{t('noteTitle')}</span>
                 <span className="mk-doc-s">{t('noteSub')}</span>
-                <FileList items={notes} />
+                <p className="mk-print-msg">{t('printOnlyMsg')}</p>
+                <a className="mk-print-addr" href={MAPS_URL} target="_blank" rel="noreferrer" aria-label={t('openMaps')}>
+                    <b>{t('bookshopName')}</b>
+                    <span>{t('bookshopAddr')}</span>
+                </a>
+                <Link className="mk-print-why" to="/why-print">{t('whyLink')}</Link>
             </motion.div>
         </div>
         <h2 className="mk-sub mk-subj-h">{t('subjectsTitle')}</h2>
@@ -466,6 +455,38 @@ function Account({ c }: { c: Ctx }) {
         {err && <p className="mk-err" role="alert">{err}</p>}
         <CubeBand />
     </section>;
+}
+
+// TODO: swap the query for his exact map pin when it arrives
+const SHOP_QUERY = 'مكتبة أبشر، شارع أبو حنفي، شارع مستشفى القدس';
+const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(SHOP_QUERY);
+const mapsEmbed = (hl: string) => `https://www.google.com/maps?q=${encodeURIComponent(SHOP_QUERY)}&hl=${hl}&z=16&output=embed`;
+
+function WhyPrint() {
+    const { t, lang } = useI18n();
+    const mapRef = useRef<HTMLDivElement>(null);
+    const [showMap, setShowMap] = useState(false);
+    useEffect(() => {
+        const el = mapRef.current; if (!el || showMap) return;
+        if (!('IntersectionObserver' in window)) { setShowMap(true); return; }
+        const io = new IntersectionObserver(en => { if (en.some(x => x.isIntersecting)) { setShowMap(true); io.disconnect(); } }, { rootMargin: '400px' });
+        io.observe(el);
+        return () => io.disconnect();
+    }, [showMap]);
+    return <article className="mk-article mk-why">
+        <h1>{t('whyTitle')}</h1>
+        <p>{t('whyP1')}</p>
+        <p>{t('whyP2')}</p>
+        <p className="mk-why-get">{t('whyGet')}</p>
+        <a className="mk-shop" href={MAPS_URL} target="_blank" rel="noreferrer" aria-label={t('openMaps')}>
+            <b>{t('bookshopName')}</b>
+            <span>{t('bookshopAddr')}</span>
+            <small>{t('openMaps')}</small>
+        </a>
+        <div className="mk-map" ref={mapRef}>
+            {showMap && <iframe title={t('openMaps')} src={mapsEmbed(lang)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />}
+        </div>
+    </article>;
 }
 
 const MotionLink = motion(Link);
@@ -537,6 +558,7 @@ function Shell() {
             <Route path="/account" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('account') }])}<Account c={c} /></>} />
             <Route path="/owner" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('dashboard') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><Owner c={c} /></React.Suspense></>} />
             {YEARS.map(n => <Route key={n} path={`/year/${n}`} element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('yearTitle', { y: d.yearName[n] }) }])}<YearPage n={n} c={c} /></>} />)}
+            <Route path="/why-print" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('whyLink') }])}<WhyPrint /></>} />
             <Route path="/year/:y/:slug" element={<ModuleRoute c={c} bar={bar} />} />
             <Route path="/year/:y/:slug/additions" element={<ModuleRoute c={c} bar={bar} view="list" />} />
             <Route path="/year/:y/:slug/subjects/:sid" element={<ModuleRoute c={c} bar={bar} view="subject" />} />
