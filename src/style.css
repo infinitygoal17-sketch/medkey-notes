@@ -30,7 +30,7 @@
     --danger: #b4382c;
     --radius: 18px;
 }
-html[data-theme='sand'] { --bg: #faf6ef; --card: #fffdf8; --card-solid: #fffdf8; --ink: #12332f; --mute: #62716d; --line: #e2d9c8; --acc: #a86a12; --acc-ink: #ffffff; --acc-soft: #f6e9d2; --acc-surface: #96620f; --acc-surface-ink: #ffffff; --acc-text: #8a5a12; }
+html[data-theme='sand'] { --bg: #faf6ef; --card: #fffdf8; --card-solid: #fffdf8; --ink: #12332f; --mute: #62716d; --line: #e2d9c8; --acc: #a86a12; --acc-ink: #ffffff; --acc-soft: #f6e9d2; --acc-surface: #c58f1c; --acc-surface-ink: #241a06; --acc-text: #8a5a12; }
 html[data-theme='dark'] { --bg: #141416; --card: #202024; --card-solid: #202024; --ink: #f4f3f6; --mute: #b2aeb8; --line: #32323a; --acc: #4cc3c0; --acc-ink: #07202a; --acc-soft: #1b2d38; --acc-surface: #12797c; --acc-surface-ink: #ffffff; --acc-text: #4cc3c0; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='dark'] .mk-google { background: #fff; }
 /* Purple: light page, violet accent — the Light theme's read in purple. */
@@ -495,6 +495,21 @@ html[lang='ar'] .mk-prose h2, html[lang='ar'] .mk-prose h3 { font-weight: 400; }
    out of the button (circular reveal) with a mode button and the three accents. */
 .mk-theme-btn { width: 42px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .mk-theme-btn svg { display: block; }
+/* ---------- theme change: one circular sweep from the button ---------- */
+/* Every surface switches at once inside the snapshot, so nothing fades in
+   piecemeal while the circle grows. */
+html.mk-theming, html.mk-theming *, html.mk-theming *::before, html.mk-theming *::after { transition: none !important; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; animation: mk-theme-sweep .52s cubic-bezier(.32,.72,0,1) both; }
+@keyframes mk-theme-sweep {
+    from { clip-path: circle(0px at var(--mk-tx, 50%) var(--mk-ty, 50%)); }
+    to { clip-path: circle(var(--mk-tr, 150vmax) at var(--mk-tx, 50%) var(--mk-ty, 50%)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+
 .mk-panel-bg {
     position: fixed; inset: 0; z-index: 59; background: rgba(9,14,20,.14);
     opacity: 0; transition: opacity .2s cubic-bezier(.32,.72,0,1);
@@ -502,9 +517,13 @@ html[lang='ar'] .mk-prose h2, html[lang='ar'] .mk-prose h3 { font-weight: 400; }
 .mk-panel-bg.is-open { opacity: 1; }
 .mk-panel {
     position: fixed; z-index: 60; width: 268px; max-width: calc(100vw - 24px); padding: 14px;
-    border-radius: 18px; background: var(--card-solid); color: var(--ink);
-    border: 1px solid var(--line);
-    box-shadow: 0 28px 64px -24px rgba(9,14,20,.42), 0 10px 24px -14px rgba(9,14,20,.28);
+    border-radius: 18px; color: var(--ink);
+    /* frosted glass: the page shows through, blurred and warmed by the card tone */
+    background: color-mix(in srgb, var(--card-solid) 66%, transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    backdrop-filter: blur(26px) saturate(180%);
+    border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+    box-shadow: 0 30px 70px -26px rgba(9,14,20,.5), 0 10px 24px -14px rgba(9,14,20,.3), inset 0 1px 0 rgba(255,255,255,.12);
     /* grows out of the button itself: the origin sits where the button is, above the card */
     transform-origin: calc(100% - var(--ox, 240px)) var(--oy, -30px);
     transform: scale(.94); opacity: 0;

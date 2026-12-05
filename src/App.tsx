@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams, Navigate } from 'react-router-dom';
 import { motion, MotionConfig, useScroll } from 'framer-motion';
 import logo from './photos/logo.webp';
@@ -53,7 +53,7 @@ const LEGACY_TO_CHOICE: Record<string, string> = {
     dark: 'dark:teal', purpledark: 'dark:purple', sanddark: 'dark:sand',
 };
 const CHOICE_TO_LEGACY: Record<string, string> = Object.fromEntries(Object.entries(LEGACY_TO_CHOICE).map(([k, v]) => [v, k]));
-const ACCENT_DOT: Record<Accent, string> = { teal: '#0a7b84', sand: '#96620f', purple: '#7c3aed' };
+const ACCENT_DOT: Record<Accent, string> = { teal: '#0a7b84', sand: '#c58f1c', purple: '#7c3aed' };
 
 function readChoice(): { mode: Mode; accent: Accent } {
     const ok = (m: string, a: string) => (m === 'light' || m === 'dark') && (a === 'teal' || a === 'sand' || a === 'purple');
@@ -98,6 +98,45 @@ function ThemeMenu() {
             localStorage.setItem(THEME_LEGACY, CHOICE_TO_LEGACY[id] || 'light');
         } catch {}
     }, [id]);
+    /* One circular sweep from the button reveals the whole new palette at once,
+       so the page does not fill in surface by surface. Falls back to an instant
+       swap where the browser has no view transitions or motion is reduced. */
+    const applyChoice = (next: { mode: Mode; accent: Accent }) => {
+        const nextId = `${next.mode}:${next.accent}`;
+        const themeName = THEME_ID[nextId] || 'light';
+        const root = document.documentElement;
+        const write = () => {
+            if (themeName === 'light') root.removeAttribute('data-theme');
+            else root.setAttribute('data-theme', themeName);
+            try {
+                localStorage.setItem(THEME_V2, nextId);
+                localStorage.setItem(THEME_LEGACY, CHOICE_TO_LEGACY[nextId] || 'light');
+            } catch {}
+        };
+        const btn = btnRef.current;
+        const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+        if (!btn || reduce || typeof doc.startViewTransition !== 'function') { setChoice(next); return; }
+        const r = btn.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const radius = Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(cy, window.innerHeight - cy));
+        root.style.setProperty('--mk-tx', `${Math.round(cx)}px`);
+        root.style.setProperty('--mk-ty', `${Math.round(cy)}px`);
+        root.style.setProperty('--mk-tr', `${Math.ceil(radius)}px`);
+        root.classList.add('mk-theming');
+        const done = () => {
+            root.classList.remove('mk-theming');
+            root.style.removeProperty('--mk-tx');
+            root.style.removeProperty('--mk-ty');
+            root.style.removeProperty('--mk-tr');
+        };
+        const t = doc.startViewTransition(() => {
+            flushSync(() => setChoice(next));
+            write();
+        });
+        t.finished.then(done, done);
+    };
     const openPanel = () => {
         const r = btnRef.current?.getBoundingClientRect();
         if (r) {
@@ -152,7 +191,7 @@ function ThemeMenu() {
             style={{ top: pos.top, right: pos.right, ['--ox' as string]: `${pos.ox}px`, ['--oy' as string]: `${pos.oy}px` } as React.CSSProperties}
         >
             <div className="mk-panel-top">
-                <button type="button" className="mk-panel-mode" aria-label={`${d.mode}: ${isDark ? d.modeDark : d.modeLight}. ${isDark ? d.toLight : d.toDark}`} onClick={() => setChoice(c => ({ ...c, mode: isDark ? 'light' : 'dark' }))}>
+                <button type="button" className="mk-panel-mode" aria-label={`${d.mode}: ${isDark ? d.modeDark : d.modeLight}. ${isDark ? d.toLight : d.toDark}`} onClick={() => applyChoice({ ...choice, mode: isDark ? 'light' : 'dark' })}>
                     {isDark ? <MoonIcon size={20} /> : <SunIcon size={20} />}
                 </button>
                 <span className="mk-panel-mode-l">{isDark ? d.modeDark : d.modeLight}</span>
@@ -165,7 +204,7 @@ function ThemeMenu() {
                     role="radio"
                     aria-checked={choice.accent === a.id}
                     className={`mk-panel-acc${choice.accent === a.id ? ' is-on' : ''}`}
-                    onClick={() => { setChoice(c => ({ ...c, accent: a.id })); closePanel(); }}
+                    onClick={() => { applyChoice({ ...choice, accent: a.id }); closePanel(); }}
                 >
                     <span className="mk-panel-dot" style={{ background: ACCENT_DOT[a.id] }} aria-hidden="true">{choice.accent === a.id ? '\u2713' : ''}</span>
                     <span className="mk-panel-l">{a.label}</span>
