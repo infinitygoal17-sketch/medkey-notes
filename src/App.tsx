@@ -6,6 +6,18 @@ import PulseShelf from './components/pulse-shelf';
 import TextAnimation from './components/ui/staggerText';
 import { sb, useSession, useCatalog, publicUrl, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { Prose } from './prose';
+const CubeWord = React.lazy(() => import('./components/cube-word'));
+function CubeLayer({ host }: { host: HTMLElement | null }) {
+    const [on, setOn] = useState(false);
+    useEffect(() => {
+        const go = () => setOn(true);
+        const w = window as any;
+        const id = w.requestIdleCallback ? w.requestIdleCallback(go, { timeout: 1800 }) : setTimeout(go, 900);
+        return () => { w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id); };
+    }, []);
+    if (!on || !host) return null;
+    return <React.Suspense fallback={null}><CubeWord host={host} /></React.Suspense>;
+}
 import { LangProvider, useI18n, fmtDate } from './i18n';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -150,8 +162,10 @@ function Home({ c }: { c: Ctx }) {
         return () => window.removeEventListener('keydown', on);
     }, []);
     const count = c.mods.filter(m => m.year === n).length;
+    const [heroEl, setHeroEl] = useState<HTMLElement | null>(null);
     return <>
-        <section className="mk-hero mk-hero-v2" onMouseMove={e => { const el = e.currentTarget; const r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`); }}>
+        <section ref={setHeroEl} className="mk-hero mk-hero-v2" onMouseMove={e => { const el = e.currentTarget; const r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`); }}>
+            <CubeLayer host={heroEl} />
             <PulseShelf />
             <div className="mk-spot" aria-hidden="true" />
             <motion.p className="mk-kick" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: 'easeOut' }}><svg className="mk-kick-ecg" viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H16 L22 10 L27 3 L32 17 L37 10 H60" fill="none" /></svg>{d.heroKicker}</motion.p>

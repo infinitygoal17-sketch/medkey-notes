@@ -873,3 +873,6 @@ html[lang='ar'] .mk-subj-t { font-weight: 400; font-size: 20px; }
     background: transparent; color: #c0392b; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
 }
 .mk-step .mk-del:hover { border-color: #c0392b; }
+
+/* ================= cube-word background ================= */
+.mk-hero-v2 > .mk-cubes { position: absolute; inset: 0; z-index: 0; pointer-events: none; display: block; }
