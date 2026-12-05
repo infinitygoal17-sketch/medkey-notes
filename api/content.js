@@ -8,7 +8,7 @@ const KEY = process.env.SUPABASE_SERVICE_ROLE;
 const SECRET = process.env.MK_SIGN || 'dev-only';
 
 const WINDOW_MS = 60_000;
-const PER_MIN = 90;
+const PER_MIN = 240;
 const buckets = new Map();
 
 const ipOf = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
