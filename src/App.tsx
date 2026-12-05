@@ -556,11 +556,12 @@ function Account({ c }: { c: Ctx }) {
     </section>;
 }
 
-// TODO: swap the query for his exact map pin when it arrives
-// City anchor keeps Google from resolving شارع مستشفى القدس to Jerusalem; drop it when the pin link replaces the query.
-const SHOP_QUERY = 'مكتبة أبشر، شارع أبو حنفي، مستشفى القدس، دمنهور، مصر';
-const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(SHOP_QUERY);
-const mapsEmbed = (hl: string) => `https://www.google.com/maps?q=${encodeURIComponent(SHOP_QUERY)}&hl=${hl}&z=16&output=embed`;
+/* His own dropped pin for مكتبة أبشر (sent 5 Dec 2026), so the marker sits on the
+   shop itself instead of a street search. The address line under the name is the
+   directions he dictated; the pin is the spot. */
+const SHOP_PIN = '27.200435,31.170589';
+const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(SHOP_PIN);
+const mapsEmbed = (hl: string) => `https://www.google.com/maps?q=${encodeURIComponent(SHOP_PIN)}&hl=${hl}&z=16&output=embed`;
 
 function LazyMap() {
     const { t, lang } = useI18n();
