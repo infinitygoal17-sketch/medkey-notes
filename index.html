@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="theme-color" content="#fbfaf6"/>
-<script>try{var t=localStorage.getItem('medkey-theme.v1');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<script>try{var M={'light:teal':0,'light:sand':'sand','light:purple':'purple','dark:teal':'dark','dark:sand':'sanddark','dark:purple':'purpledark'},L={sand:1,purple:1,dark:1,sanddark:1,purpledark:1},s=localStorage,t=M[s.getItem('medkey-theme.v2')];if(t===undefined){t=s.getItem('medkey-theme.v1');if(!L[t])t=0}if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <meta name="description" content="ملازم MedKey لطلبة الطب: اختار السنة والمادة وافتح الملزمة أو الإضافات."/>
 <link rel="icon" type="image/x-icon" href="/favicon.ico"/>
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"/>
@@ -28,9 +28,8 @@
 <meta name="twitter:description" content="ملازم MedKey لطلبة الطب: اختار السنة والمادة وافتح الملزمة أو الإضافات."/>
 <meta name="twitter:image" content="https://medkey-notes.vercel.app/og-image.png"/>
 <meta name="twitter:image:alt" content="MedKey logo"/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="preload" href="/src/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin/>
+<link rel="preload" href="/src/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2" as="font" type="font/woff2" crossorigin/>
 <title>MedKey · ملازم الدراسة</title>
 </head>
 <body>

@@ -2,12 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams, Navigate } from 'react-router-dom';
 import { motion, MotionConfig, useScroll } from 'framer-motion';
-import logo from './photos/logo.png';
-import logoSand from './photos/logo-sand.png';
-import logoPurple from './photos/logo-purple.png';
-import logoDark from './photos/logo-dark.png';
-import logoSandDark from './photos/logo-sand-dark.png';
-import logoWhitePurple from './photos/logo-white-purple.png';
+import logo from './photos/logo.webp';
+import logoSand from './photos/logo-sand.webp';
+import logoPurple from './photos/logo-purple.webp';
+import logoDark from './photos/logo-dark.webp';
+import logoSandDark from './photos/logo-sand-dark.webp';
+import logoWhitePurple from './photos/logo-white-purple.webp';
 import PulseShelf from './components/pulse-shelf';
 import TextAnimation from './components/ui/staggerText';
 import { sb, useSession, useCatalog, publicUrl, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
@@ -19,8 +19,11 @@ function CubeBand() {
     useEffect(() => {
         const go = () => setOn(true);
         const w = window as any;
-        const id = w.requestIdleCallback ? w.requestIdleCallback(go, { timeout: 1800 }) : setTimeout(go, 900);
-        return () => { w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id); };
+        let id: any, t0: any;
+        /* The cube field is decoration: start it after the page has loaded and the main thread is idle. */
+        const arm = () => { t0 = setTimeout(() => { id = w.requestIdleCallback ? w.requestIdleCallback(go, { timeout: 2500 }) : setTimeout(go, 900); }, 600); };
+        if (document.readyState === 'complete') arm(); else window.addEventListener('load', arm, { once: true });
+        return () => { window.removeEventListener('load', arm); clearTimeout(t0); w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id); };
     }, []);
     return <div ref={setHost} className="mk-cubeband" aria-hidden="true">
         {on && host ? <React.Suspense fallback={null}><CubeWord host={host} /></React.Suspense> : null}
@@ -208,7 +211,7 @@ function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx 
     const { t, d, lang, setLang } = useI18n();
     const nav = useNavigate();
     return <header className="mk-bar">
-        <Link to="/" className="mk-mark" aria-label="MedKey"><img className="mk-logo-c" src={logo} alt="MedKey" /><img className="mk-logo-s" src={logoSand} alt="MedKey" /><img className="mk-logo-p" src={logoPurple} alt="MedKey" /><img className="mk-logo-d" src={logoDark} alt="MedKey" /><img className="mk-logo-sd" src={logoSandDark} alt="MedKey" /><img className="mk-logo-wp" src={logoWhitePurple} alt="MedKey" /></Link>
+        <Link to="/" className="mk-mark" aria-label="MedKey"><img className="mk-logo-c" src={logo} alt="MedKey" width="600" height="458" decoding="async" /><img className="mk-logo-s" src={logoSand} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-p" src={logoPurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-d" src={logoDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-sd" src={logoSandDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-wp" src={logoWhitePurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /></Link>
         <div className="mk-bar-end">
             <button type="button" className="mk-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label={d.langLabel} lang={lang === 'ar' ? 'en' : 'ar'}>{d.otherLang}</button>
             <ThemeMenu />
