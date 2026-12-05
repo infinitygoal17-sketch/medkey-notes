@@ -469,47 +469,49 @@ html[lang='ar'] .mk-prose h2, html[lang='ar'] .mk-prose h3 { font-weight: 400; }
 .mk-theme { position: relative; }
 .mk-theme-btn { width: 42px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .mk-sw { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--ink); flex: none; }
-/* Appearance: one round button opens a full-screen theme view that grows out of
-   the button, with a day/night control and one full-width card per accent. */
+/* Appearance: one round button shows the mode; tapping it grows a compact panel
+   out of the button (circular reveal) with a mode button and the three accents. */
 .mk-theme-btn { width: 42px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .mk-theme-btn svg { display: block; }
-.mk-tv {
-    position: fixed; inset: 0; z-index: 60; background: var(--bg); color: var(--ink);
-    clip-path: circle(0px at var(--tvx, 90%) var(--tvy, 44px));
-    transition: clip-path .34s cubic-bezier(.22,.9,.3,1);
-    overflow-y: auto; overscroll-behavior: contain;
+.mk-panel {
+    position: fixed; z-index: 60; width: 268px; max-width: calc(100vw - 24px); padding: 12px;
+    border-radius: 20px; background: var(--card-solid); color: var(--ink);
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 60px -24px rgba(9,14,20,.55), 0 2px 8px rgba(9,14,20,.10);
+    clip-path: circle(0px at var(--ox, 240px) var(--oy, -30px));
+    opacity: 0; transition: clip-path .3s cubic-bezier(.22,.9,.3,1), opacity .18s ease-out;
 }
-.mk-tv.is-open { clip-path: circle(150% at var(--tvx, 90%) var(--tvy, 44px)); }
-.mk-tv-in { max-width: 640px; margin: 0 auto; padding: 20px 18px 44px; opacity: 0; transform: translateY(10px); transition: opacity .2s ease .1s, transform .24s ease .1s; }
-.mk-tv.is-open .mk-tv-in { opacity: 1; transform: none; }
-.mk-tv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-.mk-tv-h { margin: 0; font-size: 22px; font-weight: 700; }
-.mk-tv-x { width: 40px; height: 40px; display: inline-grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: var(--card-solid); color: var(--ink); cursor: pointer; flex: none; }
-.mk-tv-mode { display: inline-grid; grid-auto-flow: column; gap: 3px; padding: 3px; border-radius: 999px; background: var(--acc-soft); border: 1px solid var(--line); margin-bottom: 22px; }
-.mk-tv-mode-i { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--mute); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.mk-tv-mode-i.is-on { background: var(--card-solid); color: var(--ink); box-shadow: 0 1px 3px rgba(9,14,20,.18); }
-.mk-tv-h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--mute); }
-.mk-tv-cards { display: grid; gap: 12px; }
-.mk-tv-card {
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    width: 100%; min-height: 108px; padding: 20px 22px; border: 0; border-radius: 22px;
-    color: #fff; text-align: start; cursor: pointer;
-    box-shadow: 0 14px 30px -18px rgba(9,14,20,.6);
-    transition: transform .16s ease, box-shadow .16s ease;
+.mk-panel.is-open { clip-path: circle(440px at var(--ox, 240px) var(--oy, -30px)); opacity: 1; }
+.mk-panel-caret {
+    position: absolute; top: -6.5px; right: calc(var(--caret, 22px) - 6px); width: 12px; height: 12px;
+    background: var(--card-solid); border-inline-start: 1px solid var(--line); border-top: 1px solid var(--line);
+    transform: rotate(45deg); border-start-start-radius: 3px;
 }
-.mk-tv-card:hover { transform: translateY(-2px); }
-.mk-tv-card.is-on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--ink), 0 14px 30px -18px rgba(9,14,20,.6); }
-.mk-tv-card-txt { display: flex; flex-direction: column; gap: 6px; }
-.mk-tv-card-l { font-size: 21px; font-weight: 700; }
-.mk-tv-card-s { font-size: 13px; font-weight: 500; color: rgba(255,255,255,.9); }
-.mk-tv-card-ck { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.22); color: #fff; font-weight: 700; flex: none; }
-.mk-tv-x:focus-visible, .mk-tv-mode-i:focus-visible, .mk-tv-card:focus-visible, .mk-theme-btn:focus-visible { outline: 2px solid var(--acc-text); outline-offset: 3px; }
-@media (max-width: 520px) {
-    .mk-bar-end { gap: 6px; } .mk-theme-btn { width: 40px; }
-    .mk-tv-in { padding: 16px 14px 36px; }
-    .mk-tv-card { min-height: 96px; padding: 16px 18px; border-radius: 20px; }
-    .mk-tv-card-l { font-size: 19px; }
+.mk-panel-top { display: flex; align-items: center; gap: 10px; padding: 2px 2px 4px; }
+.mk-panel-mode {
+    width: 44px; height: 44px; display: inline-grid; place-items: center; flex: none;
+    border-radius: 50%; border: 1px solid var(--line); background: var(--acc-soft); color: var(--ink); cursor: pointer;
 }
+.mk-panel-mode-l { font-size: 15px; font-weight: 600; color: var(--ink); }
+.mk-panel-sep { height: 1px; background: var(--line); margin: 10px 2px 12px; }
+.mk-panel-accs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.mk-panel-acc {
+    display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px 2px 6px;
+    border: 1px solid transparent; border-radius: 14px; background: transparent;
+    color: var(--mute); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.mk-panel-acc:hover { background: var(--acc-soft); color: var(--ink); }
+.mk-panel-acc.is-on { border-color: var(--line); background: var(--acc-soft); color: var(--ink); }
+.mk-panel-dot {
+    width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    color: #fff; font-size: 14px; font-weight: 700;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.3), 0 3px 8px -3px rgba(9,14,20,.5);
+}
+.mk-panel-acc.is-on .mk-panel-dot { box-shadow: inset 0 0 0 1px rgba(255,255,255,.3), 0 0 0 2px var(--card-solid), 0 0 0 4px var(--ink); }
+.mk-theme-btn:focus-visible, .mk-panel-mode:focus-visible, .mk-panel-acc:focus-visible {
+    outline: 2px solid var(--acc-text); outline-offset: 2px;
+}
+@media (max-width: 520px) { .mk-bar-end { gap: 6px; } .mk-theme-btn { width: 40px; } .mk-panel { width: 252px; } }
 
 /* ---------- motion layer (2026-12-03) ---------- */
 /* Hero aurora (Vengeance UI animated-rays), kept subtle and behind the text. */

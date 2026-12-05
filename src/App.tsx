@@ -51,12 +51,6 @@ const LEGACY_TO_CHOICE: Record<string, string> = {
 };
 const CHOICE_TO_LEGACY: Record<string, string> = Object.fromEntries(Object.entries(LEGACY_TO_CHOICE).map(([k, v]) => [v, k]));
 const ACCENT_DOT: Record<Accent, string> = { teal: '#0a7b84', sand: '#c14a22', purple: '#7c3aed' };
-/* The accent surface each card shows in the current mode: deep enough for white ink. */
-const ACCENT_CARD: Record<Accent, { light: string; dark: string }> = {
-    teal: { light: '#0a7b84', dark: '#12797c' },
-    sand: { light: '#c14a22', dark: '#b34a1f' },
-    purple: { light: '#7c3aed', dark: '#7c3aed' },
-};
 
 function readChoice(): { mode: Mode; accent: Accent } {
     const ok = (m: string, a: string) => (m === 'light' || m === 'dark') && (a === 'teal' || a === 'sand' || a === 'purple');
@@ -69,18 +63,19 @@ function readChoice(): { mode: Mode; accent: Accent } {
     return { mode: 'light', accent: 'teal' };
 }
 
-function SunIcon() {
-    return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
+function SunIcon({ size = 18 }: { size?: number }) {
+    return <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
         <circle cx="12" cy="12" r="4.2" />
         <path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6" />
     </svg>;
 }
-function MoonIcon() {
-    return <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" focusable="false">
+function MoonIcon({ size = 18 }: { size?: number }) {
+    return <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true" focusable="false">
         <path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a7.1 7.1 0 1 0 11 11Z" />
     </svg>;
 }
 
+const PANEL_W = 268;
 function ThemeMenu() {
     const { d } = useI18n();
     const [choice, setChoice] = useState<{ mode: Mode; accent: Accent }>(readChoice);
@@ -89,7 +84,7 @@ function ThemeMenu() {
     const btnRef = React.useRef<HTMLButtonElement>(null);
     const panelRef = React.useRef<HTMLDivElement>(null);
     const closeTimer = React.useRef<number | null>(null);
-    const [origin, setOrigin] = useState({ x: 0, y: 0 });
+    const [pos, setPos] = useState({ top: 0, right: 0, ox: 0, oy: 0, caret: 22 });
     const id = `${choice.mode}:${choice.accent}`;
     useEffect(() => {
         const themeName = THEME_ID[id] || 'light';
@@ -100,82 +95,77 @@ function ThemeMenu() {
             localStorage.setItem(THEME_LEGACY, CHOICE_TO_LEGACY[id] || 'light');
         } catch {}
     }, [id]);
-    const openView = () => {
+    const openPanel = () => {
         const r = btnRef.current?.getBoundingClientRect();
-        if (r) setOrigin({ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) });
+        if (r) {
+            const width = Math.min(PANEL_W, window.innerWidth - 24);
+            const right = Math.min(Math.max(12, window.innerWidth - r.right), window.innerWidth - width - 12);
+            const cx = r.left + r.width / 2;
+            setPos({ top: Math.round(r.bottom + 10), right: Math.round(right), ox: Math.round(width - (r.right - cx)), oy: -Math.round(r.height / 2 + 10), caret: Math.round(r.right - cx) });
+        }
         if (closeTimer.current) { window.clearTimeout(closeTimer.current); closeTimer.current = null; }
         setOpen(true);
         requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
     };
-    const closeView = (back = true) => {
+    const closePanel = (back = true) => {
         setShown(false);
         if (closeTimer.current) window.clearTimeout(closeTimer.current);
         closeTimer.current = window.setTimeout(() => {
             setOpen(false);
             closeTimer.current = null;
             if (back) btnRef.current?.focus();
-        }, 340);
+        }, 300);
     };
     useEffect(() => {
         if (!open) return;
-        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') closeView(); };
+        const down = (e: Event) => {
+            const t = e.target as Node;
+            if (panelRef.current && !panelRef.current.contains(t) && !btnRef.current?.contains(t)) closePanel();
+        };
+        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') closePanel(); };
+        document.addEventListener('pointerdown', down);
         document.addEventListener('keydown', esc);
         const first = panelRef.current?.querySelector<HTMLElement>('button');
         first?.focus();
-        document.body.style.overflow = 'hidden';
-        return () => { document.removeEventListener('keydown', esc); document.body.style.overflow = ''; };
+        return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', esc); };
     }, [open]);
-    useEffect(() => () => { if (closeTimer.current) window.clearTimeout(closeTimer.current); document.body.style.overflow = ''; }, []);
+    useEffect(() => () => { if (closeTimer.current) window.clearTimeout(closeTimer.current); }, []);
     const accents: { id: Accent; label: string }[] = [
         { id: 'teal', label: d.accentTeal }, { id: 'sand', label: d.accentSand }, { id: 'purple', label: d.accentPurple },
     ];
     const isDark = choice.mode === 'dark';
     const accentLabel = accents.find(a => a.id === choice.accent)?.label || '';
     return <>
-        <button ref={btnRef} type="button" className="mk-lang mk-theme-btn" aria-label={`${d.appearance}: ${isDark ? d.modeDark : d.modeLight}, ${accentLabel}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? closeView() : openView())}>
+        <button ref={btnRef} type="button" className="mk-lang mk-theme-btn" aria-label={`${d.appearance}: ${isDark ? d.modeDark : d.modeLight}, ${accentLabel}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? closePanel() : openPanel())}>
             {isDark ? <MoonIcon /> : <SunIcon />}
         </button>
         {open && createPortal(<div
             ref={panelRef}
-            className={`mk-tv${shown ? ' is-open' : ''}`}
+            className={`mk-panel${shown ? ' is-open' : ''}`}
             role="dialog"
-            aria-modal="true"
             aria-label={d.appearance}
-            style={{ ['--tvx' as string]: `${origin.x}px`, ['--tvy' as string]: `${origin.y}px` } as React.CSSProperties}
-            onPointerDown={(e) => { if (e.target === e.currentTarget) closeView(); }}
+            style={{ top: pos.top, right: pos.right, ['--ox' as string]: `${pos.ox}px`, ['--oy' as string]: `${pos.oy}px`, ['--caret' as string]: `${pos.caret}px` } as React.CSSProperties}
         >
-            <div className="mk-tv-in">
-                <div className="mk-tv-top">
-                    <p className="mk-tv-h">{d.appearance}</p>
-                    <button type="button" className="mk-tv-x" aria-label={d.close} onClick={() => closeView()}>
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
-                    </button>
-                </div>
-                <div className="mk-tv-mode" role="group" aria-label={d.mode}>
-                    <button type="button" className={`mk-tv-mode-i${!isDark ? ' is-on' : ''}`} aria-pressed={!isDark} onClick={() => setChoice(c => ({ ...c, mode: 'light' }))}>
-                        <SunIcon /><span>{d.modeLight}</span>
-                    </button>
-                    <button type="button" className={`mk-tv-mode-i${isDark ? ' is-on' : ''}`} aria-pressed={isDark} onClick={() => setChoice(c => ({ ...c, mode: 'dark' }))}>
-                        <MoonIcon /><span>{d.modeDark}</span>
-                    </button>
-                </div>
-                <p className="mk-tv-h2">{d.accentColor}</p>
-                <div className="mk-tv-cards">
-                    {accents.map(a => <button
-                        key={a.id}
-                        type="button"
-                        aria-pressed={choice.accent === a.id}
-                        className={`mk-tv-card${choice.accent === a.id ? ' is-on' : ''}`}
-                        style={{ background: ACCENT_CARD[a.id][choice.mode] }}
-                        onClick={() => { setChoice(c => ({ ...c, accent: a.id })); closeView(); }}
-                    >
-                        <span className="mk-tv-card-txt">
-                            <span className="mk-tv-card-l">{a.label}</span>
-                            <span className="mk-tv-card-s">{d.noteSample}</span>
-                        </span>
-                        <span className="mk-tv-card-ck" aria-hidden="true">{choice.accent === a.id ? '\u2713' : ''}</span>
-                    </button>)}
-                </div>
+            <span className="mk-panel-caret" aria-hidden="true" />
+            <div className="mk-panel-top">
+                <button type="button" className="mk-panel-mode" aria-label={`${d.mode}: ${isDark ? d.modeDark : d.modeLight}. ${isDark ? d.toLight : d.toDark}`} onClick={() => setChoice(c => ({ ...c, mode: isDark ? 'light' : 'dark' }))}>
+                    {isDark ? <MoonIcon size={20} /> : <SunIcon size={20} />}
+                </button>
+                <span className="mk-panel-mode-l">{isDark ? d.modeDark : d.modeLight}</span>
+            </div>
+            <div className="mk-panel-sep" />
+            <div className="mk-panel-accs" role="radiogroup" aria-label={d.accentColor}>
+                {accents.map(a => <button
+                    key={a.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={choice.accent === a.id}
+                    className={`mk-panel-acc${choice.accent === a.id ? ' is-on' : ''}`}
+                    onClick={() => { setChoice(c => ({ ...c, accent: a.id })); closePanel(); }}
+                >
+                    <span className="mk-panel-dot" style={{ background: ACCENT_DOT[a.id] }} aria-hidden="true">{choice.accent === a.id ? '\u2713' : ''}</span>
+                    <span className="mk-panel-l">{a.label}</span>
+                </button>)}
             </div>
         </div>, document.body)}
     </>;
