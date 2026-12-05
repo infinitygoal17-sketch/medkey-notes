@@ -180,8 +180,12 @@ function ThemeMenu() {
     useEffect(() => {
         const onDown = () => { lastDownAt.current = Date.now(); };
         const onClick = (e: MouseEvent) => {
+            /* Only a click whose press started before the panel closed belongs to the
+               dismissing tap; a fresh press, a keyboard activation or a click far later
+               goes through untouched. */
+            if (!closedAt.current || !lastDownAt.current) return;
             if (lastDownAt.current > closedAt.current) return;
-            if (Date.now() - closedAt.current > 600) return;
+            if (Date.now() - closedAt.current > 2500) return;
             e.stopPropagation();
             e.preventDefault();
         };
