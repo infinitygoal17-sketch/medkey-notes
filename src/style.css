@@ -32,6 +32,13 @@
     --acc-text: #0a7b84;
     --danger: #b4382c;
     --radius: 18px;
+    /* Frosted glass. One set of values shared by the theme panel and the dashboard stat cards,
+       so the two read as the same material. */
+    --glass-bg: color-mix(in srgb, var(--card-solid) 66%, transparent);
+    --glass-sheen: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 46%);
+    --glass-line: color-mix(in srgb, var(--line) 70%, transparent);
+    --glass-shadow: 0 30px 70px -26px rgba(9,14,20,.5), 0 10px 24px -14px rgba(9,14,20,.3), inset 0 1px 0 rgba(255,255,255,.12);
+    --glass-blur: blur(30px) saturate(190%);
 }
 html[data-theme='sand'] { --bg: #ffffff; --card: #fbf8f1; --card-solid: #fbf8f1; --ink: #12332f; --mute: #62716d; --line: #e6ddcb; --acc: #a86a12; --acc-ink: #ffffff; --acc-soft: #f6e9d2; --acc-surface: #c58f1c; --acc-surface-ink: #241a06; --acc-btn: #96620f; --acc-btn-ink: #ffffff; --acc-text: #8a5a12; }
 html[data-theme='dark'] { --bg: #000000; --card: #202024; --card-solid: #202024; --ink: #f4f3f6; --mute: #b2aeb8; --line: #32323a; --acc: #4cc3c0; --acc-ink: #07202a; --acc-soft: #1b2d38; --acc-surface: #12797c; --acc-surface-ink: #ffffff; --acc-text: #4cc3c0; --danger: #ff8b7b; color-scheme: dark; }
@@ -573,12 +580,12 @@ html.mk-theming, html.mk-theming *, html.mk-theming *::before, html.mk-theming *
     position: fixed; z-index: 60; width: 268px; max-width: calc(100vw - 24px); padding: 14px;
     border-radius: 18px; color: var(--ink);
     /* frosted glass: the page shows through, blurred, with a soft sheen on top */
-    background-color: color-mix(in srgb, var(--card-solid) 66%, transparent);
-    background-image: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 46%);
-    -webkit-backdrop-filter: blur(30px) saturate(190%);
-    backdrop-filter: blur(30px) saturate(190%);
-    border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-    box-shadow: 0 30px 70px -26px rgba(9,14,20,.5), 0 10px 24px -14px rgba(9,14,20,.3), inset 0 1px 0 rgba(255,255,255,.12);
+    background-color: var(--glass-bg);
+    background-image: var(--glass-sheen);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-line);
+    box-shadow: var(--glass-shadow);
     /* grows out of the button itself: the origin sits where the button is, above the card */
     transform-origin: calc(100% - var(--ox, 240px)) var(--oy, -30px);
     transform: scale(.94); opacity: 0;
@@ -1139,3 +1146,70 @@ html.mk-guarded .mk-prose img, html.mk-guarded .mk-wm img { pointer-events: none
 
 .mk-loaderr { margin: 18px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--acc-soft); color: var(--ink) !important; }
 .mk-linkbtn { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--acc-text, var(--acc)); text-decoration: underline; cursor: pointer; }
+
+/* ---------- glass stat cards on the owner dashboard (2026-12-05) ---------- */
+/* Same material as the theme panel (see --glass-* tokens), lighter blur because
+   there are four of them on screen at once. */
+.mk-stats-wrap { margin: 20px 0 4px; }
+.mk-stats-cap { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--mute); }
+.mk-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.mk-stat {
+    position: relative; overflow: hidden; padding: 16px 16px 14px;
+    border-radius: var(--radius); color: var(--ink);
+    background-color: var(--glass-bg);
+    background-image: var(--glass-sheen);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    backdrop-filter: blur(18px) saturate(170%);
+    border: 1px solid var(--glass-line);
+    box-shadow: 0 18px 40px -26px rgba(9,14,20,.45), 0 6px 16px -12px rgba(9,14,20,.22), inset 0 1px 0 rgba(255,255,255,.12);
+}
+/* soft accent glow, bottom corner, kept behind the text */
+.mk-stat-glow {
+    position: absolute; right: -34px; bottom: -58px; width: 148px; height: 148px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--acc) 42%, transparent), transparent 68%);
+    opacity: .5; filter: blur(2px); pointer-events: none;
+}
+.mk-stat-num {
+    position: relative; display: block;
+    font-size: 30px; line-height: 1.05; font-weight: 700; letter-spacing: -.01em;
+    font-variant-numeric: tabular-nums;
+}
+.mk-stat-lab { position: relative; display: block; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--mute); }
+.mk-stat-chip {
+    position: relative; display: inline-flex; align-items: center; margin-top: 10px; padding: 3px 9px;
+    border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    color: var(--acc-text);
+    background: color-mix(in srgb, var(--acc) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--acc) 26%, transparent);
+}
+.mk-stat.is-mute .mk-stat-glow { opacity: .22; }
+.mk-stat.is-mute .mk-stat-chip {
+    color: var(--mute);
+    background: color-mix(in srgb, var(--mute) 9%, transparent);
+    border-color: var(--glass-line);
+}
+/* dark themes: the light-theme shadow disappears on black, so lean on the edge instead */
+html[data-theme='dark'] .mk-stat, html[data-theme='purpledark'] .mk-stat, html[data-theme='sanddark'] .mk-stat {
+    box-shadow: 0 24px 50px -30px rgba(0,0,0,.9), 0 8px 20px -14px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.10);
+    border-color: color-mix(in srgb, var(--line) 92%, transparent);
+}
+/* hover: only where a pointer can hover, so a phone tap never moves the card */
+@media (hover: hover) and (pointer: fine) {
+    .mk-stat { transition: box-shadow .25s ease, border-color .25s ease; }
+    .mk-stat:hover {
+        box-shadow: 0 28px 58px -28px rgba(9,14,20,.55), 0 10px 22px -14px rgba(9,14,20,.3), inset 0 1px 0 rgba(255,255,255,.16);
+        border-color: color-mix(in srgb, var(--acc) 28%, var(--line));
+    }
+    html[data-theme='dark'] .mk-stat:hover, html[data-theme='purpledark'] .mk-stat:hover, html[data-theme='sanddark'] .mk-stat:hover {
+        box-shadow: 0 30px 60px -30px rgba(0,0,0,.95), 0 10px 24px -14px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.14);
+    }
+}
+@media (max-width: 860px) {
+    .mk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .mk-stat { padding: 14px 14px 12px; }
+    .mk-stat-num { font-size: 26px; }
+    .mk-stat-chip { font-size: 11px; padding: 3px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .mk-stat { transition: none; }
+}

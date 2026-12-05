@@ -4,9 +4,11 @@ import { sb } from './sb';
 import { fmtSize, COLORS, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { RichEditor } from './rich';
 import { useI18n, fmtDate } from './i18n';
+import { GlassStats } from './components/glass-stats';
 
 type C = { mods: Mod[]; files: FileRow[]; adds: Addition[]; subjects: Subject[]; loading: boolean; reload: () => void; email: string | null; ready: boolean; owner: boolean };
 const YEARS = [1, 2, 3, 4, 5];
+const share = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 100) : 0);
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || `m-${Date.now()}`;
 const extOf = (n: string) => (n.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin';
 
@@ -286,9 +288,18 @@ export function Owner({ c }: { c: C }) {
         await sb.storage.from('notes').remove([f.path]); await sb.from('files').delete().eq('id', f.id); c.reload();
     };
     const mine = c.files.filter(f => f.year === year && f.module === slug);
+    /* Cards must not flash a zero while the catalog is still on its way. */
+    const num = (n: number) => (c.loading ? '—' : String(n));
+    const pctChip = (n: number, d: number, key: 'statWithAdds' | 'statWithNotes' | 'statWithFile') => (c.loading ? '—' : d === 0 ? t('statNoneYet') : t(key, { p: share(n, d) }));
     return <section className="mk-owner">
         <h1>{t('dashTitle')}</h1>
         <p className="mk-auth-s">{t('dashSub')}</p>
+        <GlassStats caption={t('statCaption')} items={[
+            { key: 'subjects', value: num(c.subjects.length), label: t('statSubjects'), chip: pctChip(c.subjects.filter(s => c.adds.some(a => a.subject_id === s.id)).length, c.subjects.length, 'statWithAdds') },
+            { key: 'modules', value: num(c.mods.length), label: t('statModules'), chip: pctChip(c.mods.filter(m => c.files.some(f => f.year === m.year && f.module === m.slug)).length, c.mods.length, 'statWithNotes') },
+            { key: 'adds', value: num(c.adds.length), label: t('statAdditions'), chip: pctChip(c.adds.filter(a => a.file_path).length, c.adds.length, 'statWithFile'), mute: !c.loading && c.adds.length === 0 },
+            { key: 'visitors', value: c.loading ? '—' : '0', label: t('statVisitors'), chip: t('statNoSource'), mute: true },
+        ]} />
         <div className="mk-step"><b>1</b><div><span className="mk-lab">{t('stepYear')}</span>
             <div className="mk-yrs">{YEARS.map(n => <button key={n} type="button" className={`mk-tab mk-tab-s${n === year ? ' is-on' : ''}`} onClick={() => setYear(n)}><b>{n}</b></button>)}</div></div></div>
         <div className="mk-step"><b>2</b><div><span className="mk-lab">{t('stepModule')}</span>
