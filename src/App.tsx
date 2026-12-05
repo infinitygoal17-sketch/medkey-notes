@@ -216,7 +216,13 @@ function ThemeMenu() {
     const isDark = choice.mode === 'dark';
     const accentLabel = accents.find(a => a.id === choice.accent)?.label || '';
     return <>
-        <button ref={btnRef} type="button" className="mk-lang mk-theme-btn" aria-label={`${d.appearance}: ${isDark ? d.modeDark : d.modeLight}, ${accentLabel}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? closePanel() : openPanel())}>
+        <button ref={btnRef} type="button" className="mk-lang mk-theme-btn" aria-label={`${d.appearance}: ${isDark ? d.modeDark : d.modeLight}, ${accentLabel}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => {
+            /* A dismissing tap can finish its click on this button after the panel
+               is gone; ignore a click that arrives right after a close so the panel
+               cannot pop straight back open on a phone. */
+            if (Date.now() - closedAt.current < 400) return;
+            if (open) closePanel(); else openPanel();
+        }}>
             {isDark ? <MoonIcon /> : <SunIcon />}
         </button>
         {open && createPortal(<>
