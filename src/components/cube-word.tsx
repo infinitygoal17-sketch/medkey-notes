@@ -61,26 +61,36 @@ export default function CubeWord({ host }: { host: HTMLElement }) {
         const build = () => {
             const r = host.getBoundingClientRect();
             W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
             renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
             canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
             camera.left = -W / 2; camera.right = W / 2; camera.top = H / 2; camera.bottom = -H / 2; camera.updateProjectionMatrix();
             // sample the word
             const tw = Math.min(W * 0.9, 1000);
-            cell = Math.min(24, Math.max(6, Math.round(tw / 46)));
-            const cols = Math.floor(W / cell), rows = Math.floor(H / cell);
-            const off = document.createElement('canvas'); off.width = cols; off.height = rows;
+            const target = W < 600 ? 40 : 54;           // cubes across the word
+            cell = tw / target;
+            const cols = Math.ceil(W / cell), rows = Math.ceil(H / cell);
+            const SS = 8;                                 // supersample so strokes come out solid
+            const off = document.createElement('canvas'); off.width = cols * SS; off.height = rows * SS;
             const g = off.getContext('2d', { willReadFrequently: true })!;
-            let fs = rows * 0.7;
-            g.font = `900 ${fs}px Inter, "Helvetica Neue", Arial, sans-serif`;
-            const mw = g.measureText(WORD).width;
-            fs = Math.min(fs * (cols * (tw / W)) / mw, rows * 0.55);
-            g.font = `900 ${fs}px Inter, "Helvetica Neue", Arial, sans-serif`;
-            g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000';
-            g.fillText(WORD, cols / 2, rows / 2 + fs * 0.04);
-            const data = g.getImageData(0, 0, cols, rows).data;
+            const face = 'Inter, "Helvetica Neue", Arial, sans-serif';
+            let fs = rows * SS * 0.5;
+            g.font = `700 ${fs}px ${face}`;
+            fs = fs * (tw / cell * SS) / g.measureText(WORD).width;
+            g.font = `700 ${fs}px ${face}`;
+            g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#000';
+            const m = g.measureText('MedKey');
+            const asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
+            g.lineWidth = fs * 0.07; g.lineJoin = 'round'; g.strokeStyle = '#000';
+            g.strokeText(WORD, cols * SS / 2, rows * SS / 2 + (asc - desc) / 2);
+            g.fillText(WORD, cols * SS / 2, rows * SS / 2 + (asc - desc) / 2);
+            const data = g.getImageData(0, 0, cols * SS, rows * SS).data;
             const pts: number[] = [];
-            for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (data[(y * cols + x) * 4 + 3] > 90) pts.push(x, y);
+            for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+                let sum = 0;
+                for (let yy = 0; yy < SS; yy++) for (let xx = 0; xx < SS; xx++) sum += data[(((y * SS + yy) * cols * SS) + x * SS + xx) * 4 + 3];
+                if (sum / (SS * SS * 255) > 0.42) pts.push(x, y);
+            }
             N = pts.length / 2;
             px = new Float32Array(N); py = new Float32Array(N); rx = new Float32Array(N); ry = new Float32Array(N); heat = new Float32Array(N); seed = new Float32Array(N);
             const ox = (W - cols * cell) / 2, oy = (H - rows * cell) / 2;
@@ -126,15 +136,15 @@ export default function CubeWord({ host }: { host: HTMLElement }) {
                 // resting scale-like tilt: neighbours alternate a little; plus slow shimmer
                 const s = seed[i];
                 const idle = Math.sin(time * 0.6 + s * 6.28) * 0.06;
-                const bx = (s - 0.5) * 0.7 + idle;
-                const by = (hash(i + 77) - 0.5) * 0.7 - idle;
+                const bx = (s - 0.5) * 0.34 + idle;
+                const by = (hash(i + 77) - 0.5) * 0.34 - idle;
                 // hovered cubes turn away from the pointer so the dark face shows
                 const nx = d > 0.01 ? dx / d : 0, ny = d > 0.01 ? dy / d : 0;
                 rx[i] = bx + h * (-ny * 1.15 + Math.sin(time * 2 + s * 9) * 0.2);
                 ry[i] = by + h * (nx * 1.15);
                 dummy.position.set(px[i], py[i], h * cell * 1.6);
                 dummy.rotation.set(rx[i], ry[i], h * (s - 0.5) * 0.8);
-                const sc = cell * (0.9 + h * 0.08);
+                const sc = cell * (0.94 + h * 0.06);
                 dummy.scale.set(sc, sc, cell * 0.7);
                 dummy.updateMatrix();
                 mesh.setMatrixAt(i, dummy.matrix);
@@ -171,6 +181,7 @@ export default function CubeWord({ host }: { host: HTMLElement }) {
         document.addEventListener('visibilitychange', onVis);
         (window as any).__cubeStats = () => ({ frames, N, cell, W, H, ms: performance.now() - tStart });
         build();
+        document.fonts?.load('700 100px Inter').then(() => build()).catch(() => {});
 
         return () => {
             cancelAnimationFrame(raf); running = false;
