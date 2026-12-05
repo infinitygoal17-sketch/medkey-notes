@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams, Navigate } from 'react-router-dom';
 import { motion, MotionConfig, useScroll } from 'framer-motion';
 import logo from './photos/logo.png';
@@ -134,7 +135,7 @@ function ThemeMenu() {
         <button ref={btnRef} type="button" className="mk-lang mk-theme-btn" aria-label={`${d.appearance}: ${isDark ? d.modeDark : d.modeLight}, ${accentLabel}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? closeView() : openView())}>
             {isDark ? <MoonIcon /> : <SunIcon />}
         </button>
-        {open && <div
+        {open && createPortal(<div
             ref={panelRef}
             className={`mk-tv${shown ? ' is-open' : ''}`}
             role="dialog"
@@ -176,7 +177,7 @@ function ThemeMenu() {
                     </button>)}
                 </div>
             </div>
-        </div>}
+        </div>, document.body)}
     </>;
 }
 
