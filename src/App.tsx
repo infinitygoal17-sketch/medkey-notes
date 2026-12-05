@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams, Navigate } from 'react-router-dom';
 import { motion, MotionConfig, useScroll } from 'framer-motion';
 import logo from './photos/logo.png';
+import logoWhite from './photos/logo-white.png';
 import PulseShelf from './components/pulse-shelf';
 import TextAnimation from './components/ui/staggerText';
 import { sb, useSession, useCatalog, publicUrl, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
@@ -15,8 +16,8 @@ const latest = (files: FileRow[], y: number, slug: string, kind: string) => file
 
 
 const THEME_KEY = 'medkey-theme.v1';
-const THEMES = ['light', 'sand', 'dark'] as const;
-const THEME_SWATCH: Record<string, string> = { light: '#fbfaf6', sand: '#e4572e', dark: '#111a24' };
+const THEMES = ['light', 'sand', 'dark', 'purple'] as const;
+const THEME_SWATCH: Record<string, string> = { light: '#fbfaf6', sand: '#e4572e', dark: '#111a24', purple: '#8b5cf6' };
 function ThemeMenu() {
     const { d } = useI18n();
     const [open, setOpen] = useState(false);
@@ -33,7 +34,7 @@ function ThemeMenu() {
         document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc);
         return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
     }, [open]);
-    const label = (k: string) => k === 'light' ? d.themeLight : k === 'sand' ? d.themeSand : d.themeDark;
+    const label = (k: string) => k === 'light' ? d.themeLight : k === 'sand' ? d.themeSand : k === 'dark' ? d.themeDark : d.themePurple;
     return <div className="mk-theme" ref={ref}>
         <button type="button" className="mk-lang mk-theme-btn" aria-label={d.appearance} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
             <span className="mk-sw" style={{ background: THEME_SWATCH[theme] }} />
@@ -83,7 +84,7 @@ function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx 
     const { t, d, lang, setLang } = useI18n();
     const nav = useNavigate();
     return <header className="mk-bar">
-        <Link to="/" className="mk-mark" aria-label="MedKey"><img src={logo} alt="MedKey" /></Link>
+        <Link to="/" className="mk-mark" aria-label="MedKey"><img className="mk-logo-c" src={logo} alt="MedKey" /><img className="mk-logo-w" src={logoWhite} alt="" aria-hidden="true" /></Link>
         <div className="mk-bar-end">
             <button type="button" className="mk-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label={d.langLabel} lang={lang === 'ar' ? 'en' : 'ar'}>{d.otherLang}</button>
             <ThemeMenu />

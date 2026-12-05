@@ -24,9 +24,16 @@
 }
 html[data-theme='sand'] { --bg: #faf6ef; --card: #fffdf8; --ink: #12332f; --mute: #62716d; --line: #e2d9c8; --acc: #e4572e; --acc-ink: #ffffff; --acc-soft: #fbe7de; }
 html[data-theme='dark'] { --bg: #111a24; --card: #1b2733; --ink: #eaf0f5; --mute: #93a4b4; --line: #2a3947; --acc: #4cc3c0; --acc-ink: #07202a; --acc-soft: #1b2d38; --danger: #ff8b7b; color-scheme: dark; }
-html[data-theme='dark'] .mk-mark img { background: #fff; border-radius: 10px; padding: 4px 8px; }
 html[data-theme='dark'] .mk-btn-note:hover { background: #6fd6d3; }
 html[data-theme='dark'] .mk-google { background: #fff; }
+/* Purple: its own deep-violet palette, not a tint of dark. */
+html[data-theme='purple'] { --bg: #171221; --card: #221b32; --ink: #f1ebfa; --mute: #a99bcb; --line: #3a2f52; --acc: #a78bfa; --acc-ink: #241540; --acc-soft: #2d2347; --danger: #ff8b7b; color-scheme: dark; }
+html[data-theme='purple'] .mk-btn-note:hover { background: #bca6fc; }
+html[data-theme='purple'] .mk-doc:hover { box-shadow: 0 18px 34px -18px rgba(0,0,0,.7); }
+/* Dark palettes use the all-white logo with no plate behind it. */
+.mk-mark img.mk-logo-w { display: none; }
+html[data-theme='dark'] .mk-mark img.mk-logo-c, html[data-theme='purple'] .mk-mark img.mk-logo-c { display: none; }
+html[data-theme='dark'] .mk-mark img.mk-logo-w, html[data-theme='purple'] .mk-mark img.mk-logo-w { display: block; }
 
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }

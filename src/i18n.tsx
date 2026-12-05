@@ -16,6 +16,7 @@ const ar = {
     themeLight: 'فاتح',
     themeSand: 'رملي',
     themeDark: 'داكن',
+    themePurple: 'بنفسجي',
 
     heroTitle: 'ملزمتك في خطوتين.',
     heroSub: 'اختار السنة، وبعدها افتح الملزمة أو الإضافات. آخر نسخة دايماً.',
@@ -167,6 +168,7 @@ const en: typeof ar = {
     themeLight: 'Light',
     themeSand: 'Sand',
     themeDark: 'Dark',
+    themePurple: 'Purple',
 
     heroTitle: 'Find your note in two taps.',
     heroSub: 'Pick a year, then open the Note or its Additions. Always the latest version.',
