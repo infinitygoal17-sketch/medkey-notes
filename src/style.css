@@ -25,12 +25,15 @@
        enough for light text in every theme. */
     --acc-surface: #0a7b84;
     --acc-surface-ink: #ffffff;
+    /* Button-grade accent: carries light text. Sand themes deepen it for white ink. */
+    --acc-btn: var(--acc-surface);
+    --acc-btn-ink: var(--acc-surface-ink);
     /* Accent used for TEXT on the page background: same hue, deep enough to read. */
     --acc-text: #0a7b84;
     --danger: #b4382c;
     --radius: 18px;
 }
-html[data-theme='sand'] { --bg: #ffffff; --card: #fbf8f1; --card-solid: #fbf8f1; --ink: #12332f; --mute: #62716d; --line: #e6ddcb; --acc: #a86a12; --acc-ink: #ffffff; --acc-soft: #f6e9d2; --acc-surface: #c58f1c; --acc-surface-ink: #241a06; --acc-text: #8a5a12; }
+html[data-theme='sand'] { --bg: #ffffff; --card: #fbf8f1; --card-solid: #fbf8f1; --ink: #12332f; --mute: #62716d; --line: #e6ddcb; --acc: #a86a12; --acc-ink: #ffffff; --acc-soft: #f6e9d2; --acc-surface: #c58f1c; --acc-surface-ink: #241a06; --acc-btn: #96620f; --acc-btn-ink: #ffffff; --acc-text: #8a5a12; }
 html[data-theme='dark'] { --bg: #000000; --card: #202024; --card-solid: #202024; --ink: #f4f3f6; --mute: #b2aeb8; --line: #32323a; --acc: #4cc3c0; --acc-ink: #07202a; --acc-soft: #1b2d38; --acc-surface: #12797c; --acc-surface-ink: #ffffff; --acc-text: #4cc3c0; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='dark'] .mk-google { background: #fff; }
 /* Purple: light page, violet accent — the Light theme's read in purple. */
@@ -39,7 +42,7 @@ html[data-theme='purple'] { --bg: #ffffff; --card: #faf8fe; --card-solid: #faf8f
 html[data-theme='purpledark'] { --bg: #000000; --card: #202024; --card-solid: #202024; --ink: #f4f3f6; --mute: #b2aeb8; --line: #32323a; --acc: #a78bfa; --acc-ink: #241540; --acc-soft: #2d2347; --acc-surface: #7c3aed; --acc-surface-ink: #ffffff; --acc-text: #a78bfa; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='purpledark'] .mk-doc:hover { box-shadow: 0 18px 34px -18px rgba(0,0,0,.7); }
 /* Sand dark: the sand accent on a warm near-black page. */
-html[data-theme='sanddark'] { --bg: #000000; --card: #202024; --card-solid: #202024; --ink: #f4f3f6; --mute: #b2aeb8; --line: #32323a; --acc: #f7d488; --acc-ink: #2a1e08; --acc-soft: #33281c; --acc-surface: #d9a832; --acc-surface-ink: #241a06; --acc-text: #f7d488; --danger: #ff8b7b; color-scheme: dark; }
+html[data-theme='sanddark'] { --bg: #000000; --card: #202024; --card-solid: #202024; --ink: #f4f3f6; --mute: #b2aeb8; --line: #32323a; --acc: #f7d488; --acc-ink: #2a1e08; --acc-soft: #33281c; --acc-surface: #d9a832; --acc-surface-ink: #241a06; --acc-btn: #96620f; --acc-btn-ink: #ffffff; --acc-text: #f7d488; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='sanddark'] .mk-doc:hover { box-shadow: 0 18px 34px -18px rgba(0,0,0,.7); }
 html[data-theme='sanddark'] .mk-google { background: #fff; }
 /* Logo accent follows the theme in all six palettes: the monogram keeps its ink,
@@ -68,7 +71,8 @@ html[lang='ar'] body { font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 
 .mk-root a { color: inherit; text-decoration: none; }
 /* Accent surfaces keep their own text colour inside .mk-root, where the link
    reset above would otherwise repaint them with the page ink. */
-.mk-root a.mk-pill-on, .mk-root a.mk-doc-note, .mk-root a.mk-btn-note,
+.mk-root a.mk-pill-on { color: var(--acc-btn-ink); }
+.mk-root a.mk-doc-note, .mk-root a.mk-btn-note,
 .mk-root button.mk-doc-note, .mk-root button.mk-btn-note { color: var(--acc-surface-ink); }
 .mk-root img { max-width: 100%; }
 
@@ -100,7 +104,7 @@ html[lang='ar'] body { font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 
 }
 .mk-pill-ghost { border-color: var(--line); background: transparent; color: var(--ink); }
 .mk-pill-ghost:hover { border-color: var(--ink); }
-.mk-pill-on { background: var(--acc-surface); color: var(--acc-surface-ink); border-color: var(--acc-surface); }
+.mk-pill-on { background: var(--acc-btn); color: var(--acc-btn-ink); border-color: var(--acc-btn); }
 .mk-crumbs {
     flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
     font-size: 14px; color: var(--mute); padding-top: 2px;
@@ -577,6 +581,7 @@ html.mk-theming, html.mk-theming *, html.mk-theming *::before, html.mk-theming *
     transition: transform .2s cubic-bezier(.32,.72,0,1), opacity .2s cubic-bezier(.32,.72,0,1);
     will-change: transform, opacity;
 }
+.mk-panel:not(.is-open) { pointer-events: none; }
 .mk-panel.is-open { transform: scale(1); opacity: 1; }
 /* contents fade and lift 2px: mode row, then the dots, then their labels */
 .mk-panel .mk-panel-top, .mk-panel .mk-panel-dot, .mk-panel .mk-panel-l { opacity: 0; }

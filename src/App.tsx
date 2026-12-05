@@ -161,15 +161,37 @@ function ThemeMenu() {
         setOpen(true);
         requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
     };
+    const closedAt = React.useRef(0);
+    const lastDownAt = React.useRef(0);
     const closePanel = (back = true) => {
+        closedAt.current = Date.now();
         setShown(false);
         if (closeTimer.current) window.clearTimeout(closeTimer.current);
         closeTimer.current = window.setTimeout(() => {
             setOpen(false);
             closeTimer.current = null;
-            if (back) btnRef.current?.focus();
+            if (back) btnRef.current?.focus({ preventScroll: true });
         }, 240);
     };
+    /* A tap that dismisses the panel can finish after the panel is gone and land on
+       whatever is underneath, most often the theme button itself, which used to pop
+       the panel straight back open on a phone. Swallow that leftover click, but only
+       when its press started before the panel closed, so a fresh tap still works. */
+    useEffect(() => {
+        const onDown = () => { lastDownAt.current = Date.now(); };
+        const onClick = (e: MouseEvent) => {
+            if (lastDownAt.current > closedAt.current) return;
+            if (Date.now() - closedAt.current > 600) return;
+            e.stopPropagation();
+            e.preventDefault();
+        };
+        document.addEventListener('pointerdown', onDown, true);
+        document.addEventListener('click', onClick, true);
+        return () => {
+            document.removeEventListener('pointerdown', onDown, true);
+            document.removeEventListener('click', onClick, true);
+        };
+    }, []);
     useEffect(() => {
         if (!open) return;
         const down = (e: Event) => {
@@ -177,11 +199,11 @@ function ThemeMenu() {
             if (panelRef.current && !panelRef.current.contains(t) && !btnRef.current?.contains(t)) closePanel();
         };
         const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') closePanel(); };
-        document.addEventListener('pointerdown', down);
+        document.addEventListener('pointerdown', down, true);
         document.addEventListener('keydown', esc);
         const first = panelRef.current?.querySelector<HTMLElement>('button');
-        first?.focus();
-        return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', esc); };
+        first?.focus({ preventScroll: true });
+        return () => { document.removeEventListener('pointerdown', down, true); document.removeEventListener('keydown', esc); };
     }, [open]);
     useEffect(() => () => { if (closeTimer.current) window.clearTimeout(closeTimer.current); }, []);
     const accents: { id: Accent; label: string }[] = [
