@@ -67,29 +67,33 @@ export default function CubeWord({ host }: { host: HTMLElement }) {
             camera.left = -W / 2; camera.right = W / 2; camera.top = H / 2; camera.bottom = -H / 2; camera.updateProjectionMatrix();
             // sample the word
             const tw = Math.min(W * 0.9, 1000);
-            const target = W < 600 ? 40 : 54;           // cubes across the word
+            const lines = W < 600 ? ['Med', 'Key'] : [WORD];   // phones stack the word so the letters stay big and clear
+            const target = W < 600 ? 30 : 62;            // cubes across the widest line
             cell = tw / target;
             const cols = Math.ceil(W / cell), rows = Math.ceil(H / cell);
             const SS = 8;                                 // supersample so strokes come out solid
             const off = document.createElement('canvas'); off.width = cols * SS; off.height = rows * SS;
             const g = off.getContext('2d', { willReadFrequently: true })!;
             const face = 'Inter, "Helvetica Neue", Arial, sans-serif';
-            let fs = rows * SS * 0.5;
+            let fs = rows * SS * 0.4;
             g.font = `700 ${fs}px ${face}`;
-            fs = fs * (tw / cell * SS) / g.measureText(WORD).width;
+            const widest = Math.max(...lines.map(l => g.measureText(l).width));
+            fs = fs * (tw / cell * SS) / widest;
             g.font = `700 ${fs}px ${face}`;
             g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#000';
-            const m = g.measureText('MedKey');
-            const asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
-            g.lineWidth = fs * 0.07; g.lineJoin = 'round'; g.strokeStyle = '#000';
-            g.strokeText(WORD, cols * SS / 2, rows * SS / 2 + (asc - desc) / 2);
-            g.fillText(WORD, cols * SS / 2, rows * SS / 2 + (asc - desc) / 2);
+            g.lineWidth = fs * 0.035; g.lineJoin = 'round'; g.strokeStyle = '#000';
+            const capH = g.measureText('M').actualBoundingBoxAscent;
+            const lh = fs * 0.98;
+            lines.forEach((l, k) => {
+                const yb = rows * SS / 2 + (k - (lines.length - 1) / 2) * lh + capH / 2 - (lines.length === 1 ? fs * 0.1 : 0);
+                g.strokeText(l, cols * SS / 2, yb); g.fillText(l, cols * SS / 2, yb);
+            });
             const data = g.getImageData(0, 0, cols * SS, rows * SS).data;
             const pts: number[] = [];
             for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
                 let sum = 0;
                 for (let yy = 0; yy < SS; yy++) for (let xx = 0; xx < SS; xx++) sum += data[(((y * SS + yy) * cols * SS) + x * SS + xx) * 4 + 3];
-                if (sum / (SS * SS * 255) > 0.42) pts.push(x, y);
+                if (sum / (SS * SS * 255) > 0.45) pts.push(x, y);
             }
             N = pts.length / 2;
             px = new Float32Array(N); py = new Float32Array(N); rx = new Float32Array(N); ry = new Float32Array(N); heat = new Float32Array(N); seed = new Float32Array(N);
