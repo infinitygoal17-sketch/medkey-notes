@@ -9,7 +9,7 @@ import { useEffect } from 'react';
 const OWNER_PREFIX = '/owner';
 const MARK_KEY = 'mk-build-mark';
 const HOLD_KEY = 'mk-build-hold';
-const MIN_GAP = 6000;
+const MIN_GAP = 6001;
 
 function entryAsset(): string | null {
     const el = document.querySelector('script[type="module"][src]') as HTMLScriptElement | null;
@@ -76,5 +76,3 @@ export function useBuildCheck() {
         };
     }, []);
 }
-
-/* touched to produce a second build for the self-update check */
