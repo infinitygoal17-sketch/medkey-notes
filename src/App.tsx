@@ -338,7 +338,7 @@ function Home({ c }: { c: Ctx }) {
         <p className="mk-tg">
             <a href="https://t.me/+HAA-hAt3U4NkYjBk" target="_blank" rel="noreferrer">{t('tgGroup')}</a>
             <span aria-hidden="true">·</span>
-            {t('tgTeamLead')} <a href="https://t.me/Medkey_team" target="_blank" rel="noreferrer"><span dir="ltr">@Medkey_team</span></a>
+            <span className="mk-tg-team">{t('tgTeamLead')} <a href="https://t.me/Medkey_team" target="_blank" rel="noreferrer"><span dir="ltr">@Medkey_team</span></a></span>
         </p>
     </>;
 }
