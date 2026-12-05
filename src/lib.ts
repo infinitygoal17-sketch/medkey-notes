@@ -41,6 +41,16 @@ export function useCatalog(key: string | null) {
   useEffect(() => {
     let live = true;
     (async () => {
+      // Content reads go through our own endpoint: signed session, per-IP limits.
+      try {
+        const r = await fetch('/api/content' + (key ? '?key=' + encodeURIComponent(key) : ''), { credentials: 'same-origin' });
+        if (r.ok) {
+          const j = await r.json();
+          if (!live) return;
+          setMods((j.modules ?? []) as Mod[]); setFiles((j.files ?? []) as FileRow[]); setAdds((j.additions ?? []) as Addition[]); setSubjects((j.subjects ?? []) as Subject[]); setLoading(false);
+          return;
+        }
+      } catch {}
       const sb = await getSb();
       const [m, f, a, sj] = await Promise.all([
         sb.from('modules').select('*').order('year').order('position'),
@@ -59,21 +69,28 @@ export function useCatalog(key: string | null) {
 }
 
 export const publicUrl = (path: string) => `${String(import.meta.env.VITE_SUPABASE_URL).replace(/\/+$/, '')}/storage/v1/object/public/notes/${encodeURI(path)}`;
+async function fileUrl(path: string) {
+  try {
+    const r = await fetch('/api/content?file=' + encodeURIComponent(path), { credentials: 'same-origin' });
+    if (r.ok) { const j = await r.json(); if (j.url) return j.url as string; }
+  } catch {}
+  const sb = await getSb();
+  const { data } = await sb.storage.from('additions').createSignedUrl(path, 300);
+  return data?.signedUrl ?? null;
+}
 export async function openAddition(path: string) {
   const w = window.open('', '_blank');
-  const sb = await getSb();
-  const { data, error } = await sb.storage.from('additions').createSignedUrl(path, 300);
-  if (error || !data) { w?.close(); alert('Could not open this file. Please try again.'); return; }
-  if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
+  const url = await fileUrl(path);
+  if (!url) { w?.close(); alert('Could not open this file. Please try again.'); return; }
+  if (w) w.location.href = url; else window.location.href = url;
 }
 export const fmtSize = (n: number | null) => !n ? '' : n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 export const fmtDate = (s: string) => new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export async function openAttachment(path: string) {
   const w = window.open('', '_blank');
-  const sb = await getSb();
-  const { data, error } = await sb.storage.from('additions').createSignedUrl(path, 300);
-  if (error || !data) { w?.close(); alert('Could not open this file. Please try again.'); return; }
-  if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
+  const url = await fileUrl(path);
+  if (!url) { w?.close(); alert('Could not open this file. Please try again.'); return; }
+  if (w) w.location.href = url; else window.location.href = url;
 }
 export const plain = (html: string) => (new DOMParser().parseFromString(html.replace(/<\/(p|h2|h3|li|blockquote|ul|ol)>|<br\s*\/?>|<hr\s*\/?>/gi, ' '), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
