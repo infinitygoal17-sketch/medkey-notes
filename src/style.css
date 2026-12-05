@@ -518,10 +518,11 @@ html.mk-theming, html.mk-theming *, html.mk-theming *::before, html.mk-theming *
 .mk-panel {
     position: fixed; z-index: 60; width: 268px; max-width: calc(100vw - 24px); padding: 14px;
     border-radius: 18px; color: var(--ink);
-    /* frosted glass: the page shows through, blurred and warmed by the card tone */
-    background: color-mix(in srgb, var(--card-solid) 66%, transparent);
-    -webkit-backdrop-filter: blur(26px) saturate(180%);
-    backdrop-filter: blur(26px) saturate(180%);
+    /* frosted glass: the page shows through, blurred, with a soft sheen on top */
+    background-color: color-mix(in srgb, var(--card-solid) 66%, transparent);
+    background-image: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 46%);
+    -webkit-backdrop-filter: blur(30px) saturate(190%);
+    backdrop-filter: blur(30px) saturate(190%);
     border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
     box-shadow: 0 30px 70px -26px rgba(9,14,20,.5), 0 10px 24px -14px rgba(9,14,20,.3), inset 0 1px 0 rgba(255,255,255,.12);
     /* grows out of the button itself: the origin sits where the button is, above the card */

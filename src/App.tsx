@@ -116,7 +116,15 @@ function ThemeMenu() {
         const btn = btnRef.current;
         const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
-        if (!btn || reduce || typeof doc.startViewTransition !== 'function') { setChoice(next); return; }
+        if (!btn || reduce || typeof doc.startViewTransition !== 'function') {
+            /* no view transitions here: switch in a single frame instead of
+               letting each surface fade on its own timing */
+            root.classList.add('mk-theming');
+            setChoice(next);
+            write();
+            requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('mk-theming')));
+            return;
+        }
         const r = btn.getBoundingClientRect();
         const cx = r.left + r.width / 2;
         const cy = r.top + r.height / 2;
