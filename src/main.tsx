@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
+import { Analytics } from '@vercel/analytics/react';
 import './fonts.css';
 import './style.css';
 import './tw.css';
@@ -17,4 +18,4 @@ class Boundary extends React.Component<{ children: React.ReactNode }, { err: Err
       <button onClick={() => location.reload()} style={{ minHeight: 44, padding: '0 20px' }}>Reload</button></div>;
   }
 }
-createRoot(document.getElementById('root')!).render(<Boundary><BrowserRouter><App /></BrowserRouter></Boundary>);
+createRoot(document.getElementById('root')!).render(<Boundary><BrowserRouter><App /></BrowserRouter><Analytics /></Boundary>);
