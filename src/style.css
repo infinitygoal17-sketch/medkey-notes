@@ -228,7 +228,7 @@ a.mk-doc .mk-add-go { margin-top: auto; align-self: flex-end; border-color: curr
 .mk-why { max-width: 640px; margin: 0 auto; padding: 28px 0 8px; }
 .mk-why h1 { font-size: clamp(26px, 5vw, 34px); line-height: 1.35; margin: 0 0 14px; }
 .mk-why h2 { font-size: clamp(20px, 4vw, 25px); line-height: 1.4; margin: 26px 0 10px; }
-.mk-why p { font-size: 16.5px; line-height: 2.05; color: var(--ink); margin: 0 0 12px; }
+.mk-why p { font-size: 16.5px; line-height: 1.9; text-align: start; color: var(--ink); margin: 0 0 14px; }
 .mk-why-get { margin-top: 26px !important; font-weight: 700; }
 .mk-shop {
     display: grid; gap: 6px; margin: 10px 0 26px; padding: 26px 24px;
