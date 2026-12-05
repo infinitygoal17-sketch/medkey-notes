@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 export const sb = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
 export type Mod = { id: string; year: number; slug: string; name: string; position: number };
-export type Addition = { id: string; year: number; module: string; title: string; color: string | null; importance: number; body_html: string; file_path: string | null; file_name: string | null; file_size: number | null; position: number; created_at: string; updated_at: string };
+export type Subject = { id: string; year: number; module: string; name: string; position: number; created_at: string };
+export type Addition = { subject_id?: string | null; id: string; year: number; module: string; title: string; color: string | null; importance: number; body_html: string; file_path: string | null; file_name: string | null; file_size: number | null; position: number; created_at: string; updated_at: string };
 export const COLORS = ['#0a8f98', '#3b6fd8', '#7a4fd1', '#d6456b', '#e4572e', '#d99a14', '#2f9e63'];
 export const IMPORTANCE = ['', 'Important', 'More important', 'Very important'];
 export type FileRow = { id: string; year: number; module: string; kind: 'note' | 'addition'; title: string; path: string; size: number | null; created_at: string };
@@ -30,23 +31,26 @@ export function useCatalog(key: string | null) {
   const [mods, setMods] = useState<Mod[]>([]);
   const [files, setFiles] = useState<FileRow[]>([]);
   const [adds, setAdds] = useState<Addition[]>([]);
+  const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let live = true;
     (async () => {
-      const [m, f, a] = await Promise.all([
+      const [m, f, a, sj] = await Promise.all([
         sb.from('modules').select('*').order('year').order('position'),
         sb.from('files').select('*').eq('kind', 'note').order('created_at', { ascending: false }),
         key ? sb.from('additions').select('*').order('position').order('created_at', { ascending: false }) : Promise.resolve({ data: [] as Addition[] }),
+        // before the subjects migration is applied this errors; treat that as no subjects
+        sb.from('subjects').select('*').order('position').order('created_at'),
       ]);
       if (!live) return;
-      setMods((m.data ?? []) as Mod[]); setFiles((f.data ?? []) as FileRow[]); setAdds((a.data ?? []) as Addition[]); setLoading(false);
+      setMods((m.data ?? []) as Mod[]); setFiles((f.data ?? []) as FileRow[]); setAdds((a.data ?? []) as Addition[]); setSubjects(sj.error ? [] : ((sj.data ?? []) as Subject[])); setLoading(false);
     })();
     return () => { live = false; };
   }, [key, tick]);
   const reload = useCallback(() => setTick(t => t + 1), []);
-  return { mods, files, adds, loading, reload };
+  return { mods, files, adds, subjects, loading, reload };
 }
 
 export const publicUrl = (path: string) => sb.storage.from('notes').getPublicUrl(path).data.publicUrl;

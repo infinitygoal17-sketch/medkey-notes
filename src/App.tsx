@@ -4,12 +4,12 @@ import { motion, MotionConfig, useScroll } from 'framer-motion';
 import logo from './photos/logo.png';
 import PulseShelf from './components/pulse-shelf';
 import TextAnimation from './components/ui/staggerText';
-import { sb, useSession, useCatalog, publicUrl, openAttachment, fmtSize, type Mod, type FileRow, type Addition } from './lib';
+import { sb, useSession, useCatalog, publicUrl, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { Prose } from './prose';
 import { LangProvider, useI18n, fmtDate } from './i18n';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-type Ctx = { mods: Mod[]; files: FileRow[]; adds: Addition[]; loading: boolean; reload: () => void; email: string | null; ready: boolean; owner: boolean };
+type Ctx = { mods: Mod[]; files: FileRow[]; adds: Addition[]; subjects: Subject[]; loading: boolean; reload: () => void; email: string | null; ready: boolean; owner: boolean };
 const YEARS = [1, 2, 3, 4, 5];
 const latest = (files: FileRow[], y: number, slug: string, kind: string) => files.filter(f => f.year === y && f.module === slug && f.kind === kind);
 
@@ -108,7 +108,7 @@ function ModuleCard({ m, i, c }: { m: Mod; i: number; c: Ctx }) {
             {note
                 ? <a className="mk-btn mk-btn-note" href={publicUrl(note.path)} target="_blank" rel="noreferrer">{t('note')}</a>
                 : <Link className="mk-btn mk-btn-note" to={`/year/${m.year}/${m.slug}`}>{t('note')}</Link>}
-            <Link className="mk-btn mk-btn-add" to={`/year/${m.year}/${m.slug}/additions`}>{t('additions')}</Link>
+            <Link className="mk-btn mk-btn-add" to={`/year/${m.year}/${m.slug}`}>{t('subjectsBtn')}</Link>
         </div>
     </motion.article>;
 }
@@ -219,15 +219,17 @@ function Gate({ next }: { next: string }) {
     </div>;
 }
 
-function AdditionsPage({ m, c }: { m: Mod; c: Ctx }) {
+function AdditionsPage({ m, c, sid }: { m: Mod; c: Ctx; sid?: string }) {
     const { t, d } = useI18n();
-    const items = c.adds.filter(a => a.year === m.year && a.module === m.slug);
-    const here = `/year/${m.year}/${m.slug}/additions`;
+    const subj = sid ? c.subjects.find(x => x.id === sid) : undefined;
+    const items = c.adds.filter(a => a.year === m.year && a.module === m.slug && (sid ? a.subject_id === sid : !a.subject_id));
+    const here = sid ? `/year/${m.year}/${m.slug}/subjects/${sid}` : `/year/${m.year}/${m.slug}/additions`;
+    if (sid && !subj) return <p className="mk-empty">{c.loading ? t('loading') : t('notFoundSubject')}</p>;
     return <>
         <section className="mk-hero mk-hero-s">
-            <p className="mk-kick">{t('moduleKicker', { y: d.yearName[m.year], n: m.name })}</p>
-            <h1>{t('addTitle')}</h1>
-            <p className="mk-lede">{t('additionsLede')}</p>
+            <p className="mk-kick">{t('subjectKicker', { y: d.yearName[m.year], n: m.name })}</p>
+            <h1>{subj ? subj.name : t('generalSubject')}</h1>
+            <p className="mk-lede">{subj ? t('additionsLede') : t('generalSubjectSub')}</p>
         </section>
         {!c.ready ? <p className="mk-empty">{t('loading')}</p> : !c.email ? <Gate next={here} /> :
             items.length === 0 ? <p className="mk-empty"><Flatline />{t('noneYet')}</p> :
@@ -251,7 +253,7 @@ function AdditionPage({ m, c, id }: { m: Mod; c: Ctx; id: string }) {
             {t('openFile')}{a.file_name ? ` · ${a.file_name}` : ''}{a.file_size ? ` · ${fmtSize(a.file_size)}` : ''}
         </button>}
         {a.body_html ? <Prose html={a.body_html} /> : !a.file_path && <p className="mk-empty">{t('noContent')}</p>}
-        <p className="mk-back"><Link to={`/year/${m.year}/${m.slug}/additions`}><span className="mk-arw" />{t('allAdditions')}</Link></p>
+        <p className="mk-back"><Link to={a.subject_id ? `/year/${m.year}/${m.slug}/subjects/${a.subject_id}` : `/year/${m.year}/${m.slug}/additions`}><span className="mk-arw" />{t('allAdditions')}</Link></p>
     </article>;
 }
 
@@ -262,6 +264,9 @@ function ModulePage({ m, c }: { m: Mod; c: Ctx }) {
     const i = sib.indexOf(m);
     const notes = latest(c.files, m.year, m.slug, 'note');
     const adds = c.adds.filter(a => a.year === m.year && a.module === m.slug);
+    const subs = c.subjects.filter(x => x.year === m.year && x.module === m.slug);
+    const general = adds.filter(a => !a.subject_id).length;
+    const count = (id: string | null) => adds.filter(a => (a.subject_id ?? null) === id).length;
     return <>
         <section className="mk-hero mk-hero-s">
             <p className="mk-kick">{t('moduleKicker', { y: d.yearName[m.year], n: pad(i + 1) })}</p>
@@ -273,15 +278,21 @@ function ModulePage({ m, c }: { m: Mod; c: Ctx }) {
                 <span className="mk-doc-s">{t('noteSub')}</span>
                 <FileList items={notes} />
             </motion.div>
-            <MotionLink to={`/year/${m.year}/${m.slug}/additions`} className="mk-doc mk-doc-add" initial={{ opacity: 0, x: -side }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
-                <span className="mk-doc-t">{t('addTitle')}</span>
-                <span className="mk-doc-s">{t('addSub')}</span>
-                <span className="mk-doc-a">
-                    {adds.length > 0 && <span className="mk-live" aria-hidden="true" />}
-                    {c.email ? (adds.length ? t('openAdditionsCount', { n: adds.length }) : t('openAdditions')) : t('signInToOpen')}
-                    <span className="mk-arw" />
-                </span>
-            </MotionLink>
+        </div>
+        <h2 className="mk-sub mk-subj-h">{t('subjectsTitle')}</h2>
+        <p className="mk-subj-s">{t('subjectsSub')}</p>
+        <div className="mk-subjs">
+            {subs.length === 0 && general === 0 && <p className="mk-empty"><Flatline />{t('noSubjects')}</p>}
+            {subs.map((x, k) => <MotionLink key={x.id} to={`/year/${m.year}/${m.slug}/subjects/${x.id}`} className="mk-subj" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 + k * 0.05, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
+                <span className="mk-subj-n">{pad(k + 1)}</span>
+                <span className="mk-subj-t">{x.name}<small>{c.email ? t('countAdds', { n: count(x.id) }) : t('signInToOpen')}</small></span>
+                <span className="mk-add-go" aria-hidden="true" />
+            </MotionLink>)}
+            {general > 0 && <MotionLink to={`/year/${m.year}/${m.slug}/additions`} className="mk-subj mk-subj-gen" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+                <span className="mk-subj-n">·</span>
+                <span className="mk-subj-t">{t('generalSubject')}<small>{c.email ? t('countAdds', { n: general }) : t('signInToOpen')}</small></span>
+                <span className="mk-add-go" aria-hidden="true" />
+            </MotionLink>}
         </div>
         {sib.length > 1 && <>
             <p className="mk-label">{t('otherModules', { y: d.yearName[m.year] })}</p>
@@ -335,15 +346,16 @@ function BackTop() {
 }
 const Owner = React.lazy(() => import('./owner').then(m => ({ default: m.Owner })));
 
-function ModuleRoute({ c, bar, view }: { c: Ctx; bar: (x?: { to?: string; label: string }[]) => React.ReactNode; view?: 'list' | 'item' }) {
+function ModuleRoute({ c, bar, view }: { c: Ctx; bar: (x?: { to?: string; label: string }[]) => React.ReactNode; view?: 'list' | 'item' | 'subject' }) {
     const { t, d } = useI18n();
-    const { y, slug, id } = useParams();
+    const { y, slug, id, sid } = useParams();
     const m = c.mods.find(o => String(o.year) === y && o.slug === slug);
     if (!m) return <>{bar([{ to: '/', label: t('crumbHome') }])}<p className="mk-empty">{c.loading ? t('loading') : t('notFoundModule')}</p></>;
     const crumbs = [{ to: '/', label: t('crumbHome') }, { to: `/year/${m.year}`, label: t('yearTitle', { y: d.yearName[m.year] }) }, view ? { to: `/year/${m.year}/${m.slug}`, label: m.name } : { label: m.name }];
-    if (view === 'list') crumbs.push({ label: t('additions') });
+    if (view === 'list') crumbs.push({ label: t('generalSubject') });
+    if (view === 'subject') crumbs.push({ label: c.subjects.find(x => x.id === sid)?.name ?? t('subjectsTitle') });
     if (view === 'item') crumbs.push({ to: `/year/${m.year}/${m.slug}/additions`, label: t('additions') } as any, { label: t('read') });
-    return <>{bar(crumbs)}{view === 'list' ? <AdditionsPage m={m} c={c} /> : view === 'item' ? <AdditionPage m={m} c={c} id={id!} /> : <ModulePage m={m} c={c} />}</>;
+    return <>{bar(crumbs)}{view === 'list' ? <AdditionsPage m={m} c={c} /> : view === 'subject' ? <AdditionsPage m={m} c={c} sid={sid} /> : view === 'item' ? <AdditionPage m={m} c={c} id={id!} /> : <ModulePage m={m} c={c} />}</>;
 }
 
 function Shell() {
@@ -364,6 +376,7 @@ function Shell() {
             {YEARS.map(n => <Route key={n} path={`/year/${n}`} element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('yearTitle', { y: d.yearName[n] }) }])}<YearPage n={n} c={c} /></>} />)}
             <Route path="/year/:y/:slug" element={<ModuleRoute c={c} bar={bar} />} />
             <Route path="/year/:y/:slug/additions" element={<ModuleRoute c={c} bar={bar} view="list" />} />
+            <Route path="/year/:y/:slug/subjects/:sid" element={<ModuleRoute c={c} bar={bar} view="subject" />} />
             <Route path="/year/:y/:slug/additions/:id" element={<ModuleRoute c={c} bar={bar} view="item" />} />
             <Route path="*" element={<>{bar([{ to: '/', label: t('crumbHome') }])}<p className="mk-empty">{t('notFoundModule')}</p></>} />
         </Routes>
