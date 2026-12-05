@@ -481,6 +481,7 @@ html[lang='ar'] .mk-foot-rights { font-size: 14.5px; }
 .mk-foot-name { font-weight: 600; color: var(--ink); }
 .mk-foot-ic { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin: -10px 2px; vertical-align: middle; border-radius: 50%; color: var(--acc-text, var(--acc)); text-decoration: none; transition: background .15s ease; }
 .mk-foot-ic svg { display: block; }
+.mk-foot p .mk-foot-ic, .mk-foot .mk-foot-ic { color: var(--acc-text, var(--acc)); text-decoration: none; }
 .mk-foot-ic:hover, .mk-foot-ic:focus-visible { background: var(--acc-soft); }
 .mk-foot-rl { color: var(--mute); text-decoration: none; border-bottom: 1px solid var(--line); margin-inline-start: 6px; white-space: nowrap; }
 .mk-foot-rl:hover { color: var(--acc-text, var(--acc)); border-color: currentColor; }
