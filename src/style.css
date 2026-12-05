@@ -1021,3 +1021,8 @@ html[lang='ar'] .mk-subj-t { font-weight: 400; font-size: 20px; }
 .mk-acc-p .mk-attach { margin-bottom: 16px; }
 @keyframes mk-acc-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .mk-acc-p { animation: none; } }
+
+/* Reserve the space the list and module page fill once the catalog arrives, so the footer and legend do not jump. */
+.mk-list.is-loading { min-height: 560px; }
+@media (min-width: 720px) { .mk-list.is-loading { min-height: 340px; } }
+.mk-hold { min-height: 70vh; }

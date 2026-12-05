@@ -248,7 +248,7 @@ function Flatline() {
 function List({ n, c }: { n: number; c: Ctx }) {
     const { t, lang } = useI18n();
     const ms = c.mods.filter(m => m.year === n);
-    return <motion.div className="mk-list" key={n} initial={{ opacity: 0, x: lang === 'ar' ? 30 : -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
+    return <motion.div className={c.loading ? 'mk-list is-loading' : 'mk-list'} key={n} initial={{ opacity: 0, x: lang === 'ar' ? 30 : -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
         {!c.loading && ms.length === 0 && <p className="mk-empty"><Flatline />{t('emptyYear')}</p>}
         {ms.map((m, i) => <ModuleCard key={m.id} m={m} i={i} c={c} />)}
     </motion.div>;
@@ -512,7 +512,7 @@ function ModuleRoute({ c, bar, view }: { c: Ctx; bar: (x?: { to?: string; label:
     const { t, d } = useI18n();
     const { y, slug, id, sid } = useParams();
     const m = c.mods.find(o => String(o.year) === y && o.slug === slug);
-    if (!m) return <>{bar([{ to: '/', label: t('crumbHome') }])}<p className="mk-empty">{c.loading ? t('loading') : t('notFoundModule')}</p></>;
+    if (!m) return <>{bar([{ to: '/', label: t('crumbHome') }])}<p className={c.loading ? 'mk-empty mk-hold' : 'mk-empty'}>{c.loading ? t('loading') : t('notFoundModule')}</p></>;
     const crumbs = [{ to: '/', label: t('crumbHome') }, { to: `/year/${m.year}`, label: t('yearTitle', { y: d.yearName[m.year] }) }, view ? { to: `/year/${m.year}/${m.slug}`, label: m.name } : { label: m.name }];
     if (view === 'list') crumbs.push({ label: t('generalSubject') });
     if (view === 'subject') crumbs.push({ label: c.subjects.find(x => x.id === sid)?.name ?? t('subjectsTitle') });
