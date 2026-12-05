@@ -335,6 +335,11 @@ function Home({ c }: { c: Ctx }) {
         </div>
         <List n={n} c={c} />
         <p className="mk-legend">{t('legend')}</p>
+        <p className="mk-tg">
+            <a href="https://t.me/+HAA-hAt3U4NkYjBk" target="_blank" rel="noreferrer">{t('tgGroup')}</a>
+            <span aria-hidden="true">·</span>
+            {t('tgTeamLead')} <a href="https://t.me/Medkey_team" target="_blank" rel="noreferrer"><span dir="ltr">@Medkey_team</span></a>
+        </p>
     </>;
 }
 

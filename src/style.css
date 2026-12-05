@@ -184,6 +184,9 @@ html[lang='ar'] .mk-btn { font-weight: 400; font-size: 16px; }
     margin: 26px 0 0; padding: 16px 18px; background: var(--acc-soft);
     border-radius: 14px; font-size: 15px; line-height: 1.75; color: var(--ink);
 }
+.mk-tg { margin: 14px 0 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14.5px; line-height: 1.8; color: var(--mute); }
+.mk-tg a { color: var(--acc-text, var(--acc)); font-weight: 600; text-decoration: none; }
+.mk-tg a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- module page: note + additions ---------- */
 .mk-docs { display: grid; gap: 12px; margin-top: 6px; }
