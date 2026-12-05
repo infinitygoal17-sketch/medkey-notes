@@ -483,7 +483,7 @@ html[lang='ar'] .mk-foot { letter-spacing: 0; text-transform: none; font-size: 1
 html[lang='ar'] .mk-foot-rights { font-size: 14.5px; }
 .mk-foot-id { display: inline-flex; align-items: center; gap: 0; vertical-align: middle; }
 .mk-foot-name { font-weight: 600; color: var(--ink); }
-.mk-foot-ic { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 36px; margin: -9px -3px; vertical-align: middle; border-radius: 50%; color: var(--acc-text, var(--acc)); text-decoration: none; transition: background .15s ease; }
+.mk-foot-ic { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 36px; margin: -9px -3px; vertical-align: middle; border-radius: 50%; color: var(--acc-text, var(--acc)); text-decoration: none; transition: background .15s ease; }
 .mk-foot-ic svg { display: block; }
 .mk-foot p .mk-foot-ic, .mk-foot .mk-foot-ic { color: var(--acc-text, var(--acc)); text-decoration: none; }
 .mk-foot-ic:hover, .mk-foot-ic:focus-visible { background: var(--acc-soft); }
