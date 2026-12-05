@@ -76,6 +76,19 @@ async function signFile(path) {
 export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     const key = keyOf(ipOf(req));
+    const url = new URL(req.url, 'http://x');
+    const file = url.searchParams.get('file');
+    const want = url.searchParams.get('key');
+    /* The reads and the limit counter start together, so a cold call costs one
+       round trip to Supabase instead of two. A failed read is caught here and
+       rethrown below, so it can never surface as an unhandled rejection. */
+    const dataP = file ? null : Promise.all([
+        sbGet('modules?select=*&order=year.asc,position.asc'),
+        sbGet('files?select=*&kind=eq.note&order=created_at.desc'),
+        want ? sbGet('additions?select=*&order=position.asc,created_at.desc') : Promise.resolve([]),
+        sbGet('subjects?select=*&order=position.asc,created_at.asc'),
+    ]).then(r => ({ ok: true, r }), e => ({ ok: false, e }));
+
     const count = await durableHit(key);
     const gate = count === null ? hit(key) : { ok: count <= PER_MIN, left: Math.max(0, PER_MIN - count) };
     res.setHeader('X-RateLimit-Limit', String(PER_MIN));
@@ -88,21 +101,18 @@ export default async function handler(req, res) {
     if (!valid(token) && !fresh) { res.status(401).json({ error: 'no session' }); return; }
 
     try {
-        const url = new URL(req.url, 'http://x');
-        const file = url.searchParams.get('file');
         if (file) {
             const u = await signFile(file);
             if (!u) { res.status(404).json({ error: 'not found' }); return; }
             res.status(200).json({ url: u, expires: 300 });
             return;
         }
-        const want = url.searchParams.get('key');
-        const [modules, files, additions, subjects] = await Promise.all([
-            sbGet('modules?select=*&order=year.asc,position.asc'),
-            sbGet('files?select=*&kind=eq.note&order=created_at.desc'),
-            want ? sbGet('additions?select=*&order=position.asc,created_at.desc') : Promise.resolve([]),
-            sbGet('subjects?select=*&order=position.asc,created_at.asc'),
-        ]);
+        const d = await dataP;
+        if (!d.ok) throw d.e;
+        const [modules, files, additions, subjects] = d.r;
+        /* A visitor who already holds a session may reuse this for a few seconds, so
+           a quick refresh paints from the browser cache instead of waiting on us. */
+        if (!fresh) res.setHeader('Cache-Control', 'private, max-age=10, stale-while-revalidate=20');
         res.status(200).json({ modules, files, additions, subjects, signed: true });
     } catch (e) {
         res.status(e && e.status === 400 ? 404 : 502).json({ error: 'content unavailable' });

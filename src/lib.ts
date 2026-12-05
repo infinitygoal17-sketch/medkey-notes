@@ -59,7 +59,8 @@ export function useCatalog(key: string | null) {
         if (j && j.modules) { take(j.modules, j.files, j.additions, j.subjects); return; }
       }
       // Content reads go through our own endpoint: signed session, per-IP limits.
-      const url = '/api/content' + (key ? '?key=' + encodeURIComponent(key) : '');
+      // A manual reload carries a token so it never comes back from the short cache.
+      const url = '/api/content' + (key ? '?key=' + encodeURIComponent(key) : '') + (tick ? (key ? '&' : '?') + 'r=' + tick : '');
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const r = await fetch(url, { credentials: 'same-origin' });
