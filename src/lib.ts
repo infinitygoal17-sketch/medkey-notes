@@ -51,6 +51,13 @@ export function useCatalog(key: string | null) {
         setMods((m ?? []) as Mod[]); setFiles((f ?? []) as FileRow[]); setAdds((a ?? []) as Addition[]); setSubjects((sj ?? []) as Subject[]);
         setError(false); setLoading(false);
       };
+      // index.html already started this request; take it when we have no module key.
+      const pre = (window as unknown as { __mkPre?: Promise<any> | null }).__mkPre;
+      if (!key && pre) {
+        (window as unknown as { __mkPre?: Promise<any> | null }).__mkPre = null;
+        const j = await pre;
+        if (j && j.modules) { take(j.modules, j.files, j.additions, j.subjects); return; }
+      }
       // Content reads go through our own endpoint: signed session, per-IP limits.
       const url = '/api/content' + (key ? '?key=' + encodeURIComponent(key) : '');
       for (let attempt = 0; attempt < 2; attempt++) {

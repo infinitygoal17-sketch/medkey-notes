@@ -1,5 +1,6 @@
 /* The one door to the content tables.
-   Session: an HMAC-signed cookie, 30 minutes. Limits: per IP, per minute.
+   Session: an HMAC-signed cookie, 30 minutes. Limits: per IP, per minute, keyed by
+   an HMAC of the address so no raw IP is stored anywhere.
    The service key never leaves the server. */
 import crypto from 'node:crypto';
 
@@ -12,6 +13,9 @@ const PER_MIN = 240;
 const buckets = new Map();
 
 const ipOf = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+/* The limiter only needs to tell addresses apart, so it keys on an HMAC of the
+   address: same limits, and the stored counter cannot be turned back into an IP. */
+const keyOf = ip => crypto.createHmac('sha256', SECRET).update('rl:' + ip).digest('base64url').slice(0, 32);
 
 function hit(ip) {
     const now = Date.now();
@@ -23,12 +27,12 @@ function hit(ip) {
 
 /* Durable counter: one shared row per IP, so the limit holds across instances.
    Falls back to the in-memory bucket if the call fails, so a hiccup never blocks readers. */
-async function durableHit(ip) {
+async function durableHit(key) {
     try {
         const r = await fetch(`${SB}/rest/v1/rpc/rl_hit`, {
             method: 'POST',
             headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ p_key: ip, p_limit: PER_MIN }),
+            body: JSON.stringify({ p_key: key, p_limit: PER_MIN }),
         });
         if (!r.ok) return null;
         return Number(await r.json());
@@ -71,9 +75,9 @@ async function signFile(path) {
 
 export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
-    const ip = ipOf(req);
-    const count = await durableHit(ip);
-    const gate = count === null ? hit(ip) : { ok: count <= PER_MIN, left: Math.max(0, PER_MIN - count) };
+    const key = keyOf(ipOf(req));
+    const count = await durableHit(key);
+    const gate = count === null ? hit(key) : { ok: count <= PER_MIN, left: Math.max(0, PER_MIN - count) };
     res.setHeader('X-RateLimit-Limit', String(PER_MIN));
     res.setHeader('X-RateLimit-Remaining', String(gate.left));
     if (!gate.ok) { res.status(429).json({ error: 'too many requests' }); return; }
