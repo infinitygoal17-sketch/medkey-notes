@@ -20,19 +20,21 @@
     --acc: #0a8f98;
     --acc-ink: #ffffff;
     --acc-soft: #eaf6f6;
+    /* Accent surfaces (buttons, pills, badges that sit ON the accent) and the
+       text colour for them. Kept separate from --acc so the surface can be deep
+       enough for light text in every theme. */
+    --acc-surface: #0a7b84;
+    --acc-surface-ink: #ffffff;
     --danger: #b4382c;
     --radius: 18px;
 }
-html[data-theme='sand'] { --bg: #faf6ef; --card: #fffdf8; --card-solid: #fffdf8; --ink: #12332f; --mute: #62716d; --line: #e2d9c8; --acc: #e4572e; --acc-ink: #ffffff; --acc-soft: #fbe7de; }
-html[data-theme='dark'] { --bg: #111a24; --card: #1b2733; --card-solid: #1b2733; --ink: #eaf0f5; --mute: #93a4b4; --line: #2a3947; --acc: #4cc3c0; --acc-ink: #07202a; --acc-soft: #1b2d38; --danger: #ff8b7b; color-scheme: dark; }
-html[data-theme='dark'] .mk-btn-note:hover { background: #6fd6d3; }
+html[data-theme='sand'] { --bg: #faf6ef; --card: #fffdf8; --card-solid: #fffdf8; --ink: #12332f; --mute: #62716d; --line: #e2d9c8; --acc: #e4572e; --acc-ink: #ffffff; --acc-soft: #fbe7de; --acc-surface: #c14a22; --acc-surface-ink: #ffffff; }
+html[data-theme='dark'] { --bg: #111a24; --card: #1b2733; --card-solid: #1b2733; --ink: #eaf0f5; --mute: #93a4b4; --line: #2a3947; --acc: #4cc3c0; --acc-ink: #07202a; --acc-soft: #1b2d38; --acc-surface: #12797c; --acc-surface-ink: #ffffff; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='dark'] .mk-google { background: #fff; }
 /* Purple: light page, violet accent — the Light theme's read in purple. */
-html[data-theme='purple'] { --bg: #faf8fe; --card: #ffffff; --card-solid: #ffffff; --ink: #241640; --mute: #6f6390; --line: #e7dff5; --acc: #7c3aed; --acc-ink: #ffffff; --acc-soft: #f1eafd; }
-html[data-theme='purple'] .mk-btn-note:hover { background: #6d28d9; }
+html[data-theme='purple'] { --bg: #faf8fe; --card: #ffffff; --card-solid: #ffffff; --ink: #241640; --mute: #6f6390; --line: #e7dff5; --acc: #7c3aed; --acc-ink: #ffffff; --acc-soft: #f1eafd; --acc-surface: #7c3aed; --acc-surface-ink: #ffffff; }
 /* Purple dark: the original deep-violet palette, kept alongside. */
-html[data-theme='purpledark'] { --bg: #171221; --card: #221b32; --card-solid: #221b32; --ink: #f1ebfa; --mute: #a99bcb; --line: #3a2f52; --acc: #a78bfa; --acc-ink: #241540; --acc-soft: #2d2347; --danger: #ff8b7b; color-scheme: dark; }
-html[data-theme='purpledark'] .mk-btn-note:hover { background: #bca6fc; }
+html[data-theme='purpledark'] { --bg: #171221; --card: #221b32; --card-solid: #221b32; --ink: #f1ebfa; --mute: #a99bcb; --line: #3a2f52; --acc: #a78bfa; --acc-ink: #241540; --acc-soft: #2d2347; --acc-surface: #7c3aed; --acc-surface-ink: #ffffff; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='purpledark'] .mk-doc:hover { box-shadow: 0 18px 34px -18px rgba(0,0,0,.7); }
 /* Logo accent follows the theme: teal by default, violet on the purple palettes.
    Dark keeps the all-white logo with no plate behind it. */
@@ -46,6 +48,7 @@ html[data-theme='purpledark'] .mk-mark img.mk-logo-wp { display: block; }
 
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { overflow-x: hidden; max-width: 100%; }
 body { background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
 body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 16px; }
@@ -53,6 +56,10 @@ html[lang='ar'] body { font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 
 
 .mk-root { max-width: 840px; margin: 0 auto; padding: 0 20px 40px; }
 .mk-root a { color: inherit; text-decoration: none; }
+/* Accent surfaces keep their own text colour inside .mk-root, where the link
+   reset above would otherwise repaint them with the page ink. */
+.mk-root a.mk-pill-on, .mk-root a.mk-doc-note, .mk-root a.mk-btn-note,
+.mk-root button.mk-doc-note, .mk-root button.mk-btn-note { color: var(--acc-surface-ink); }
 .mk-root img { max-width: 100%; }
 
 /* ---------- header ---------- */
@@ -83,7 +90,7 @@ html[lang='ar'] body { font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 
 }
 .mk-pill-ghost { border-color: var(--line); background: transparent; color: var(--ink); }
 .mk-pill-ghost:hover { border-color: var(--ink); }
-.mk-pill-on { background: var(--acc); color: var(--acc-ink); border-color: var(--acc); }
+.mk-pill-on { background: var(--acc-surface); color: var(--acc-surface-ink); border-color: var(--acc-surface); }
 .mk-crumbs {
     flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
     font-size: 14px; color: var(--mute); padding-top: 2px;
@@ -156,8 +163,8 @@ html[lang='ar'] .mk-mod-t { font-weight: 400; letter-spacing: 0; font-size: clam
     border: 1.5px solid transparent; transition: transform .15s, background .18s, border-color .18s, color .18s;
 }
 .mk-btn:active { transform: translateY(1px); }
-.mk-btn-note { background: var(--acc); color: var(--acc-ink) !important; }
-.mk-btn-note:hover { background: #0a7f87; }
+.mk-btn-note { background: var(--acc-surface); color: var(--acc-surface-ink) !important; }
+.mk-btn-note:hover { background: color-mix(in srgb, var(--acc-surface) 86%, #000); }
 .mk-btn-add { background: transparent; border-color: var(--ink); color: var(--ink); }
 .mk-btn-add:hover { background: var(--ink); color: var(--bg) !important; }
 html[lang='ar'] .mk-btn { font-weight: 400; font-size: 16px; }
@@ -175,7 +182,7 @@ html[lang='ar'] .mk-btn { font-weight: 400; font-size: 16px; }
     display: flex; flex-direction: column; gap: 8px; min-height: 220px;
     padding: 24px; border-radius: 22px; border: 1.5px solid transparent;
 }
-.mk-doc-note { background: var(--acc); color: var(--acc-ink); }
+.mk-doc-note { background: var(--acc-surface); color: var(--acc-surface-ink); }
 .mk-doc-add { background: var(--card); border-color: var(--ink); color: var(--ink); transition: background .18s, color .18s; }
 .mk-doc-add:hover { background: var(--ink); color: var(--bg); }
 .mk-doc-t { font-size: 32px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
@@ -282,7 +289,7 @@ html[lang='ar'] .mk-lab { letter-spacing: 0; text-transform: none; font-size: 14
     min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--line);
     background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
 }
-.mk-opt.is-on { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+.mk-opt.is-on { background: var(--acc-surface); border-color: var(--acc-surface); color: var(--acc-surface-ink); }
 .mk-mode { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); gap: 4px; flex-wrap: wrap; }
 .mk-mode button {
     min-height: 42px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent;
@@ -888,9 +895,9 @@ html[lang='ar'] .mk-subj-t { font-weight: 400; font-size: 20px; }
 .mk-hint { margin: 0; color: var(--mute); font-size: 14px; line-height: 1.7; }
 .mk-subj-del, .mk-step .mk-del {
     min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line);
-    background: transparent; color: #c0392b; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    background: transparent; color: var(--danger); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
 }
-.mk-step .mk-del:hover { border-color: #c0392b; }
+.mk-step .mk-del:hover { border-color: var(--danger); }
 
 /* ================= cube-word background ================= */
 .mk-cubeband {
