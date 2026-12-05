@@ -483,10 +483,14 @@ html[lang='ar'] .mk-foot { letter-spacing: 0; text-transform: none; font-size: 1
 html[lang='ar'] .mk-foot-rights { font-size: 14.5px; }
 .mk-foot-id { display: inline-flex; align-items: center; gap: 0; vertical-align: middle; }
 .mk-foot-name { font-weight: 600; color: var(--ink); }
-.mk-foot-ic { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 36px; margin: -9px -3px; vertical-align: middle; border-radius: 50%; color: var(--acc-text, var(--acc)); text-decoration: none; transition: background .15s ease; }
-.mk-foot-ic svg { display: block; }
+.mk-foot-ic { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 36px; margin: -9px 0; vertical-align: middle; border-radius: 50%; color: var(--acc-text, var(--acc)); text-decoration: none; -webkit-tap-highlight-color: transparent; transition: background .15s ease; }
+.mk-foot-ic svg { display: block; width: 18px; height: 18px; }
 .mk-foot p .mk-foot-ic, .mk-foot .mk-foot-ic { color: var(--acc-text, var(--acc)); text-decoration: none; }
-.mk-foot-ic:hover, .mk-foot-ic:focus-visible { background: var(--acc-soft); }
+/* Touch keeps a tap highlight unless we clear it, and a tap leaves :focus behind,
+   so the pill only paints for a real pointer hover or a keyboard focus. */
+.mk-foot-ic:focus, .mk-foot-ic:active { background: transparent; }
+.mk-foot-ic:focus-visible { outline: 2px solid var(--acc-text, var(--acc)); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) { .mk-foot-ic:hover { background: var(--acc-soft); } }
 .mk-foot-rl { color: var(--mute); text-decoration: none; border-bottom: 1px solid var(--line); margin-inline-start: 1px; white-space: nowrap; }
 .mk-foot-rl:hover { color: var(--acc-text, var(--acc)); border-color: currentColor; }
 .mk-why-link { color: var(--acc-text, var(--acc)); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
