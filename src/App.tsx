@@ -720,12 +720,12 @@ function Shell() {
         <footer className="mk-foot">
             <p>{t('footer')}</p>
             <p className="mk-foot-rights">
-                <span>{t('rights')}</span>
+                <span>{t('rights')}</span>{' '}
                 <span dir="ltr" className="mk-foot-id">
                     <span className="mk-foot-name">𝓐𝓫𝓭𝓸</span> © {new Date().getFullYear()}
                     <a className="mk-foot-ic" href="https://wa.me/201508391728" target="_blank" rel="noreferrer" aria-label={t('contactWhatsApp')}><WhatsAppIcon /></a>
                     <a className="mk-foot-ic" href="https://t.me/+201508391728" target="_blank" rel="noreferrer" aria-label={t('contactTelegram')}><TelegramIcon /></a>
-                </span>
+                </span>{' '}
                 <Link className="mk-foot-rl" to="/rights">{t('rightsLink')}</Link>
             </p>
         </footer>
