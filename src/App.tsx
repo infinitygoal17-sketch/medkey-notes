@@ -612,7 +612,6 @@ function RightsPage() {
         <p>{t('rightsOwnBook')}</p>
         <h2>{t('rightsAllowedH')}</h2>
         <ul>{d.rightsAllowed.map(x => <li key={x}>{x}</li>)}</ul>
-        <p className="mk-rights-free">{t('rightsFreeNote')}</p>
         <h2>{t('rightsForbiddenH')}</h2>
         <ul>{d.rightsForbidden.map(x => <li key={x}>{x}</li>)}</ul>
         <h2>{t('rightsPrintH')}</h2>

@@ -1132,5 +1132,3 @@ html.mk-guarded .mk-prose img, html.mk-guarded .mk-wm img { pointer-events: none
   html.mk-guarded .mk-printnote h1 { font-size: 21px; line-height: 1.5; margin: 0 0 12px; }
   html.mk-guarded .mk-printnote p { font-size: 15px; line-height: 1.9; margin: 0; }
 }
-
-.mk-rights-free { padding: 10px 14px; border-radius: 12px; background: var(--acc-soft); color: var(--ink) !important; font-weight: 600; }
