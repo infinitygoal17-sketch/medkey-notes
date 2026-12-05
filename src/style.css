@@ -359,6 +359,28 @@ html[lang='ar'] .mk-sub { font-weight: 400; font-size: 22px; }
 .mk-ord-btns button:hover:not(:disabled) { border-color: var(--ink); }
 .mk-ord-btns .mk-del { color: var(--danger); }
 
+/* drag to reorder */
+.mk-ord { position: relative; }
+.mk-ord li { transition: transform .18s ease; -webkit-touch-callout: none; }
+.mk-ord.is-dragging { user-select: none; -webkit-user-select: none; }
+.mk-grip {
+    min-height: 40px; min-width: 34px; padding: 0 7px; border-radius: 10px; flex: none;
+    border: 1.5px solid transparent; background: transparent; color: var(--mute);
+    display: grid; place-items: center; cursor: grab; touch-action: none; font: inherit;
+}
+.mk-grip:hover { border-color: var(--line); color: var(--ink); }
+.mk-grip:active { cursor: grabbing; }
+.mk-ord li.mk-ord-drag {
+    position: absolute; z-index: 5; margin: 0; pointer-events: none;
+    transition: none; scale: 1.02; border-color: var(--acc);
+    box-shadow: 0 14px 34px rgb(0 0 0 / .22);
+}
+.mk-ord li.mk-ord-ph {
+    border: 1.5px dashed var(--acc); border-inline-start: 4px solid var(--acc);
+    background: var(--acc-soft); opacity: .75; padding: 0;
+}
+.mk-draghint { margin: 8px 0 0; font-size: 13px; color: var(--mute); }
+
 /* editor form */
 .mk-edit { margin-top: 18px; display: grid; gap: 14px; }
 .mk-fld { display: grid; gap: 6px; }

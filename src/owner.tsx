@@ -67,13 +67,36 @@ function AdditionEditor({ year, slug, subjectId, initial, minPos, onDone }: { ye
     </div>;
 }
 
+type DragState = { id: string; startY: number; dy: number; over: number; top: number; left: number; width: number; height: number };
+
 function AdditionsAdmin({ c, year, slug, subjectId }: { c: C; year: number; slug: string; subjectId: string | null }) {
     const { t, d, lang } = useI18n();
-    const items = c.adds.filter(a => a.year === year && a.module === slug && (a.subject_id ?? null) === subjectId).sort((a, b) => a.position - b.position || +new Date(b.created_at) - +new Date(a.created_at));
+    const [orderOverride, setOrderOverride] = useState<string[] | null>(null);
+    const items = c.adds.filter(a => a.year === year && a.module === slug && (a.subject_id ?? null) === subjectId).sort((a, b) => {
+        if (orderOverride) {
+            const x = orderOverride.indexOf(a.id), y = orderOverride.indexOf(b.id);
+            if (x !== -1 || y !== -1) return (x === -1 ? orderOverride.length : x) - (y === -1 ? orderOverride.length : y);
+        }
+        return a.position - b.position || +new Date(b.created_at) - +new Date(a.created_at);
+    });
     const [edit, setEdit] = useState<Addition | 'new' | null>(null);
     const [msg, setMsg] = useState('');
+    const [drag, setDrag] = useState<DragState | null>(null);
+    const listRef = useRef<HTMLUListElement>(null);
+    const press = useRef<{ id: string; x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+    const dragRef = useRef<DragState | null>(null);
+    const flip = useRef<Map<string, number> | null>(null);
+    dragRef.current = drag;
     useEffect(() => setEdit(null), [year, slug, subjectId]);
+    useEffect(() => { setOrderOverride(null); setDrag(null); }, [c.adds, year, slug, subjectId]);
     const minPos = items.length ? Math.min(...items.map(a => a.position)) : 0;
+    const persistOrder = async (order: string[]) => {
+        setOrderOverride(order);
+        const res = await Promise.all(order.map((id, k) => sb.from('additions').update({ position: k }).eq('id', id)));
+        const bad = res.find(r => r.error);
+        if (bad) { setOrderOverride(null); setMsg(bad.error!.message); }
+        c.reload();
+    };
     const move = async (i: number, dir: -1 | 1) => {
         const j = i + dir; if (j < 0 || j >= items.length) return;
         const order = items.map(a => a.id); [order[i], order[j]] = [order[j], order[i]];
@@ -85,22 +108,123 @@ function AdditionsAdmin({ c, year, slug, subjectId }: { c: C; year: number; slug
         if (a.file_path) await sb.storage.from('additions').remove([a.file_path]);
         await sb.from('additions').delete().eq('id', a.id); c.reload();
     };
+
+    // drag-to-reorder: grab the handle (mouse or touch) or long-press the card on touch
+    const startDrag = (e: React.PointerEvent, a: Addition, li: HTMLElement) => {
+        const r = li.getBoundingClientRect();
+        setDrag({ id: a.id, startY: e.clientY, dy: 0, over: items.findIndex(x => x.id === a.id), top: li.offsetTop, left: li.offsetLeft, width: r.width, height: r.height });
+        try { navigator.vibrate?.(15); } catch { }
+    };
+    const onGripDown = (e: React.PointerEvent, a: Addition) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault(); e.stopPropagation();
+        const li = (e.currentTarget as HTMLElement).closest('li'); if (!li) return;
+        startDrag(e, a, li as HTMLElement);
+    };
+    const onCardDown = (e: React.PointerEvent, a: Addition) => {
+        if (e.pointerType !== 'touch') return;
+        if ((e.target as HTMLElement).closest('button, a, input, [contenteditable]')) return;
+        const li = e.currentTarget as HTMLElement;
+        const { clientX: x, clientY: y } = e;
+        clearTimeout(press.current?.timer);
+        press.current = {
+            id: a.id, x, y, timer: setTimeout(() => { press.current = null; startDrag(e, a, li); }, 400)
+        };
+    };
+    const cancelPress = (x: number, y: number) => {
+        const p = press.current; if (!p) return;
+        if (Math.hypot(x - p.x, y - p.y) > 10) { clearTimeout(p.timer); press.current = null; }
+    };
+    useEffect(() => {
+        if (!drag) return;
+        const computeOver = (clientY: number): number => {
+            const ul = listRef.current; if (!ul) return dragRef.current?.over ?? 0;
+            const nodes = Array.from(ul.querySelectorAll<HTMLElement>('li[data-id]'));
+            let s = 0;
+            for (const n of nodes) { const r = n.getBoundingClientRect(); if (clientY > r.top + r.height / 2) s++; else break; }
+            return s;
+        };
+        const onMove = (e: PointerEvent) => {
+            const d0 = dragRef.current; if (!d0) return;
+            const over = computeOver(e.clientY);
+            if (over !== d0.over && listRef.current) {
+                flip.current = new Map(Array.from(listRef.current.querySelectorAll<HTMLElement>('li[data-id]')).map(n => [n.dataset.id!, n.getBoundingClientRect().top]));
+            }
+            setDrag({ ...d0, dy: e.clientY - d0.startY, over });
+        };
+        const onUp = () => {
+            const d0 = dragRef.current; setDrag(null); flip.current = null;
+            if (!d0) return;
+            const idx = items.findIndex(x => x.id === d0.id);
+            if (d0.over !== idx && idx !== -1) {
+                const order = items.filter(x => x.id !== d0.id).map(x => x.id);
+                order.splice(d0.over, 0, d0.id);
+                persistOrder(order);
+            }
+        };
+        const stopScroll = (e: TouchEvent) => e.preventDefault();
+        const stopMenu = (e: Event) => e.preventDefault();
+        document.addEventListener('pointermove', onMove);
+        document.addEventListener('pointerup', onUp);
+        document.addEventListener('pointercancel', onUp);
+        document.addEventListener('touchmove', stopScroll, { passive: false });
+        document.addEventListener('contextmenu', stopMenu);
+        return () => {
+            document.removeEventListener('pointermove', onMove);
+            document.removeEventListener('pointerup', onUp);
+            document.removeEventListener('pointercancel', onUp);
+            document.removeEventListener('touchmove', stopScroll);
+            document.removeEventListener('contextmenu', stopMenu);
+        };
+    }, [!!drag]);
+    // FLIP: ease the other cards into their new slots when the gap moves
+    useEffect(() => {
+        const ul = listRef.current, rects = flip.current; flip.current = null;
+        if (!ul || !rects) return;
+        for (const n of Array.from(ul.querySelectorAll<HTMLElement>('li[data-id]'))) {
+            const old = rects.get(n.dataset.id!); if (old === undefined) continue;
+            const delta = old - n.getBoundingClientRect().top; if (!delta) continue;
+            n.style.transition = 'none'; n.style.transform = `translateY(${delta}px)`;
+            n.getBoundingClientRect();
+            n.style.transition = ''; n.style.transform = '';
+        }
+    }, [drag?.over]);
+
     if (!slug) return <p className="mk-empty">{t('pickModule')}</p>;
     if (subjectId === null && !c.adds.some(a => a.year === year && a.module === slug && !a.subject_id)) return <p className="mk-empty">{t('pickSubject')}</p>;
     if (edit) return <AdditionEditor year={year} slug={slug} subjectId={subjectId} initial={edit === 'new' ? null : edit} minPos={minPos} onDone={saved => { setEdit(null); if (saved) { setMsg(t('saved')); c.reload(); } }} />;
+
+    const grip = <svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true">{[0, 6, 12].map(y => <g key={y}><circle cx="3.5" cy={y + 3} r="1.7" /><circle cx="10.5" cy={y + 3} r="1.7" /></g>)}</svg>;
+    const cardBody = (a: Addition, i: number, ghost = false) => <>
+        <button type="button" className="mk-grip" aria-label={t('dragReorder')} title={t('dragReorder')} tabIndex={ghost ? -1 : 0} aria-hidden={ghost || undefined} onPointerDown={ghost ? undefined : e => onGripDown(e, a)}>{grip}</button>
+        <span className="mk-ord-strip" />
+        <div className="mk-ord-main"><b>{a.title}</b><span><Imp level={a.importance} /><small>{fmtDate(a.created_at, lang)}{a.file_path ? t('fileAttached') : ''}</small></span></div>
+        <div className="mk-ord-btns">
+            <button type="button" aria-label={t('moveUp')} disabled={ghost || i === 0} tabIndex={ghost ? -1 : 0} onClick={() => move(i, -1)}>▲</button>
+            <button type="button" aria-label={t('moveDown')} disabled={ghost || i === items.length - 1} tabIndex={ghost ? -1 : 0} onClick={() => move(i, 1)}>▼</button>
+            <button type="button" disabled={ghost} tabIndex={ghost ? -1 : 0} onClick={() => setEdit(a)}>{t('edit')}</button>
+            <button type="button" className="mk-del" disabled={ghost} tabIndex={ghost ? -1 : 0} onClick={() => del(a)}>{t('del')}</button>
+        </div>
+    </>;
+
+    const rest = drag ? items.filter(a => a.id !== drag.id) : items;
+    const dragged = drag ? items.find(a => a.id === drag.id) : undefined;
     return <div>
         <button type="button" className="mk-btn mk-btn-note mk-submit" onClick={() => { setMsg(''); setEdit('new'); }}>{t('newAddition')}</button>
         {msg && <p className="mk-msg" role="status">{msg}</p>}
         <h2 className="mk-sub">{t('orderTitle')} <small>{t('orderHint')}</small></h2>
-        {items.length === 0 ? <p className="mk-empty">{t('noAdditions')}</p> : <ul className="mk-ord">{items.map((a, i) => <li key={a.id} style={{ ['--tone' as any]: a.color || 'var(--line)' }}>
-            <span className="mk-ord-strip" />
-            <div className="mk-ord-main"><b>{a.title}</b><span><Imp level={a.importance} /><small>{fmtDate(a.created_at, lang)}{a.file_path ? t('fileAttached') : ''}</small></span></div>
-            <div className="mk-ord-btns">
-                <button type="button" aria-label={t('moveUp')} disabled={i === 0} onClick={() => move(i, -1)}>▲</button>
-                <button type="button" aria-label={t('moveDown')} disabled={i === items.length - 1} onClick={() => move(i, 1)}>▼</button>
-                <button type="button" onClick={() => setEdit(a)}>{t('edit')}</button>
-                <button type="button" className="mk-del" onClick={() => del(a)}>{t('del')}</button>
-            </div></li>)}</ul>}
+        {items.length === 0 ? <p className="mk-empty">{t('noAdditions')}</p> : <ul className={`mk-ord${drag ? ' is-dragging' : ''}`} ref={listRef}>
+            {rest.map((a, k) => {
+                const i = items.findIndex(x => x.id === a.id);
+                return <React.Fragment key={a.id}>
+                    {drag && k === drag.over && <li className="mk-ord-ph" style={{ height: drag.height }} aria-hidden="true" />}
+                    <li data-id={a.id} style={{ ['--tone' as any]: a.color || 'var(--line)' }} onPointerDown={e => onCardDown(e, a)} onPointerMove={e => cancelPress(e.clientX, e.clientY)} onPointerUp={() => { clearTimeout(press.current?.timer); press.current = null; }} onPointerCancel={() => { clearTimeout(press.current?.timer); press.current = null; }}>{cardBody(a, i)}</li>
+                </React.Fragment>;
+            })}
+            {drag && drag.over >= rest.length && <li className="mk-ord-ph" style={{ height: drag.height }} aria-hidden="true" />}
+            {drag && dragged && <li className="mk-ord-drag" aria-hidden="true" style={{ ['--tone' as any]: dragged.color || 'var(--line)', top: drag.top, left: drag.left, width: drag.width, height: drag.height, transform: `translateY(${drag.dy}px)` }}>{cardBody(dragged, -1, true)}</li>}
+        </ul>}
+        {items.length > 1 && <p className="mk-draghint">{t('dragHint')}</p>}
     </div>;
 }
 
