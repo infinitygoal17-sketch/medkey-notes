@@ -26,14 +26,17 @@ html[data-theme='sand'] { --bg: #faf6ef; --card: #fffdf8; --ink: #12332f; --mute
 html[data-theme='dark'] { --bg: #111a24; --card: #1b2733; --ink: #eaf0f5; --mute: #93a4b4; --line: #2a3947; --acc: #4cc3c0; --acc-ink: #07202a; --acc-soft: #1b2d38; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='dark'] .mk-btn-note:hover { background: #6fd6d3; }
 html[data-theme='dark'] .mk-google { background: #fff; }
-/* Purple: its own deep-violet palette, not a tint of dark. */
-html[data-theme='purple'] { --bg: #171221; --card: #221b32; --ink: #f1ebfa; --mute: #a99bcb; --line: #3a2f52; --acc: #a78bfa; --acc-ink: #241540; --acc-soft: #2d2347; --danger: #ff8b7b; color-scheme: dark; }
-html[data-theme='purple'] .mk-btn-note:hover { background: #bca6fc; }
-html[data-theme='purple'] .mk-doc:hover { box-shadow: 0 18px 34px -18px rgba(0,0,0,.7); }
+/* Purple: light page, violet accent — the Light theme's read in purple. */
+html[data-theme='purple'] { --bg: #faf8fe; --card: #ffffff; --ink: #241640; --mute: #6f6390; --line: #e7dff5; --acc: #7c3aed; --acc-ink: #ffffff; --acc-soft: #f1eafd; }
+html[data-theme='purple'] .mk-btn-note:hover { background: #6d28d9; }
+/* Purple dark: the original deep-violet palette, kept alongside. */
+html[data-theme='purpledark'] { --bg: #171221; --card: #221b32; --ink: #f1ebfa; --mute: #a99bcb; --line: #3a2f52; --acc: #a78bfa; --acc-ink: #241540; --acc-soft: #2d2347; --danger: #ff8b7b; color-scheme: dark; }
+html[data-theme='purpledark'] .mk-btn-note:hover { background: #bca6fc; }
+html[data-theme='purpledark'] .mk-doc:hover { box-shadow: 0 18px 34px -18px rgba(0,0,0,.7); }
 /* Dark palettes use the all-white logo with no plate behind it. */
 .mk-mark img.mk-logo-w { display: none; }
-html[data-theme='dark'] .mk-mark img.mk-logo-c, html[data-theme='purple'] .mk-mark img.mk-logo-c { display: none; }
-html[data-theme='dark'] .mk-mark img.mk-logo-w, html[data-theme='purple'] .mk-mark img.mk-logo-w { display: block; }
+html[data-theme='dark'] .mk-mark img.mk-logo-c, html[data-theme='purpledark'] .mk-mark img.mk-logo-c { display: none; }
+html[data-theme='dark'] .mk-mark img.mk-logo-w, html[data-theme='purpledark'] .mk-mark img.mk-logo-w { display: block; }
 
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
@@ -442,8 +445,7 @@ html[lang='ar'] .mk-prose h2, html[lang='ar'] .mk-prose h3 { font-weight: 400; }
 .mk-pop {
     position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 40; min-width: 190px; padding: 8px;
     border-radius: 16px; border: 1px solid var(--line);
-    background: color-mix(in srgb, var(--card) 86%, transparent);
-    backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
+    background: var(--card);
     box-shadow: 0 18px 40px -16px rgba(0,0,0,.35);
     animation: mk-pop-in .14s ease-out; transform-origin: top;
 }

@@ -16,8 +16,8 @@ const latest = (files: FileRow[], y: number, slug: string, kind: string) => file
 
 
 const THEME_KEY = 'medkey-theme.v1';
-const THEMES = ['light', 'sand', 'dark', 'purple'] as const;
-const THEME_SWATCH: Record<string, string> = { light: '#fbfaf6', sand: '#e4572e', dark: '#111a24', purple: '#8b5cf6' };
+const THEMES = ['light', 'sand', 'dark', 'purple', 'purpledark'] as const;
+const THEME_SWATCH: Record<string, string> = { light: '#fbfaf6', sand: '#e4572e', dark: '#111a24', purple: '#7c3aed', purpledark: '#a78bfa' };
 function ThemeMenu() {
     const { d } = useI18n();
     const [open, setOpen] = useState(false);
@@ -34,7 +34,7 @@ function ThemeMenu() {
         document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc);
         return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
     }, [open]);
-    const label = (k: string) => k === 'light' ? d.themeLight : k === 'sand' ? d.themeSand : k === 'dark' ? d.themeDark : d.themePurple;
+    const label = (k: string) => k === 'light' ? d.themeLight : k === 'sand' ? d.themeSand : k === 'dark' ? d.themeDark : k === 'purple' ? d.themePurple : d.themePurpleDark;
     return <div className="mk-theme" ref={ref}>
         <button type="button" className="mk-lang mk-theme-btn" aria-label={d.appearance} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
             <span className="mk-sw" style={{ background: THEME_SWATCH[theme] }} />
