@@ -458,7 +458,8 @@ function Account({ c }: { c: Ctx }) {
 }
 
 // TODO: swap the query for his exact map pin when it arrives
-const SHOP_QUERY = 'مكتبة أبشر، شارع أبو حنفي، شارع مستشفى القدس';
+// City anchor keeps Google from resolving شارع مستشفى القدس to Jerusalem; drop it when the pin link replaces the query.
+const SHOP_QUERY = 'مكتبة أبشر، شارع أبو حنفي، مستشفى القدس، دمنهور، مصر';
 const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(SHOP_QUERY);
 const mapsEmbed = (hl: string) => `https://www.google.com/maps?q=${encodeURIComponent(SHOP_QUERY)}&hl=${hl}&z=16&output=embed`;
 
