@@ -42,7 +42,7 @@ export function useBuildCheck() {
         }
 
         let busy = false;
-        let last = 0;
+        let last = Date.now();
         const check = async () => {
             if (busy || document.visibilityState !== 'visible') return;
             if (location.pathname.indexOf(OWNER_PREFIX) === 0) return;
@@ -70,9 +70,11 @@ export function useBuildCheck() {
         const onReturn = () => { if (document.visibilityState === 'visible') void check(); };
         document.addEventListener('visibilitychange', onReturn);
         window.addEventListener('focus', onReturn);
+        window.addEventListener('pageshow', onReturn);
         return () => {
             document.removeEventListener('visibilitychange', onReturn);
             window.removeEventListener('focus', onReturn);
+            window.removeEventListener('pageshow', onReturn);
         };
     }, []);
 }
