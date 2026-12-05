@@ -112,7 +112,7 @@ export default async function handler(req, res) {
         const [modules, files, additions, subjects] = d.r;
         /* A visitor who already holds a session may reuse this for a few seconds, so
            a quick refresh paints from the browser cache instead of waiting on us. */
-        if (!fresh) res.setHeader('Cache-Control', 'private, max-age=10, stale-while-revalidate=20');
+        if (!fresh) res.setHeader('Cache-Control', 'private, max-age=15, stale-while-revalidate=45');
         res.status(200).json({ modules, files, additions, subjects, signed: true });
     } catch (e) {
         res.status(e && e.status === 400 ? 404 : 502).json({ error: 'content unavailable' });
