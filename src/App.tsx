@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams, Navigate } from 'react-router-dom';
+import { Link, Route, Routes, useLocation, useNavigate, useNavigationType, useParams, useSearchParams, Navigate } from 'react-router-dom';
 import { motion, MotionConfig, useScroll } from 'framer-motion';
 import logo from './photos/logo.webp';
 import logoSand from './photos/logo-sand.webp';
@@ -654,6 +654,30 @@ function useShine() {
     }, []);
 }
 
+/* Every new page opens at its top; the back button still returns you where you were. */
+function ScrollReset() {
+    const loc = useLocation();
+    const nav = useNavigationType();
+    const saved = useRef(new Map<string, number>());
+    useEffect(() => {
+        const key = loc.key;
+        const save = () => saved.current.set(key, window.scrollY);
+        save();
+        window.addEventListener('scroll', save, { passive: true });
+        return () => { save(); window.removeEventListener('scroll', save); };
+    }, [loc.key]);
+    useLayoutEffect(() => {
+        if (nav !== 'POP') { window.scrollTo(0, 0); return; }
+        const y = saved.current.get(loc.key);
+        if (!y) return;
+        const back = () => { if (Math.abs(window.scrollY - y) > 4) window.scrollTo(0, y); };
+        const t1 = window.setTimeout(back, 60);
+        const t2 = window.setTimeout(back, 280);
+        return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
+    }, [loc.key, nav]);
+    return null;
+}
+
 function ScrollProgress() {
     const { scrollYProgress } = useScroll();
     return <motion.div className="mk-progress" style={{ scaleX: scrollYProgress }} aria-hidden="true" />;
@@ -697,6 +721,7 @@ function Shell() {
     const bar = (crumbs?: { to?: string; label: string }[]) => <Bar crumbs={crumbs} c={c} />;
     const loc = useLocation();
     return <MotionConfig reducedMotion="user"><div className="mk-root">
+        <ScrollReset />
         <ScrollProgress />
         <BackTop />
         <motion.div key={loc.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
