@@ -1,5 +1,13 @@
 /* Self-hosted fonts (replaces the render-blocking Google Fonts stylesheet). */
 @font-face {
+  font-family: 'MK Script';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('./fonts/math-bold-script.woff2') format('woff2');
+  unicode-range: U+1D4D0-1D4E9,U+1D4EA-1D503;
+}
+@font-face {
   font-family: 'IBM Plex Sans Arabic';
   font-style: normal;
   font-display: swap;

@@ -469,7 +469,13 @@ html[lang='ar'] .mk-prose { font-size: 19px; line-height: 1.95; }
 html[lang='ar'] .mk-back a { font-weight: 400; }
 
 .mk-foot { margin: 44px 0 0; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+.mk-foot p { margin: 0; }
 html[lang='ar'] .mk-foot { letter-spacing: 0; text-transform: none; font-size: 14px; }
+.mk-foot-rights { margin-top: 8px !important; font-family: 'IBM Plex Sans Arabic', 'MK Script', sans-serif; letter-spacing: 0; text-transform: none; font-size: 13px; }
+html[lang='ar'] .mk-foot-rights { font-size: 14.5px; }
+.mk-foot-contact { margin-top: 8px !important; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; letter-spacing: 0; text-transform: none; font-size: 13.5px; }
+.mk-foot-contact a { color: var(--acc-text, var(--acc)); font-weight: 600; text-decoration: none; }
+.mk-foot-contact a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Placeholders: the browser default is a translucent grey that drops below
    readable contrast, especially on the dark palettes. */

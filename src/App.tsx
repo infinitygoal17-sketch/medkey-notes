@@ -647,7 +647,15 @@ function Shell() {
             <Route path="*" element={<>{bar([{ to: '/', label: t('crumbHome') }])}<p className="mk-empty">{t('notFoundModule')}</p></>} />
         </Routes>
         </motion.div>
-        <p className="mk-foot">{t('footer')}</p>
+        <footer className="mk-foot">
+            <p>{t('footer')}</p>
+            <p className="mk-foot-rights">{t('rights', { y: new Date().getFullYear() })}</p>
+            <p className="mk-foot-contact">
+                <a href="https://wa.me/201508391728" target="_blank" rel="noreferrer">{t('contactWhatsApp')}</a>
+                <span aria-hidden="true">·</span>
+                <a href="https://t.me/+201508391728" target="_blank" rel="noreferrer">{t('contactTelegram')}</a>
+            </p>
+        </footer>
     </div></MotionConfig>;
 }
 
