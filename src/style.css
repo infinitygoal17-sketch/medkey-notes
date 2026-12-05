@@ -39,7 +39,7 @@ html[data-theme='purple'] { --bg: #faf8fe; --card: #ffffff; --card-solid: #fffff
 html[data-theme='purpledark'] { --bg: #171221; --card: #221b32; --card-solid: #221b32; --ink: #f1ebfa; --mute: #a99bcb; --line: #3a2f52; --acc: #a78bfa; --acc-ink: #241540; --acc-soft: #2d2347; --acc-surface: #7c3aed; --acc-surface-ink: #ffffff; --acc-text: #a78bfa; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='purpledark'] .mk-doc:hover { box-shadow: 0 18px 34px -18px rgba(0,0,0,.7); }
 /* Sand dark: the sand accent on a warm near-black page. */
-html[data-theme='sanddark'] { --bg: #171310; --card: #221b15; --card-solid: #221b15; --ink: #f6ece2; --mute: #bfae9a; --line: #3a2f26; --acc: #e0b45c; --acc-ink: #2a1f10; --acc-soft: #2b2218; --acc-surface: #96620f; --acc-surface-ink: #ffffff; --acc-text: #e0b45c; --danger: #ff8b7b; color-scheme: dark; }
+html[data-theme='sanddark'] { --bg: #1e1813; --card: #2a211a; --card-solid: #2a211a; --ink: #fdf5ec; --mute: #cdb7a2; --line: #42342a; --acc: #f0c25e; --acc-ink: #2a1e08; --acc-soft: #33281c; --acc-surface: #c08f1e; --acc-surface-ink: #241a06; --acc-text: #f0c469; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='sanddark'] .mk-doc:hover { box-shadow: 0 18px 34px -18px rgba(0,0,0,.7); }
 html[data-theme='sanddark'] .mk-google { background: #fff; }
 /* Logo accent follows the theme in all six palettes: the monogram keeps its ink,
@@ -473,19 +473,39 @@ html[lang='ar'] .mk-prose h2, html[lang='ar'] .mk-prose h3 { font-weight: 400; }
    out of the button (circular reveal) with a mode button and the three accents. */
 .mk-theme-btn { width: 42px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .mk-theme-btn svg { display: block; }
-.mk-panel {
-    position: fixed; z-index: 60; width: 268px; max-width: calc(100vw - 24px); padding: 12px;
-    border-radius: 20px; background: var(--card-solid); color: var(--ink);
-    border: 1px solid var(--line);
-    box-shadow: 0 24px 60px -24px rgba(9,14,20,.55), 0 2px 8px rgba(9,14,20,.10);
-    clip-path: circle(0px at var(--ox, 240px) var(--oy, -30px));
-    opacity: 0; transition: clip-path .3s cubic-bezier(.22,.9,.3,1), opacity .18s ease-out;
+.mk-panel-bg {
+    position: fixed; inset: 0; z-index: 59; background: rgba(9,14,20,.14);
+    opacity: 0; transition: opacity .2s cubic-bezier(.32,.72,0,1);
 }
-.mk-panel.is-open { clip-path: circle(440px at var(--ox, 240px) var(--oy, -30px)); opacity: 1; }
-.mk-panel-caret {
-    position: absolute; top: -6.5px; right: calc(var(--caret, 22px) - 6px); width: 12px; height: 12px;
-    background: var(--card-solid); border-inline-start: 1px solid var(--line); border-top: 1px solid var(--line);
-    transform: rotate(45deg); border-start-start-radius: 3px;
+.mk-panel-bg.is-open { opacity: 1; }
+.mk-panel {
+    position: fixed; z-index: 60; width: 268px; max-width: calc(100vw - 24px); padding: 14px;
+    border-radius: 18px; background: var(--card-solid); color: var(--ink);
+    border: 1px solid var(--line);
+    box-shadow: 0 28px 64px -24px rgba(9,14,20,.42), 0 10px 24px -14px rgba(9,14,20,.28);
+    /* grows out of the button itself: the origin sits where the button is, above the card */
+    transform-origin: calc(100% - var(--ox, 240px)) var(--oy, -30px);
+    transform: scale(.94); opacity: 0;
+    transition: transform .2s cubic-bezier(.32,.72,0,1), opacity .2s cubic-bezier(.32,.72,0,1);
+    will-change: transform, opacity;
+}
+.mk-panel.is-open { transform: scale(1); opacity: 1; }
+/* contents fade and lift 2px: mode row, then the dots, then their labels */
+.mk-panel .mk-panel-top, .mk-panel .mk-panel-dot, .mk-panel .mk-panel-l { opacity: 0; }
+.mk-panel.is-open .mk-panel-top { animation: mk-p-in .22s cubic-bezier(.32,.72,0,1) 0ms both; }
+.mk-panel.is-open .mk-panel-dot { animation: mk-p-in .22s cubic-bezier(.32,.72,0,1) both; }
+.mk-panel.is-open .mk-panel-l { animation: mk-p-in .22s cubic-bezier(.32,.72,0,1) both; }
+.mk-panel.is-open .mk-panel-acc:nth-child(1) .mk-panel-dot { animation-delay: 40ms; }
+.mk-panel.is-open .mk-panel-acc:nth-child(2) .mk-panel-dot { animation-delay: 60ms; }
+.mk-panel.is-open .mk-panel-acc:nth-child(3) .mk-panel-dot { animation-delay: 80ms; }
+.mk-panel.is-open .mk-panel-acc:nth-child(1) .mk-panel-l { animation-delay: 100ms; }
+.mk-panel.is-open .mk-panel-acc:nth-child(2) .mk-panel-l { animation-delay: 120ms; }
+.mk-panel.is-open .mk-panel-acc:nth-child(3) .mk-panel-l { animation-delay: 140ms; }
+@keyframes mk-p-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .mk-panel, .mk-panel-bg { transition: none; transform: none; opacity: 1; }
+    .mk-panel .mk-panel-top, .mk-panel .mk-panel-dot, .mk-panel .mk-panel-l { opacity: 1; }
+    .mk-panel.is-open .mk-panel-top, .mk-panel.is-open .mk-panel-dot, .mk-panel.is-open .mk-panel-l { animation: none; }
 }
 .mk-panel-top { display: flex; align-items: center; gap: 10px; padding: 2px 2px 4px; }
 .mk-panel-mode {
@@ -534,10 +554,10 @@ html[data-theme='sand'] .mk-hero-rays .mk-rays {
     --rays-rainbow: repeating-linear-gradient(100deg, #a86a12 10%, #d9a53c 15%, #a86a12 20%, #f0dcae 25%, #a86a12 30%);
 }
 html[data-theme='sanddark'] .mk-hero-rays .mk-rays {
-    opacity: .45;
+    opacity: .5;
     --stripe-color: rgba(255,255,255,.08);
     --rays-blend: normal;
-    --rays-rainbow: repeating-linear-gradient(100deg, #96620f 10%, #6d4a10 15%, #96620f 20%, #e0b45c 25%, #96620f 30%);
+    --rays-rainbow: repeating-linear-gradient(100deg, #c08f1e 10%, #8a6410 15%, #c08f1e 20%, #f0c469 25%, #c08f1e 30%);
 }
 /* Arabic hero: title sits on the right, so the glow moves to the left corner. */
 [dir='rtl'] .mk-hero-rays .mk-rays { --rays-mask: radial-gradient(ellipse at 0% 0%, black 40%, transparent 70%); }

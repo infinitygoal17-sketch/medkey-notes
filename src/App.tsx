@@ -114,7 +114,7 @@ function ThemeMenu() {
             setOpen(false);
             closeTimer.current = null;
             if (back) btnRef.current?.focus();
-        }, 300);
+        }, 240);
     };
     useEffect(() => {
         if (!open) return;
@@ -139,14 +139,15 @@ function ThemeMenu() {
         <button ref={btnRef} type="button" className="mk-lang mk-theme-btn" aria-label={`${d.appearance}: ${isDark ? d.modeDark : d.modeLight}, ${accentLabel}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? closePanel() : openPanel())}>
             {isDark ? <MoonIcon /> : <SunIcon />}
         </button>
-        {open && createPortal(<div
+        {open && createPortal(<>
+            <div className={`mk-panel-bg${shown ? ' is-open' : ''}`} aria-hidden="true" onPointerDown={() => closePanel()} />
+            <div
             ref={panelRef}
             className={`mk-panel${shown ? ' is-open' : ''}`}
             role="dialog"
             aria-label={d.appearance}
-            style={{ top: pos.top, right: pos.right, ['--ox' as string]: `${pos.ox}px`, ['--oy' as string]: `${pos.oy}px`, ['--caret' as string]: `${pos.caret}px` } as React.CSSProperties}
+            style={{ top: pos.top, right: pos.right, ['--ox' as string]: `${pos.ox}px`, ['--oy' as string]: `${pos.oy}px` } as React.CSSProperties}
         >
-            <span className="mk-panel-caret" aria-hidden="true" />
             <div className="mk-panel-top">
                 <button type="button" className="mk-panel-mode" aria-label={`${d.mode}: ${isDark ? d.modeDark : d.modeLight}. ${isDark ? d.toLight : d.toDark}`} onClick={() => setChoice(c => ({ ...c, mode: isDark ? 'light' : 'dark' }))}>
                     {isDark ? <MoonIcon size={20} /> : <SunIcon size={20} />}
@@ -167,7 +168,7 @@ function ThemeMenu() {
                     <span className="mk-panel-l">{a.label}</span>
                 </button>)}
             </div>
-        </div>, document.body)}
+        </div></>, document.body)}
     </>;
 }
 
