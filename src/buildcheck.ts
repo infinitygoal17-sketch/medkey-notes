@@ -76,3 +76,5 @@ export function useBuildCheck() {
         };
     }, []);
 }
+
+/* touched to produce a second build for the self-update check */
