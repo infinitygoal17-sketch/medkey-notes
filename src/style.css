@@ -61,8 +61,8 @@ html, body, #root { margin: 0; min-height: 100%; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { overflow-x: hidden; max-width: 100%; }
 body { background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
-body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 16px; }
-html[lang='ar'] body { font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Inter', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; font-size: 17px; }
+body { font-family: 'Inter', 'MK Script', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 16px; }
+html[lang='ar'] body { font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Inter', 'MK Script', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; font-size: 17px; }
 
 .mk-root { max-width: 840px; margin: 0 auto; padding: 0 20px 40px; }
 .mk-root a { color: inherit; text-decoration: none; }
@@ -475,11 +475,16 @@ html[lang='ar'] .mk-back a { font-weight: 400; }
 .mk-foot { margin: 44px 0 0; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
 .mk-foot p { margin: 0; }
 html[lang='ar'] .mk-foot { letter-spacing: 0; text-transform: none; font-size: 14px; }
-.mk-foot-rights { margin-top: 8px !important; font-family: 'IBM Plex Sans Arabic', 'MK Script', sans-serif; letter-spacing: 0; text-transform: none; font-size: 13px; }
+.mk-foot-rights { margin-top: 8px !important; letter-spacing: 0; text-transform: none; font-size: 13px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 html[lang='ar'] .mk-foot-rights { font-size: 14.5px; }
-.mk-foot-contact { margin-top: 8px !important; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; letter-spacing: 0; text-transform: none; font-size: 13.5px; }
-.mk-foot-contact a { color: var(--acc-text, var(--acc)); font-weight: 600; text-decoration: none; }
-.mk-foot-contact a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mk-foot-id { display: inline-flex; align-items: center; gap: 7px; }
+.mk-foot-name { font-weight: 600; color: var(--ink); }
+.mk-foot-ic { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin: -9px 0; border-radius: 50%; color: var(--acc-text, var(--acc)); text-decoration: none; transition: background .15s ease; }
+.mk-foot-ic svg { display: block; }
+.mk-foot-ic:hover, .mk-foot-ic:focus-visible { background: var(--acc-soft); }
+.mk-foot-rl { color: var(--mute); text-decoration: none; border-bottom: 1px solid var(--line); }
+.mk-foot-rl:hover { color: var(--acc-text, var(--acc)); border-color: currentColor; }
+.mk-why-link { color: var(--acc-text, var(--acc)); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Placeholders: the browser default is a translucent grey that drops below
    readable contrast, especially on the dark palettes. */
