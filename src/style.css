@@ -848,3 +848,28 @@ html[dir='rtl'] .mk-files li a::after { transform: translate(4px, 4px); }
     .mk-hero-v2 { padding-bottom: 120px; }
     .mk-hero-v2 .mk-pulse { inset: auto -30px 0; height: 230px; }
 }
+
+/* ---------- subjects inside a module ---------- */
+.mk-subj-h { margin-top: 36px; }
+.mk-subj-s { margin: -4px 0 14px; color: var(--mute); font-size: 15px; }
+.mk-subjs { display: grid; gap: 10px; }
+@media (min-width: 720px) { .mk-subjs { grid-template-columns: 1fr 1fr; } }
+.mk-subj {
+    display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 14px 18px;
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; color: var(--ink);
+    text-decoration: none; transition: border-color .18s, transform .18s;
+}
+.mk-subj:hover { border-color: var(--ink); transform: translateY(-2px); }
+.mk-subj-n { flex: none; font-size: 13px; font-weight: 700; color: var(--mute); min-width: 24px; font-variant-numeric: tabular-nums; }
+.mk-subj-t { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 19px; font-weight: 700; line-height: 1.3; }
+.mk-subj-t small { font-size: 13px; font-weight: 500; color: var(--mute); }
+html[lang='ar'] .mk-subj-t { font-weight: 400; font-size: 20px; }
+.mk-subj-gen { border-style: dashed; }
+.mk-inline input { flex: 1; min-width: 0; }
+.mk-subj-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mk-hint { margin: 0; color: var(--mute); font-size: 14px; line-height: 1.7; }
+.mk-subj-del, .mk-step .mk-del {
+    min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line);
+    background: transparent; color: #c0392b; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.mk-step .mk-del:hover { border-color: #c0392b; }

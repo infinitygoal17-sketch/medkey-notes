@@ -1,7 +1,7 @@
 # MedKey study notes: source
 
 Live site: https://medkey-notes.vercel.app
-Backend: Supabase project mjisicnnkbkqtugprrsk (tables: modules, files, additions, owners; storage buckets: notes, additions)
+Backend: Supabase project mjisicnnkbkqtugpprsk (tables: modules, files, additions, owners; storage buckets: notes, additions)
 Hosting: Vercel project prj_f3Py8Uhg9AuQQMYSTZTCGkUfDscJ, team team_bXGUBKcza6YVGuAas72BoEIU
 
 ## Build and deploy
