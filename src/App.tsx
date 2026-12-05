@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams, Navigate } from 'react-router-dom';
 import { motion, MotionConfig, useScroll } from 'framer-motion';
 import logo from './photos/logo.png';
-import logoWhite from './photos/logo-white.png';
+import logoSand from './photos/logo-sand.png';
 import logoPurple from './photos/logo-purple.png';
+import logoDark from './photos/logo-dark.png';
 import logoWhitePurple from './photos/logo-white-purple.png';
 import PulseShelf from './components/pulse-shelf';
 import TextAnimation from './components/ui/staggerText';
@@ -100,7 +101,7 @@ function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx 
     const { t, d, lang, setLang } = useI18n();
     const nav = useNavigate();
     return <header className="mk-bar">
-        <Link to="/" className="mk-mark" aria-label="MedKey"><img className="mk-logo-c" src={logo} alt="MedKey" /><img className="mk-logo-p" src={logoPurple} alt="MedKey" /><img className="mk-logo-w" src={logoWhite} alt="MedKey" /><img className="mk-logo-wp" src={logoWhitePurple} alt="MedKey" /></Link>
+        <Link to="/" className="mk-mark" aria-label="MedKey"><img className="mk-logo-c" src={logo} alt="MedKey" /><img className="mk-logo-s" src={logoSand} alt="MedKey" /><img className="mk-logo-p" src={logoPurple} alt="MedKey" /><img className="mk-logo-d" src={logoDark} alt="MedKey" /><img className="mk-logo-wp" src={logoWhitePurple} alt="MedKey" /></Link>
         <div className="mk-bar-end">
             <button type="button" className="mk-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label={d.langLabel} lang={lang === 'ar' ? 'en' : 'ar'}>{d.otherLang}</button>
             <ThemeMenu />

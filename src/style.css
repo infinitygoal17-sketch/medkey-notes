@@ -38,14 +38,16 @@ html[data-theme='purple'] { --bg: #faf8fe; --card: #ffffff; --card-solid: #fffff
 /* Purple dark: the original deep-violet palette, kept alongside. */
 html[data-theme='purpledark'] { --bg: #171221; --card: #221b32; --card-solid: #221b32; --ink: #f1ebfa; --mute: #a99bcb; --line: #3a2f52; --acc: #a78bfa; --acc-ink: #241540; --acc-soft: #2d2347; --acc-surface: #7c3aed; --acc-surface-ink: #ffffff; --acc-text: #a78bfa; --danger: #ff8b7b; color-scheme: dark; }
 html[data-theme='purpledark'] .mk-doc:hover { box-shadow: 0 18px 34px -18px rgba(0,0,0,.7); }
-/* Logo accent follows the theme: teal by default, violet on the purple palettes.
-   Dark keeps the all-white logo with no plate behind it. */
-.mk-mark img.mk-logo-p, .mk-mark img.mk-logo-w, .mk-mark img.mk-logo-wp { display: none; }
+/* Logo accent follows the theme in all five palettes: the monogram keeps its ink,
+   and the pulse line plus the "Key" take that theme's accent colour. */
+.mk-mark img.mk-logo-s, .mk-mark img.mk-logo-p, .mk-mark img.mk-logo-d, .mk-mark img.mk-logo-wp { display: none; }
+html[data-theme='sand'] .mk-mark img.mk-logo-c { display: none; }
+html[data-theme='sand'] .mk-mark img.mk-logo-s { display: block; }
 html[data-theme='purple'] .mk-mark img.mk-logo-c { display: none; }
 html[data-theme='purple'] .mk-mark img.mk-logo-p { display: block; }
-html[data-theme='dark'] .mk-mark img.mk-logo-c,
+html[data-theme='dark'] .mk-mark img.mk-logo-c { display: none; }
+html[data-theme='dark'] .mk-mark img.mk-logo-d { display: block; }
 html[data-theme='purpledark'] .mk-mark img.mk-logo-c { display: none; }
-html[data-theme='dark'] .mk-mark img.mk-logo-w { display: block; }
 html[data-theme='purpledark'] .mk-mark img.mk-logo-wp { display: block; }
 
 * { box-sizing: border-box; }
