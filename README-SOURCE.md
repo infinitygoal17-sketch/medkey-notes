@@ -46,7 +46,9 @@ Path alias "@" maps to src/. Postcss config is postcss.config.cjs (.cjs because 
 - Still open: the anon key in the bundle can still read those tables. Closing that means revoking anon select and moving the owner's dashboard reads onto authenticated policies, which has to be verified with the owner signed in.
 - The content guard (`src/guard.tsx`) runs on the book page only (`/note`). The subject additions are free to print, save and share.
 
-## Cutover: closing direct public reads (prepared, not run)
+## Cutover: closing direct public reads (RUN on 5 Dec 2026)
+
+Status: done. `VITE_ALLOW_DIRECT_READS=false` is set in the Vercel env, production was rebuilt with it (the direct fallback is gone from the bundle), and `revoke select on public.modules, public.files, public.subjects from anon;` has been applied. The public key now gets 401 on those three tables; the site reads through `/api/content` with the service role. Additions were already authenticated-only. Rollback if ever needed is the one `grant` line below plus the flag set back to true.
 
 The published build reads through `/api/content`. `VITE_ALLOW_DIRECT_READS` (Vercel env, inlined at build time) controls whether a failed endpoint may still fall back to reading Supabase directly from the browser. Unset or `true` keeps that safety net; `false` turns it off.
 
