@@ -270,7 +270,7 @@ html[lang='ar'] .mk-auth h1, html[lang='ar'] .mk-owner h1 { font-weight: 400; le
     font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
 }
 .mk-google:hover { border-color: #c9d1d9; box-shadow: 0 8px 20px -16px rgba(0,0,0,.4); }
-.mk-google:disabled { opacity: .6; cursor: default; }
+.mk-google:disabled { opacity: .7; cursor: default; }
 html[lang='ar'] .mk-google { font-weight: 400; }
 .mk-err { color: var(--danger); margin: 12px 0 0; font-size: 14px; line-height: 1.6; }
 .mk-msg { margin: 14px 0 0; font-weight: 600; color: var(--acc-text); font-size: 15px; }
@@ -321,7 +321,7 @@ html[lang='ar'] .mk-sub { font-weight: 400; font-size: 22px; }
 .mk-title { margin-top: 12px; }
 .mk-title:focus, .mk-inline input:focus { outline: 2px solid var(--acc); outline-offset: 1px; border-color: transparent; }
 .mk-submit { width: 100%; min-height: 52px; margin-top: 16px; }
-.mk-submit:disabled { opacity: .45; cursor: default; }
+.mk-submit:disabled { opacity: .62; cursor: default; }
 
 .mk-files-o li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
 .mk-files-o li div { display: grid; min-width: 0; }
@@ -347,7 +347,7 @@ html[lang='ar'] .mk-sub { font-weight: 400; font-size: 22px; }
     border: 1.5px solid var(--line); background: transparent; color: var(--ink);
     font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
-.mk-ord-btns button:disabled { opacity: .35; cursor: default; }
+.mk-ord-btns button:disabled { opacity: .55; cursor: default; }
 .mk-ord-btns button:hover:not(:disabled) { border-color: var(--ink); }
 .mk-ord-btns .mk-del { color: var(--danger); }
 
