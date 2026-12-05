@@ -50,7 +50,7 @@ const LEGACY_TO_CHOICE: Record<string, string> = {
     dark: 'dark:teal', purpledark: 'dark:purple', sanddark: 'dark:sand',
 };
 const CHOICE_TO_LEGACY: Record<string, string> = Object.fromEntries(Object.entries(LEGACY_TO_CHOICE).map(([k, v]) => [v, k]));
-const ACCENT_DOT: Record<Accent, string> = { teal: '#0a7b84', sand: '#c14a22', purple: '#7c3aed' };
+const ACCENT_DOT: Record<Accent, string> = { teal: '#0a7b84', sand: '#96620f', purple: '#7c3aed' };
 
 function readChoice(): { mode: Mode; accent: Accent } {
     const ok = (m: string, a: string) => (m === 'light' || m === 'dark') && (a === 'teal' || a === 'sand' || a === 'purple');
