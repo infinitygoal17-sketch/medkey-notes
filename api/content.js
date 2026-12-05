@@ -21,6 +21,20 @@ function hit(ip) {
     return { ok: b.n <= PER_MIN, left: Math.max(0, PER_MIN - b.n) };
 }
 
+/* Durable counter: one shared row per IP, so the limit holds across instances.
+   Falls back to the in-memory bucket if the call fails, so a hiccup never blocks readers. */
+async function durableHit(ip) {
+    try {
+        const r = await fetch(`${SB}/rest/v1/rpc/rl_hit`, {
+            method: 'POST',
+            headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ p_key: ip, p_limit: PER_MIN }),
+        });
+        if (!r.ok) return null;
+        return Number(await r.json());
+    } catch { return null; }
+}
+
 const sign = v => crypto.createHmac('sha256', SECRET).update(v).digest('base64url');
 function mint() {
     const payload = `${crypto.randomBytes(12).toString('base64url')}|${Date.now() + 30 * 60_000}`;
@@ -50,7 +64,7 @@ async function signFile(path) {
         headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ expiresIn: 300 }),
     });
-    if (!r.ok) throw new Error(`sign ${r.status}`);
+    if (!r.ok) { const e = new Error(`sign ${r.status}`); e.status = r.status; throw e; }
     const j = await r.json();
     return j.signedURL ? `${SB}/storage/v1${j.signedURL}` : null;
 }
@@ -58,7 +72,8 @@ async function signFile(path) {
 export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     const ip = ipOf(req);
-    const gate = hit(ip);
+    const count = await durableHit(ip);
+    const gate = count === null ? hit(ip) : { ok: count <= PER_MIN, left: Math.max(0, PER_MIN - count) };
     res.setHeader('X-RateLimit-Limit', String(PER_MIN));
     res.setHeader('X-RateLimit-Remaining', String(gate.left));
     if (!gate.ok) { res.status(429).json({ error: 'too many requests' }); return; }
@@ -86,6 +101,6 @@ export default async function handler(req, res) {
         ]);
         res.status(200).json({ modules, files, additions, subjects, signed: true });
     } catch (e) {
-        res.status(502).json({ error: 'content unavailable' });
+        res.status(e && e.status === 400 ? 404 : 502).json({ error: 'content unavailable' });
     }
 }
