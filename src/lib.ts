@@ -31,26 +31,36 @@ export function useSession() {
   return { email, ready, owner };
 }
 
+/* Until the direct public reads are closed, a failed endpoint can still fall back to them.
+   Flip VITE_ALLOW_DIRECT_READS to false in the same change that revokes them. */
+const ALLOW_DIRECT = String(import.meta.env.VITE_ALLOW_DIRECT_READS ?? 'true') !== 'false';
+
 export function useCatalog(key: string | null) {
   const [mods, setMods] = useState<Mod[]>([]);
   const [files, setFiles] = useState<FileRow[]>([]);
   const [adds, setAdds] = useState<Addition[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let live = true;
     (async () => {
+      const take = (m: unknown, f: unknown, a: unknown, sj: unknown) => {
+        if (!live) return;
+        setMods((m ?? []) as Mod[]); setFiles((f ?? []) as FileRow[]); setAdds((a ?? []) as Addition[]); setSubjects((sj ?? []) as Subject[]);
+        setError(false); setLoading(false);
+      };
       // Content reads go through our own endpoint: signed session, per-IP limits.
-      try {
-        const r = await fetch('/api/content' + (key ? '?key=' + encodeURIComponent(key) : ''), { credentials: 'same-origin' });
-        if (r.ok) {
-          const j = await r.json();
-          if (!live) return;
-          setMods((j.modules ?? []) as Mod[]); setFiles((j.files ?? []) as FileRow[]); setAdds((j.additions ?? []) as Addition[]); setSubjects((j.subjects ?? []) as Subject[]); setLoading(false);
-          return;
-        }
-      } catch {}
+      const url = '/api/content' + (key ? '?key=' + encodeURIComponent(key) : '');
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const r = await fetch(url, { credentials: 'same-origin' });
+          if (r.ok) { const j = await r.json(); take(j.modules, j.files, j.additions, j.subjects); return; }
+        } catch {}
+        if (attempt === 0) await new Promise(res => setTimeout(res, 400));
+      }
+      if (!ALLOW_DIRECT) { if (live) { setError(true); setLoading(false); } return; }
       const sb = await getSb();
       const [m, f, a, sj] = await Promise.all([
         sb.from('modules').select('*').order('year').order('position'),
@@ -60,12 +70,13 @@ export function useCatalog(key: string | null) {
         sb.from('subjects').select('*').order('position').order('created_at'),
       ]);
       if (!live) return;
-      setMods((m.data ?? []) as Mod[]); setFiles((f.data ?? []) as FileRow[]); setAdds((a.data ?? []) as Addition[]); setSubjects(sj.error ? [] : ((sj.data ?? []) as Subject[])); setLoading(false);
+      if (m.error || f.error) { setError(true); setLoading(false); return; }
+      take(m.data, f.data, a.data, sj.error ? [] : sj.data);
     })();
     return () => { live = false; };
   }, [key, tick]);
   const reload = useCallback(() => setTick(t => t + 1), []);
-  return { mods, files, adds, subjects, loading, reload };
+  return { mods, files, adds, subjects, loading, error, reload };
 }
 
 export const publicUrl = (path: string) => `${String(import.meta.env.VITE_SUPABASE_URL).replace(/\/+$/, '')}/storage/v1/object/public/notes/${encodeURI(path)}`;

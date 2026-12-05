@@ -33,7 +33,7 @@ function CubeBand() {
 import { LangProvider, useI18n, fmtDate } from './i18n';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-type Ctx = { mods: Mod[]; files: FileRow[]; adds: Addition[]; subjects: Subject[]; loading: boolean; reload: () => void; email: string | null; ready: boolean; owner: boolean };
+type Ctx = { mods: Mod[]; files: FileRow[]; adds: Addition[]; subjects: Subject[]; loading: boolean; error: boolean; reload: () => void; email: string | null; ready: boolean; owner: boolean };
 const YEARS = [1, 2, 3, 4, 5];
 
 
@@ -700,6 +700,7 @@ function Shell() {
         <ScrollProgress />
         <BackTop />
         <motion.div key={loc.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
+        {c.error && <p className="mk-empty mk-loaderr" role="alert">{t('loadErr')}{' '}<button type="button" className="mk-linkbtn" onClick={c.reload}>{t('retry')}</button></p>}
         <Routes>
             <Route path="/" element={<>{bar()}<Home c={c} /></>} />
             <Route path="/account" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('account') }])}<Account c={c} /></>} />

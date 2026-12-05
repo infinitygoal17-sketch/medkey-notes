@@ -45,3 +45,18 @@ Path alias "@" maps to src/. Postcss config is postcss.config.cjs (.cjs because 
 - The frontend falls back to a direct Supabase read if `/api/content` fails, so a bad deploy cannot blank the site.
 - Still open: the anon key in the bundle can still read those tables. Closing that means revoking anon select and moving the owner's dashboard reads onto authenticated policies, which has to be verified with the owner signed in.
 - The content guard (`src/guard.tsx`) runs on the book page only (`/note`). The subject additions are free to print, save and share.
+
+## Cutover: closing direct public reads (prepared, not run)
+
+The published build reads through `/api/content`. `VITE_ALLOW_DIRECT_READS` (Vercel env, inlined at build time) controls whether a failed endpoint may still fall back to reading Supabase directly from the browser. Unset or `true` keeps that safety net; `false` turns it off.
+
+To close the direct public door:
+
+1. Set `VITE_ALLOW_DIRECT_READS=false` in the Vercel project env and redeploy `main`. Confirm the served bundle carries the flag off (the direct fallback is gone, and a failed endpoint shows the retry notice instead of empty pages).
+2. In Supabase SQL: `revoke select on public.modules, public.files, public.subjects from anon;`
+   `additions` is already authenticated-only through RLS (no anon policy), so nothing to do there.
+3. Verify: an anon REST call with the public key to those tables returns permission denied (42501); the site still renders every page through `/api/content`; a signed-in student still reads additions; the owner still reads and writes everything in the editor (his session is the authenticated role, untouched by this revoke).
+
+Rollback, one line: `grant select on public.modules, public.files, public.subjects to anon;` and set `VITE_ALLOW_DIRECT_READS=true` if the fallback should come back.
+
+What this does and does not buy: it closes direct public database access with the key that ships in the page, and it makes bulk retrieval go through a per-IP limit. It does not make visible material impossible to copy: a signed-in student can still read, select, print and save what they are allowed to see, and a phone camera beats every one of these controls.
