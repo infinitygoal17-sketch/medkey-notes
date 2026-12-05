@@ -67,20 +67,20 @@ export default function CubeWord({ host }: { host: HTMLElement }) {
             camera.left = -W / 2; camera.right = W / 2; camera.top = H / 2; camera.bottom = -H / 2; camera.updateProjectionMatrix();
             // sample the word
             const tw = Math.min(W * 0.9, 1000);
-            cell = Math.max(4, Math.round(tw / 104));
+            cell = Math.min(24, Math.max(6, Math.round(tw / 46)));
             const cols = Math.floor(W / cell), rows = Math.floor(H / cell);
             const off = document.createElement('canvas'); off.width = cols; off.height = rows;
             const g = off.getContext('2d', { willReadFrequently: true })!;
             let fs = rows * 0.7;
-            g.font = `800 ${fs}px Inter, "Helvetica Neue", Arial, sans-serif`;
+            g.font = `900 ${fs}px Inter, "Helvetica Neue", Arial, sans-serif`;
             const mw = g.measureText(WORD).width;
             fs = Math.min(fs * (cols * (tw / W)) / mw, rows * 0.55);
-            g.font = `800 ${fs}px Inter, "Helvetica Neue", Arial, sans-serif`;
+            g.font = `900 ${fs}px Inter, "Helvetica Neue", Arial, sans-serif`;
             g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000';
             g.fillText(WORD, cols / 2, rows / 2 + fs * 0.04);
             const data = g.getImageData(0, 0, cols, rows).data;
             const pts: number[] = [];
-            for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (data[(y * cols + x) * 4 + 3] > 110) pts.push(x, y);
+            for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (data[(y * cols + x) * 4 + 3] > 90) pts.push(x, y);
             N = pts.length / 2;
             px = new Float32Array(N); py = new Float32Array(N); rx = new Float32Array(N); ry = new Float32Array(N); heat = new Float32Array(N); seed = new Float32Array(N);
             const ox = (W - cols * cell) / 2, oy = (H - rows * cell) / 2;
@@ -134,7 +134,7 @@ export default function CubeWord({ host }: { host: HTMLElement }) {
                 ry[i] = by + h * (nx * 1.15);
                 dummy.position.set(px[i], py[i], h * cell * 1.6);
                 dummy.rotation.set(rx[i], ry[i], h * (s - 0.5) * 0.8);
-                const sc = cell * (0.86 + h * 0.1);
+                const sc = cell * (0.9 + h * 0.08);
                 dummy.scale.set(sc, sc, cell * 0.7);
                 dummy.updateMatrix();
                 mesh.setMatrixAt(i, dummy.matrix);
