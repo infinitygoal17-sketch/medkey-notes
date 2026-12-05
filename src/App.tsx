@@ -16,9 +16,9 @@ function CubeBand() {
         const id = w.requestIdleCallback ? w.requestIdleCallback(go, { timeout: 1800 }) : setTimeout(go, 900);
         return () => { w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id); };
     }, []);
-    return <section ref={setHost} className="mk-cubeband" aria-hidden="true">
+    return <div ref={setHost} className="mk-cubeband" aria-hidden="true">
         {on && host ? <React.Suspense fallback={null}><CubeWord host={host} /></React.Suspense> : null}
-    </section>;
+    </div>;
 }
 import { LangProvider, useI18n, fmtDate } from './i18n';
 
@@ -172,7 +172,6 @@ function Home({ c }: { c: Ctx }) {
             <h1><TextAnimation divideBy="word" delay={0.1}>{t('heroTitle')}</TextAnimation></h1>
             <motion.p className="mk-hero-sub" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.5, ease: 'easeOut' }}>{t('heroSub')}</motion.p>
         </section>
-        <CubeBand />
         <Marquee />
         <YearTabs n={n} setN={setN} />
         <div className="mk-head">
@@ -336,6 +335,7 @@ function Account({ c }: { c: Ctx }) {
             <span>{busy ? t('openingGoogle') : t('continueGoogle')}</span>
         </button>
         {err && <p className="mk-err" role="alert">{err}</p>}
+        <CubeBand />
     </section>;
 }
 

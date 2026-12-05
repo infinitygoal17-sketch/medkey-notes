@@ -28,7 +28,7 @@ export default function CubeWord({ host }: { host: HTMLElement }) {
         const canvas = ref.current!;
         const coarse = window.matchMedia('(hover: none)').matches;
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const auto = coarse || reduce;
+        const auto = coarse; // wave only where there is no pointer; with a mouse, only hover lights the cubes
         let renderer: WebGLRenderer;
         try { renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' }); }
         catch { return; }
@@ -54,7 +54,7 @@ export default function CubeWord({ host }: { host: HTMLElement }) {
         const readTheme = () => {
             const bg = cssColor('--bg', '#fbfaf6'); inkC = cssColor('--ink', '#12212f'); accC = cssColor('--acc', '#0a8f98');
             const dark = bg.getHSL({ h: 0, s: 0, l: 0 }).l < 0.4;
-            baseC = bg.clone().lerp(inkC, dark ? 0.15 : 0.085);
+            baseC = bg.clone().lerp(inkC, dark ? 0.2 : 0.16);
             (mat as any)._dark = dark;
         };
 
