@@ -13,6 +13,7 @@ import TextAnimation from './components/ui/staggerText';
 import { getSb, useSession, useCatalog, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { Prose } from './prose';
 import { ContentGuard } from './guard';
+import { VisitBeacon } from './visit';
 import { useBuildCheck } from './buildcheck';
 const CubeWord = React.lazy(() => import('./components/cube-word'));
 function CubeBand() {
@@ -746,6 +747,7 @@ function Shell() {
         </Routes>
         </motion.div>
         <ContentGuard />
+        <VisitBeacon />
         <footer className="mk-foot">
             <p>{t('footer')}</p>
             <p className="mk-foot-rights">

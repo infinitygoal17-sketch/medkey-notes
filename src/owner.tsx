@@ -246,6 +246,22 @@ export function Owner({ c }: { c: C }) {
     const subs = c.subjects.filter(x => x.year === year && x.module === slug);
     const hasGeneral = c.adds.some(a => a.year === year && a.module === slug && !a.subject_id);
     const input = useRef<HTMLInputElement>(null);
+    const [vis, setVis] = useState<{ visitors: number; views: number } | null>(null);
+    useEffect(() => {
+        let live = true;
+        (async () => {
+            try {
+                const { data } = await sb.auth.getSession();
+                const tok = data.session?.access_token;
+                if (!tok) return;
+                const r = await fetch('/api/visits', { headers: { Authorization: 'Bearer ' + tok } });
+                if (!r.ok) return;
+                const j = await r.json();
+                if (live) setVis({ visitors: Number(j.visitors) || 0, views: Number(j.views) || 0 });
+            } catch { /* the card stays empty rather than wrong */ }
+        })();
+        return () => { live = false; };
+    }, []);
     useEffect(() => { if (!ms.find(m => m.slug === slug)) setSlug(ms[0]?.slug ?? ''); }, [year, c.mods]);
     useEffect(() => { if (sub === 'general' ? !hasGeneral : !subs.find(x => x.id === sub)) setSub(subs[0]?.id ?? (hasGeneral ? 'general' : '')); }, [year, slug, c.subjects, c.adds]);
     if (!c.ready) return <p className="mk-empty">{t('loading')}</p>;
@@ -298,7 +314,7 @@ export function Owner({ c }: { c: C }) {
             { key: 'subjects', value: num(c.subjects.length), label: t('statSubjects'), chip: pctChip(c.subjects.filter(s => c.adds.some(a => a.subject_id === s.id)).length, c.subjects.length, 'statWithAdds') },
             { key: 'modules', value: num(c.mods.length), label: t('statModules'), chip: pctChip(c.mods.filter(m => c.files.some(f => f.year === m.year && f.module === m.slug)).length, c.mods.length, 'statWithNotes') },
             { key: 'adds', value: num(c.adds.length), label: t('statAdditions'), chip: pctChip(c.adds.filter(a => a.file_path).length, c.adds.length, 'statWithFile'), mute: !c.loading && c.adds.length === 0 },
-            { key: 'visitors', value: c.loading ? '—' : '0', label: t('statVisitors'), chip: t('statNoSource'), mute: true },
+            { key: 'visitors', value: vis ? String(vis.visitors) : '—', label: t('statVisitors'), chip: vis ? t('statViews', { n: vis.views }) : '—', mute: !vis },
         ]} />
         <div className="mk-step"><b>1</b><div><span className="mk-lab">{t('stepYear')}</span>
             <div className="mk-yrs">{YEARS.map(n => <button key={n} type="button" className={`mk-tab mk-tab-s${n === year ? ' is-on' : ''}`} onClick={() => setYear(n)}><b>{n}</b></button>)}</div></div></div>
