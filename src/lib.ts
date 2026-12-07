@@ -4,7 +4,14 @@ export const getSb = () => import('./sb').then(m => m.sb);
 
 export type Mod = { id: string; year: number; slug: string; name: string; position: number };
 export type Subject = { id: string; year: number; module: string; name: string; position: number; created_at: string };
-export type Addition = { subject_id?: string | null; id: string; year: number; module: string; title: string; color: string | null; importance: number; body_html: string; file_path: string | null; file_name: string | null; file_size: number | null; position: number; created_at: string; updated_at: string };
+/* What an update is, not just that it exists. */
+export type UpdateKind = 'questions' | 'correction' | 'removed' | 'new';
+/* One corrected question: the question, what it now says, and why it changed. */
+export type UpdateItem = { q?: string; t?: string; r?: string };
+export type Addition = { subject_id?: string | null; id: string; year: number; module: string; title: string; kind?: UpdateKind | null; reason?: string | null; items?: UpdateItem[] | null; color: string | null; importance: number; body_html: string; file_path: string | null; file_name: string | null; file_size: number | null; position: number; created_at: string; updated_at: string };
+/* Rows written before the kinds migration have no kind: they were extra material. */
+export const kindOf = (a: Addition): UpdateKind => (a.kind ?? 'new');
+export const itemsOf = (a: Addition): UpdateItem[] => (Array.isArray(a.items) ? a.items.filter(x => x && (x.q || x.t || x.r)) : []);
 export const COLORS = ['#0a8f98', '#3b6fd8', '#7a4fd1', '#d6456b', '#e4572e', '#d99a14', '#2f9e63'];
 export const IMPORTANCE = ['', 'Important', 'More important', 'Very important'];
 export type FileRow = { id: string; year: number; module: string; kind: 'note' | 'addition'; title: string; path: string; size: number | null; created_at: string };

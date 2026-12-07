@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { sb } from './sb';
-import { fmtSize, COLORS, type Mod, type FileRow, type Addition, type Subject } from './lib';
+import { fmtSize, kindOf, itemsOf, type Mod, type FileRow, type Addition, type Subject, type UpdateKind, type UpdateItem } from './lib';
+import { KIND_ORDER, KIND_LABEL, KIND_DESC, KindIcon, kindStyle } from './kinds';
 import { RichEditor } from './rich';
 import { useI18n, fmtDate } from './i18n';
 import { GlassStats } from './components/glass-stats';
@@ -18,18 +19,27 @@ function Imp({ level }: { level: number }) {
     return <span className={`mk-imp mk-imp-${level}`}><i>{[0, 1, 2].map(k => <u key={k} className={k < level ? 'on' : ''} />)}</i>{d.imp[level]}</span>;
 }
 
-function AdditionEditor({ year, slug, subjectId, initial, minPos, onDone }: { year: number; slug: string; subjectId: string | null; initial: Addition | null; minPos: number; onDone: (saved: boolean) => void }) {
+export function AdditionEditor({ year, slug, subjectId, initial, minPos, onDone }: { year: number; slug: string; subjectId: string | null; initial: Addition | null; minPos: number; onDone: (saved: boolean) => void }) {
     const { t, d } = useI18n();
     const [title, setTitle] = useState(initial?.title ?? '');
-    const [color, setColor] = useState<string | null>(initial?.color ?? null);
+    /* A correction is the common case, so the picker opens on it. Nothing is saved
+       without the admin seeing the four kinds first. */
+    const [kind, setKind] = useState<UpdateKind>(initial?.kind ?? 'questions');
+    const [reason, setReason] = useState(initial?.reason ?? '');
+    const [rows, setRows] = useState<UpdateItem[]>(() => (itemsOf(initial ?? ({} as Addition)).length ? itemsOf(initial!) : [{ q: '', t: '', r: '' }]));
     const [imp, setImp] = useState(initial?.importance ?? 0);
     const [html, setHtml] = useState(initial?.body_html ?? '');
     const [file, setFile] = useState<File | null>(null);
     const [removeFile, setRemoveFile] = useState(false);
     const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
     const fin = useRef<HTMLInputElement>(null);
+    const filled = rows
+        .map(x => ({ q: (x.q ?? '').trim(), t: (x.t ?? '').trim(), r: (x.r ?? '').trim() }))
+        .filter(x => x.q || x.t || x.r);
+    const setRow = (i: number, patch: Partial<UpdateItem>) => setRows(r => r.map((x, k) => (k === i ? { ...x, ...patch } : x)));
     const save = async () => {
         if (!title.trim()) { setMsg(t('needTitle')); return; }
+        if (kind === 'questions' && filled.length === 0 && !html.trim()) { setMsg(t('needQuestions')); return; }
         setBusy(true); setMsg('');
         let file_path = initial?.file_path ?? null, file_name = initial?.file_name ?? null, file_size = initial?.file_size ?? null;
         if ((removeFile || file) && file_path) { await sb.storage.from('additions').remove([file_path]); file_path = file_name = null; file_size = null; }
@@ -39,7 +49,12 @@ function AdditionEditor({ year, slug, subjectId, initial, minPos, onDone }: { ye
             if (up.error) { setMsg(t('uploadFailed') + up.error.message); setBusy(false); return; }
             file_path = p; file_name = file.name; file_size = file.size;
         }
-        const row = { year, module: slug, ...(initial ? {} : { subject_id: subjectId }), title: title.trim(), color, importance: imp, body_html: html, file_path, file_name, file_size };
+        const row = {
+            year, module: slug, ...(initial ? {} : { subject_id: subjectId }),
+            title: title.trim(), kind, reason: reason.trim(),
+            items: kind === 'questions' ? filled : [],
+            importance: imp, body_html: html, file_path, file_name, file_size,
+        };
         const r = initial
             ? await sb.from('additions').update({ ...row, updated_at: new Date().toISOString() }).eq('id', initial.id)
             : await sb.from('additions').insert({ ...row, position: minPos - 1 });
@@ -48,12 +63,28 @@ function AdditionEditor({ year, slug, subjectId, initial, minPos, onDone }: { ye
     };
     return <div className="mk-edit">
         <h2 className="mk-sub">{initial ? t('editorEdit') : t('editorNew')}</h2>
-        <label className="mk-fld"><span>{t('fTitle')}</span><input value={title} onChange={e => setTitle(e.target.value)} placeholder={t('titlePh')} /></label>
-        <div className="mk-fld"><span>{t('fColor')} <small>{t('optional')}</small></span>
-            <div className="mk-swatches" role="radiogroup" aria-label={t('fColor')}>
-                <button type="button" role="radio" aria-checked={!color} className={`mk-sw mk-sw-none${!color ? ' is-on' : ''}`} onClick={() => setColor(null)} aria-label={t('noColor')}>∅</button>
-                {COLORS.map(c => <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={c} className={`mk-sw${color === c ? ' is-on' : ''}`} style={{ background: c }} onClick={() => setColor(c)} />)}
+        <div className="mk-fld"><span>{t('editorKind')} <small>{t('kindHint')}</small></span>
+            <div className="mk-kinds" role="radiogroup" aria-label={t('editorKind')}>
+                {KIND_ORDER.map(k => <button key={k} type="button" role="radio" aria-checked={kind === k}
+                    className={`mk-kind${kind === k ? ' is-on' : ''}`} style={kindStyle(k)} onClick={() => setKind(k)}>
+                    <span className="mk-kind-ic"><KindIcon kind={k} size={18} /></span>
+                    <b>{t(KIND_LABEL[k])}</b>
+                    <small>{t(KIND_DESC[k])}</small>
+                </button>)}
             </div></div>
+        <label className="mk-fld"><span>{t('fTitle')}</span><input value={title} onChange={e => setTitle(e.target.value)} placeholder={t('titlePh')} /></label>
+        {kind === 'questions' && <div className="mk-fld"><span>{t('editorQuestions')} <small>{t('editorQuestionsHint')}</small></span>
+            <div className="mk-qrows">
+                {rows.map((x, i) => <div className="mk-qrow" key={i}>
+                    <input className="mk-qin" value={x.q ?? ''} aria-label={t('itemQ')} placeholder={t('itemQPh')} onChange={e => setRow(i, { q: e.target.value })} />
+                    <textarea className="mk-qta" rows={2} value={x.t ?? ''} aria-label={t('itemFix')} placeholder={t('itemFixPh')} onChange={e => setRow(i, { t: e.target.value })} />
+                    <textarea className="mk-qta mk-qwhy" rows={1} value={x.r ?? ''} aria-label={t('itemWhy')} placeholder={t('itemWhyPh')} onChange={e => setRow(i, { r: e.target.value })} />
+                    <button type="button" className="mk-qdel" aria-label={t('removeRow')} title={t('removeRow')}
+                        onClick={() => setRows(r => (r.length > 1 ? r.filter((_, k) => k !== i) : [{ q: '', t: '', r: '' }]))}>✕</button>
+                </div>)}
+                <button type="button" className="mk-btn mk-btn-add mk-qadd" onClick={() => setRows(r => [...r, { q: '', t: '', r: '' }])}>{t('addQuestion')}</button>
+            </div></div>}
+        <label className="mk-fld"><span>{kind === 'questions' ? t('editorNote') : t('editorReason')}</span><textarea className="mk-reason-in" rows={2} value={reason} placeholder={t('reasonPh')} onChange={e => setReason(e.target.value)} /></label>
         <div className="mk-fld"><span>{t('fImp')}</span>
             <div className="mk-mode" role="radiogroup">
                 {[0, 1, 2, 3].map(k => <button key={k} type="button" role="radio" aria-checked={imp === k} className={imp === k ? 'is-on' : ''} onClick={() => setImp(k)}>{k ? d.imp[k] : t('normal')}</button>)}
@@ -201,7 +232,7 @@ function AdditionsAdmin({ c, year, slug, subjectId }: { c: C; year: number; slug
     const cardBody = (a: Addition, i: number, ghost = false) => <>
         <button type="button" className="mk-grip" aria-label={t('dragReorder')} title={t('dragReorder')} tabIndex={ghost ? -1 : 0} aria-hidden={ghost || undefined} onPointerDown={ghost ? undefined : e => onGripDown(e, a)}>{grip}</button>
         <span className="mk-ord-strip" />
-        <div className="mk-ord-main"><b>{a.title}</b><span><Imp level={a.importance} /><small>{fmtDate(a.created_at, lang)}{a.file_path ? t('fileAttached') : ''}</small></span></div>
+        <div className="mk-ord-main"><b>{a.title}</b><span><span className="mk-ord-kind" style={kindStyle(kindOf(a))}><KindIcon kind={kindOf(a)} size={13} />{t(KIND_LABEL[kindOf(a)])}</span><Imp level={a.importance} /><small>{fmtDate(a.created_at, lang)}{a.file_path ? t('fileAttached') : ''}</small></span></div>
         <div className="mk-ord-btns">
             <button type="button" aria-label={t('moveUp')} disabled={ghost || i === 0} tabIndex={ghost ? -1 : 0} onClick={() => move(i, -1)}>▲</button>
             <button type="button" aria-label={t('moveDown')} disabled={ghost || i === items.length - 1} tabIndex={ghost ? -1 : 0} onClick={() => move(i, 1)}>▼</button>

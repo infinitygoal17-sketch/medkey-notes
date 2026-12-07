@@ -10,7 +10,8 @@ import logoSandDark from './photos/logo-sand-dark.webp';
 import logoWhitePurple from './photos/logo-white-purple.webp';
 import PulseShelf from './components/pulse-shelf';
 import TextAnimation from './components/ui/staggerText';
-import { getSb, useSession, useCatalog, openAttachment, fmtSize, type Mod, type FileRow, type Addition, type Subject } from './lib';
+import { getSb, useSession, useCatalog, openAttachment, fmtSize, kindOf, itemsOf, type Mod, type FileRow, type Addition, type Subject } from './lib';
+import { UpdatesList, KindBadge, ReasonBlock, QList } from './updates';
 import { Prose } from './prose';
 import { ContentGuard } from './guard';
 import { VisitBeacon } from './visit';
@@ -399,32 +400,6 @@ function Badge({ level }: { level: number }) {
     return <span className={`mk-imp mk-imp-${level}`}><i>{[0, 1, 2].map(k => <u key={k} className={k < level ? 'on' : ''} />)}</i>{d.imp[level]}</span>;
 }
 
-function AdditionItem({ a, i, open, onToggle }: { a: Addition; i: number; open: boolean; onToggle: (el: HTMLElement) => void }) {
-    const { t, lang } = useI18n();
-    const snippet = plainText(a.body_html).slice(0, 130);
-    const pid = `mk-acc-p-${a.id}`;
-    return <motion.div className={`mk-acc${open ? ' is-open' : ''}`} style={{ ['--tone' as any]: a.color || 'var(--line)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 + i * 0.06, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
-        <button type="button" className="mk-add" aria-expanded={open} aria-controls={pid} onClick={e => onToggle(e.currentTarget)}>
-            <span className="mk-add-body">
-                <span className="mk-add-top"><small>{fmtDate(a.created_at, lang)}</small><Badge level={a.importance} />{a.file_path && <span className="mk-clip">{t('pdfAttached')}</span>}</span>
-                <span className="mk-add-t">{a.title}</span>
-                {snippet && !open && <span className="mk-add-s">{snippet}{snippet.length >= 130 ? '…' : ''}</span>}
-            </span>
-            <span className="mk-add-go" aria-hidden="true" />
-        </button>
-        {open && <div className="mk-acc-p" id={pid} role="region" aria-label={a.title}>
-            {a.file_path && <button type="button" className="mk-btn mk-btn-note mk-attach" onClick={() => openAttachment(a.file_path!)}>
-                {t('openFile')}{a.file_name ? ` · ${a.file_name}` : ''}{a.file_size ? ` · ${fmtSize(a.file_size)}` : ''}
-            </button>}
-            {a.body_html ? <Prose html={a.body_html} /> : !a.file_path && <p className="mk-empty">{t('noContent')}</p>}
-        </div>}
-    </motion.div>;
-}
-
-function plainText(html: string) {
-    return (new DOMParser().parseFromString(html.replace(/<\/(p|h2|h3|li|blockquote|ul|ol)>|<br\s*\/?>|<hr\s*\/?>/gi, ' '), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
-}
-
 function Gate({ next }: { next: string }) {
     const { t } = useI18n();
     return <div className="mk-gate">
@@ -434,26 +409,24 @@ function Gate({ next }: { next: string }) {
 }
 
 function AdditionsPage({ m, c, sid }: { m: Mod; c: Ctx; sid?: string }) {
-    const { t, d } = useI18n();
+    const { t, d, lang } = useI18n();
     const subj = sid ? c.subjects.find(x => x.id === sid) : undefined;
     const items = c.adds.filter(a => a.year === m.year && a.module === m.slug && (sid ? a.subject_id === sid : !a.subject_id));
     const here = sid ? `/year/${m.year}/${m.slug}/subjects/${sid}` : `/year/${m.year}/${m.slug}/additions`;
-    const [openId, setOpenId] = useState<string | null>(null);
-    const toggle = (id: string, el: HTMLElement) => {
-        const opening = openId !== id;
-        setOpenId(opening ? id : null);
-        if (opening) requestAnimationFrame(() => { const r = el.getBoundingClientRect(); if (r.top < 70 || r.top > window.innerHeight * 0.6) window.scrollTo({ top: window.scrollY + r.top - 80, behavior: 'smooth' }); });
-    };
+    /* The newest change in this list, so a student who comes back knows at a glance
+       whether anything moved since last time. */
+    const latest = items.reduce((max, a) => Math.max(max, +new Date(a.updated_at || a.created_at)), 0);
     if (sid && !subj) return <p className="mk-empty">{c.loading ? t('loading') : t('notFoundSubject')}</p>;
     return <>
         <section className="mk-hero mk-hero-s">
             <p className="mk-kick">{t('subjectKicker', { y: d.yearName[m.year], n: m.name })}</p>
             <h1>{subj ? subj.name : t('generalSubject')}</h1>
             <p className="mk-lede">{subj ? t('additionsLede') : t('generalSubjectSub')}</p>
+            {items.length > 0 && <p className="mk-ulatest">{t('updatedOn', { d: fmtDate(new Date(latest).toISOString(), lang) })}</p>}
         </section>
         {!c.ready ? <p className="mk-empty">{t('loading')}</p> : !c.email ? <Gate next={here} /> :
             items.length === 0 ? <p className="mk-empty"><Flatline />{t('noneYet')}</p> :
-            <div className="mk-adds">{items.map((a, i) => <AdditionItem key={a.id} a={a} i={i} open={openId === a.id} onToggle={el => toggle(a.id, el)} />)}</div>}
+            <UpdatesList items={items} />}
         <p className="mk-back"><Link to={`/year/${m.year}/${m.slug}`}><span className="mk-arw" />{t('backTo', { name: m.name })}</Link></p>
     </>;
 }
@@ -465,14 +438,17 @@ function AdditionPage({ m, c, id }: { m: Mod; c: Ctx; id: string }) {
     if (!c.ready) return <p className="mk-empty">{t('loading')}</p>;
     if (!c.email) return <Gate next={here} />;
     if (!a) return <p className="mk-empty">{c.loading ? t('loading') : t('notFoundAdd')}</p>;
+    const items = itemsOf(a);
+    const reason = (a.reason ?? '').trim();
     return <article className="mk-article">
         <p className="mk-kick">{m.name} · {t('addTitle')}</p>
         <h1>{a.title}</h1>
-        <div className="mk-art-meta"><Badge level={a.importance} /><small>{fmtDate(a.created_at, lang)}</small></div>
+        <div className="mk-art-meta"><KindBadge kind={kindOf(a)} /><Badge level={a.importance} /><small>{fmtDate(a.created_at, lang)}</small></div>
+        {kindOf(a) === 'questions' ? <><QList items={items} /><ReasonBlock text={reason} /></> : <ReasonBlock text={reason} />}
         {a.file_path && <button type="button" className="mk-btn mk-btn-note mk-attach" onClick={() => openAttachment(a.file_path!)}>
             {t('openFile')}{a.file_name ? ` · ${a.file_name}` : ''}{a.file_size ? ` · ${fmtSize(a.file_size)}` : ''}
         </button>}
-        {a.body_html ? <Prose html={a.body_html} /> : !a.file_path && <p className="mk-empty">{t('noContent')}</p>}
+        {a.body_html ? <Prose html={a.body_html} /> : (!a.file_path && !items.length && !reason) && <p className="mk-empty">{t('noContent')}</p>}
         <p className="mk-back"><Link to={a.subject_id ? `/year/${m.year}/${m.slug}/subjects/${a.subject_id}` : `/year/${m.year}/${m.slug}/additions`}><span className="mk-arw" />{t('allAdditions')}</Link></p>
     </article>;
 }
