@@ -1338,3 +1338,19 @@ html[lang='ar'] .mk-ord-kind { font-size: 12px; }
     .mk-upanel { animation: none; }
     .mk-urow { opacity: 1 !important; transform: none !important; }
 }
+
+/* ---------- the marquee strip: clearer to read, still quiet ---------- */
+/* Colour and edge fade only: the text is mixed toward the page ink instead of sitting
+   on the muted grey, and the fade at each end starts later so less of the strip is
+   lost to it. Nothing here changes size, weight, spacing or the travel. */
+.mk-marq-track span { color: color-mix(in srgb, var(--ink) 78%, var(--mute)); }
+.mk-marq {
+    -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+    -webkit-mask-size: 100% 1px, 100% 1px, 100% 100%;
+    -webkit-mask-position: top, bottom, 0 0;
+    -webkit-mask-repeat: no-repeat;
+    mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+    mask-size: 100% 1px, 100% 1px, 100% 100%;
+    mask-position: top, bottom, 0 0;
+    mask-repeat: no-repeat;
+}
