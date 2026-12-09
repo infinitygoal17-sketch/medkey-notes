@@ -284,7 +284,6 @@ function ModuleCard({ m, i, c }: { m: Mod; i: number; c: Ctx }) {
     const subs = c.subjects.filter(x => x.year === m.year && x.module === m.slug).length;
     return <motion.article className="mk-mod" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 + i * 0.06, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
         <Link to={`/year/${m.year}/${m.slug}`} className="mk-mod-main">
-            <span className="mk-mod-n">{pad(i + 1)}</span>
             <span className="mk-mod-body">
                 <span className="mk-mod-t">{m.name}</span>
                 {subs > 0 && <span className="mk-mod-meta">{t('cardSubjects', { n: subs })}</span>}

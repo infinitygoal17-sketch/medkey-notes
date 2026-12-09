@@ -1660,3 +1660,16 @@ html[lang='en'] .mk-hero-v2 h1 { font-size: clamp(32px, 3.7vw, 46px); line-heigh
     .mk-facts { margin-top: 18px; gap: 6px; }
     .mk-fact { font-size: 13.5px; padding: 6px 11px; }
 }
+
+/* ---- v3.8: room above the mark, and no numbering in the rows ----
+   The logo file is drawn flush to its own top edge, so it needs distance from
+   the viewport edge to stop reading as cropped by the page. */
+.mk-bar { padding: 18px 0 12px; }
+.mk-mark img { height: 40px; }
+@media (max-width: 560px) {
+    .mk-bar { padding: 14px 0 10px; }
+    .mk-mark img { height: 34px; }
+}
+/* the row already carries its actions, so the number goes: it never sat on the
+   same line for every card and added nothing the row did not already say */
+.mk-mod-n { display: none; }
