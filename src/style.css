@@ -1354,3 +1354,37 @@ html[lang='ar'] .mk-ord-kind { font-size: 12px; }
     mask-position: top, bottom, 0 0;
     mask-repeat: no-repeat;
 }
+
+/* ---------- "what is this" block, under the module list ----------
+   Built from the same parts as the rest of the page: the card material of
+   .mk-gate, the muted body colour, and the accent-soft chips. Nothing here
+   hardcodes a colour, so every theme, dark included, comes out right. */
+.mk-what {
+    margin: 14px 0 0; padding: 24px 22px;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.mk-what h2 { margin: 0 0 10px; font-size: 23px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+html[lang='ar'] .mk-what h2 { font-weight: 400; font-size: 25px; letter-spacing: 0; }
+.mk-what p { margin: 0; color: var(--mute); font-size: 15.5px; line-height: 1.85; }
+.mk-steps { list-style: none; margin: 16px 0 0; padding: 0; }
+.mk-steps li {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--line);
+}
+.mk-steps li:last-child { border-bottom: 0; padding-bottom: 0; }
+.mk-steps li b { font-weight: 500; font-size: 15.5px; color: var(--ink); }
+.mk-steps li span {
+    flex: none; width: 30px; height: 30px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--acc-soft); color: var(--acc-text);
+    font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+@media (max-width: 560px) {
+    .mk-what { padding: 20px 16px; }
+    .mk-what h2 { font-size: 21px; }
+    html[lang='ar'] .mk-what h2 { font-size: 23px; }
+    .mk-what p { font-size: 15px; }
+    .mk-steps li { padding: 11px 0; gap: 10px; }
+    .mk-steps li b { font-size: 15px; }
+    .mk-steps li span { width: 28px; height: 28px; }
+}

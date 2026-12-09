@@ -378,6 +378,13 @@ function Home({ c }: { c: Ctx }) {
         </div>
         <List n={n} c={c} />
         <p className="mk-legend">{t('legend')}</p>
+        <section className="mk-what">
+            <h2>{t('whatTitle')}</h2>
+            <p>{t('whatBody')}</p>
+            <ol className="mk-steps">
+                {d.steps.map((s, i) => <li key={i}><span aria-hidden="true">{i + 1}</span><b>{s}</b></li>)}
+            </ol>
+        </section>
         <p className="mk-tg">
             <a href="https://t.me/+HAA-hAt3U4NkYjBk" target="_blank" rel="noreferrer">{t('tgGroup')}</a>
             <span aria-hidden="true">·</span>
