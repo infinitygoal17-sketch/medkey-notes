@@ -377,7 +377,6 @@ function Home({ c }: { c: Ctx }) {
             <span>{count ? t('modulesCount', { n: count }) : t('comingSoon')}</span>
         </div>
         <List n={n} c={c} />
-        <p className="mk-legend">{t('legend')}</p>
         <section className="mk-what">
             <h2>{t('whatTitle')}</h2>
             <p>{t('whatBody')}</p>

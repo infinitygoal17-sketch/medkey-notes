@@ -1388,3 +1388,7 @@ html[lang='ar'] .mk-what h2 { font-weight: 400; font-size: 25px; letter-spacing:
     .mk-steps li b { font-size: 15px; }
     .mk-steps li span { width: 28px; height: 28px; }
 }
+
+/* The teal strip that used to sit here is gone: the block above carries the same
+   message, so it takes the spacing the strip had. */
+.mk-what { margin-top: 22px; }
