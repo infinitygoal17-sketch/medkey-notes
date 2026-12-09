@@ -1643,3 +1643,20 @@ html[lang='en'] .mk-hero-v2 h1 { font-size: clamp(32px, 3.7vw, 46px); line-heigh
 /* ---- v3.6: the product sits in the first screen; the explainer follows it ---- */
 .mk-tabs { margin-top: 10px; }
 .mk-what { margin: 34px 0 26px; }
+
+/* ---- v3.7: the hero stacks on small screens ----
+   The two-column grid was never collapsed below 900px, so on a phone the
+   headline sat in a ~180px column and its words were clipped. */
+@media (max-width: 860px) {
+    .mk-hero-v2 { grid-template-columns: 1fr; gap: 6px; padding: 20px 0 8px; }
+    .mk-hero-art { justify-content: flex-start; margin-top: 4px; }
+    .mk-hero-art .mk-art { max-width: 190px; }
+    .mk-hero-art::before { inset: 8% 26%; }
+    html[lang='ar'] .mk-hero-v2 h1 { font-size: clamp(31px, 7.6vw, 42px); line-height: 1.28; }
+    .mk-hero-v2 .mk-hero-sub { margin-top: 14px; max-width: none; }
+}
+@media (max-width: 560px) {
+    .mk-hero-art .mk-art { max-width: 150px; }
+    .mk-facts { margin-top: 18px; gap: 6px; }
+    .mk-fact { font-size: 13.5px; padding: 6px 11px; }
+}
