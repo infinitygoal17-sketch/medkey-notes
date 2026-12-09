@@ -1354,3 +1354,278 @@ html[lang='ar'] .mk-ord-kind { font-size: 12px; }
     mask-position: top, bottom, 0 0;
     mask-repeat: no-repeat;
 }
+
+/* ==========================================================================
+   v3: warm paper, one strong accent, real cards
+   The default light theme is now a warm paper ground with a deep ink-teal
+   accent. Only the ground and the type scale change for the other palettes.
+   ========================================================================== */
+:root {
+    --bg: #faf6ee;
+    --card: #ffffff;
+    --card-solid: #ffffff;
+    --ink: #18211f;
+    --mute: #5f645d;
+    --line: #e7dfd0;
+    --acc: #0c7a6c;
+    --acc-ink: #ffffff;
+    --acc-soft: #e9f1ec;
+    --acc-surface: #0a5f55;
+    --acc-surface-ink: #ffffff;
+    --acc-btn: var(--acc-surface);
+    --acc-btn-ink: #ffffff;
+    --acc-text: #0a5f55;
+    --radius: 18px;
+}
+/* A warm wash at the top of the page so the paper is not flat white.
+   Scoped to the light themes; the dark ones keep a plain ground. */
+html:not([data-theme]) body,
+html[data-theme='sand'] body,
+html[data-theme='purple'] body {
+    background-image: radial-gradient(1100px 520px at 72% -12%, color-mix(in srgb, var(--acc) 8%, transparent), transparent 68%);
+    background-repeat: no-repeat;
+}
+
+/* wider page, so the hero has room to breathe on a big screen */
+.mk-root { max-width: 1080px; padding: 0 24px 48px; }
+
+/* ---- hero: two columns, the drawing beside the words ---- */
+.mk-hero-v2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
+    align-items: center;
+    gap: 44px;
+    padding: 52px 0 38px;
+}
+.mk-hero-copy { min-width: 0; }
+.mk-hero-art { display: flex; justify-content: center; min-width: 0; }
+.mk-hero-art .mk-art { width: 100%; max-width: 400px; height: auto; display: block; }
+.mk-hero-v2 h1 { font-size: clamp(40px, 5.4vw, 66px); line-height: 1.04; letter-spacing: -.032em; }
+html[lang='ar'] .mk-hero-v2 h1 { font-size: clamp(36px, 5vw, 62px); line-height: 1.22; letter-spacing: 0; }
+.mk-hero-v2 .mk-kick { font-size: 13px; letter-spacing: .12em; }
+html[lang='ar'] .mk-hero-v2 .mk-kick { font-size: 14.5px; letter-spacing: 0; }
+.mk-hero-v2 .mk-hero-sub {
+    margin-top: 18px; max-width: 36ch; font-size: 18px; line-height: 1.7;
+    color: color-mix(in srgb, var(--ink) 74%, var(--bg));
+}
+html[lang='ar'] .mk-hero-v2 .mk-hero-sub { font-size: 19px; line-height: 1.9; }
+
+/* the three facts that used to scroll past in the ticker */
+.mk-facts { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.mk-fact {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--card); font-size: 14.5px; line-height: 1.4; color: var(--ink);
+    box-shadow: 0 1px 0 rgba(24, 33, 31, .03);
+}
+html[lang='ar'] .mk-fact { font-size: 15px; }
+.mk-fact-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex: none; }
+
+/* ---- what is this ---- */
+.mk-what {
+    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 28px; align-items: center;
+    margin: 4px 0 30px; padding: 24px 26px;
+    border: 1px solid var(--line); border-radius: 22px; background: var(--card);
+    box-shadow: 0 26px 44px -42px rgba(24, 33, 31, .55);
+}
+.mk-what h2 { margin: 0 0 8px; font-size: 22px; line-height: 1.3; }
+.mk-what p { margin: 0; font-size: 16px; line-height: 1.75; color: var(--mute); max-width: 54ch; }
+html[lang='ar'] .mk-what h2 { font-size: 24px; font-weight: 400; }
+html[lang='ar'] .mk-what p { font-size: 16.5px; line-height: 1.9; }
+.mk-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mk-steps li { display: flex; align-items: center; gap: 12px; font-size: 15.5px; color: var(--ink); }
+.mk-steps span {
+    width: 27px; height: 27px; border-radius: 50%; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--acc-soft); color: var(--acc-text);
+    font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+
+/* ---- year tabs ---- */
+.mk-tabs { border-bottom: 1px solid var(--line); gap: 0; }
+.mk-tab { min-height: 78px; padding: 6px 4px 12px; }
+.mk-tab b { font-size: clamp(24px, 4.2vw, 34px); color: color-mix(in srgb, var(--ink) 40%, var(--bg)); }
+.mk-tab.is-on b { color: var(--acc-text); }
+.mk-tab small { font-size: 12.5px; color: var(--mute); }
+html[lang='ar'] .mk-tab small { font-size: 13px; }
+.mk-tab.is-soon b { color: color-mix(in srgb, var(--ink) 20%, var(--bg)); }
+.mk-tab.is-soon small { color: color-mix(in srgb, var(--mute) 62%, var(--bg)); }
+.mk-tab-line { height: 3px; background: var(--acc); }
+
+/* ---- module cards: depth, one clear primary action ---- */
+.mk-list { display: grid; gap: 12px; border-bottom: 0; }
+.mk-mod {
+    display: flex; align-items: center; gap: 16px; overflow: visible;
+    padding: 16px 18px; border: 1px solid var(--line); border-radius: 20px;
+    background: var(--card);
+    box-shadow: 0 1px 0 rgba(24, 33, 31, .03), 0 18px 30px -30px rgba(24, 33, 31, .45);
+    transition: transform .22s cubic-bezier(.22, 1, .36, 1), box-shadow .22s, border-color .22s;
+}
+.mk-mod::before { display: none; }
+.mk-mod:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--acc) 40%, var(--line));
+    box-shadow: 0 26px 44px -30px rgba(24, 33, 31, .55);
+}
+.mk-mod-main { display: flex; align-items: center; gap: 14px; flex: 1 1 auto; min-width: 0; }
+.mk-mod-n { min-width: 24px; font-size: 13px; font-weight: 700; color: var(--acc-text); font-variant-numeric: tabular-nums; }
+.mk-mod-n::after { display: none; }
+.mk-mod-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mk-mod-t { font-size: clamp(19px, 2.1vw, 24px); font-weight: 600; line-height: 1.3; }
+html[lang='ar'] .mk-mod-t { font-size: clamp(20px, 2.2vw, 25px); font-weight: 400; }
+.mk-mod:hover .mk-mod-t { transform: none; color: var(--ink); }
+.mk-mod-meta { font-size: 13.5px; color: var(--mute); }
+.mk-mod-actions { display: flex; gap: 8px; flex: none; margin-inline-start: auto; }
+.mk-btn-primary { background: var(--acc-btn); border: 1px solid var(--acc-btn); color: var(--acc-btn-ink) !important; }
+.mk-btn-primary:hover { background: color-mix(in srgb, var(--acc-btn) 86%, #000); border-color: transparent; }
+.mk-btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--ink) !important; }
+.mk-btn-ghost:hover { border-color: color-mix(in srgb, var(--ink) 45%, var(--line)); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+
+/* ---- empty states: calm, not an error ---- */
+.mk-empty {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin: 22px 0; padding: 24px 20px; text-align: center;
+    border: 1px dashed var(--line); border-radius: 18px;
+    background: color-mix(in srgb, var(--card) 55%, transparent);
+    color: var(--mute); font-size: 16px; line-height: 1.7;
+}
+.mk-empty .mk-flat { width: 34px; height: 12px; opacity: .55; }
+.mk-empty .mk-flat path { stroke: var(--acc); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- footer ---- */
+.mk-foot {
+    margin: 52px 0 0; padding-top: 20px; border-top: 1px solid var(--line);
+    font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--mute);
+}
+.mk-foot-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
+.mk-foot-brand { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+.mk-foot-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.mk-foot-links a { display: inline-flex; align-items: center; min-height: 32px; color: var(--acc-text); font-weight: 600; }
+.mk-foot-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mk-foot-fine { margin: 10px 0 0 !important; font-size: 13px; line-height: 1.7; color: var(--mute); }
+html[lang='ar'] .mk-foot-fine { font-size: 14px; }
+.mk-foot-sign { font-size: 15px; color: var(--ink); }
+
+/* ---- the drawn notebook ---- */
+.mk-art-ground { fill: color-mix(in srgb, var(--ink) 10%, transparent); }
+.mk-art-cover { stroke: color-mix(in srgb, var(--ink) 12%, transparent); stroke-width: 1; }
+.mk-cover-a { stop-color: color-mix(in srgb, var(--acc) 6%, #fffdf8); }
+.mk-cover-b { stop-color: color-mix(in srgb, var(--acc) 15%, #f4ecdd); }
+.mk-art-back { fill: color-mix(in srgb, var(--acc) 18%, #efe6d6); }
+.mk-art-back-spine { fill: color-mix(in srgb, var(--acc) 45%, #d9cdb8); }
+.mk-art-pages { fill: #fffdf9; }
+.mk-spine-a { stop-color: color-mix(in srgb, var(--acc) 92%, #000); }
+.mk-spine-b { stop-color: var(--acc-surface); }
+.mk-art-spine-line { fill: rgba(255, 255, 255, .28); }
+.mk-art-bar { fill: color-mix(in srgb, var(--ink) 82%, transparent); }
+.mk-art-bar-soft { fill: color-mix(in srgb, var(--ink) 26%, transparent); }
+.mk-art-rule { fill: var(--acc); }
+.mk-art-ribbon { fill: color-mix(in srgb, var(--acc) 78%, #ffffff); }
+.mk-art-slip { fill: #ffffff; stroke: color-mix(in srgb, var(--ink) 10%, transparent); stroke-width: 1; }
+.mk-art-slip-tab { fill: var(--acc); }
+.mk-art-check-bg { fill: var(--acc-soft); }
+.mk-art-check { fill: none; stroke: var(--acc-text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- small screens ---- */
+@media (max-width: 900px) {
+    .mk-hero-v2 { grid-template-columns: 1fr; gap: 14px; padding: 22px 0 18px; }
+    .mk-hero-art { order: 2; }
+    .mk-hero-art .mk-art { max-width: 230px; }
+    .mk-what { grid-template-columns: 1fr; gap: 18px; padding: 20px; margin-bottom: 24px; }
+}
+@media (max-width: 560px) {
+    .mk-root { padding: 0 16px 40px; }
+    .mk-hero-v2 { padding: 16px 0 12px; gap: 10px; }
+    .mk-hero-v2 h1 { font-size: clamp(32px, 9vw, 40px); }
+    html[lang='ar'] .mk-hero-v2 h1 { font-size: clamp(32px, 9.2vw, 42px); }
+    .mk-hero-v2 .mk-hero-sub { margin-top: 12px; font-size: 16.5px; }
+    html[lang='ar'] .mk-hero-v2 .mk-hero-sub { font-size: 17px; line-height: 1.8; }
+    .mk-facts { margin-top: 16px; gap: 6px; }
+    .mk-fact { font-size: 13.5px; padding: 7px 12px; }
+    html[lang='ar'] .mk-fact { font-size: 14px; }
+    .mk-hero-art .mk-art { max-width: 190px; }
+    .mk-tab { min-height: 64px; }
+    .mk-tab b { font-size: 22px; }
+    .mk-mod { flex-wrap: wrap; gap: 12px; padding: 14px 16px; }
+    .mk-mod-actions { width: 100%; margin-inline-start: 0; }
+    .mk-mod-actions .mk-btn { flex: 1; }
+    .mk-foot-main { flex-direction: column; align-items: flex-start; }
+}
+
+/* ---- v3.1: refinements after the first render ---- */
+/* the explainer is one column: words, then the three steps as a row of chips */
+.mk-what { display: block; padding: 24px 26px; }
+.mk-steps { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.mk-steps li {
+    padding: 7px 14px 7px 10px; border-radius: 999px; gap: 9px;
+    background: var(--acc-soft); font-size: 14.5px;
+}
+html[lang='ar'] .mk-steps li { font-size: 15px; }
+.mk-steps span { width: 22px; height: 22px; font-size: 12px; background: var(--card); }
+
+/* let the browser even out the two-line breaks in the hero */
+.mk-hero-v2 h1, .mk-hero-v2 .mk-hero-sub { text-wrap: balance; }
+
+/* a soft glow behind the drawing, so it sits on the paper rather than floating */
+.mk-hero-art { position: relative; }
+.mk-hero-art::before {
+    content: ''; position: absolute; inset: 6% 8%; z-index: -1;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--acc) 16%, transparent), transparent 78%);
+    filter: blur(6px);
+}
+.mk-hero-art .mk-art { max-width: 360px; }
+
+/* the two contact links: a quiet rule instead of a middle dot that drifts in RTL */
+.mk-tg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.mk-tg-team { padding-inline-start: 18px; border-inline-start: 1px solid var(--line); }
+
+@media (max-width: 560px) {
+    .mk-hero-art .mk-art { max-width: 160px; }
+    .mk-hero-art::before { inset: 0 20%; }
+    .mk-what { padding: 18px; }
+    .mk-steps { gap: 8px; margin-top: 14px; }
+    .mk-steps li { font-size: 13.5px; padding: 6px 12px 6px 8px; }
+    .mk-tg-team { padding-inline-start: 0; border-inline-start: 0; }
+}
+
+/* ---- v3.2: the explainer fills its card ---- */
+.mk-what {
+    display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr);
+    gap: 30px; align-items: start; padding: 24px 26px;
+}
+.mk-steps { display: grid; gap: 0; margin: 0; }
+.mk-steps li {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 0; border-radius: 0; background: none;
+    border-bottom: 1px solid var(--line); font-size: 15px;
+}
+.mk-steps li:last-child { border-bottom: 0; }
+.mk-steps span { width: 26px; height: 26px; font-size: 13px; background: var(--acc-soft); color: var(--acc-text); }
+html[lang='ar'] .mk-hero-v2 h1 { font-size: clamp(34px, 4.7vw, 56px); }
+.mk-hero-v2 h1 { font-size: clamp(36px, 4.9vw, 58px); }
+@media (max-width: 900px) {
+    .mk-what { grid-template-columns: 1fr; gap: 6px; }
+    .mk-steps { margin-top: 14px; }
+}
+@media (max-width: 560px) {
+    .mk-steps li { font-size: 14px; padding: 9px 0; }
+    html[lang='ar'] .mk-hero-v2 h1 { font-size: clamp(30px, 8.6vw, 38px); }
+}
+
+/* ---- v3.3: mobile card alignment + a tighter fold ---- */
+.mk-hero-v2 { padding-top: 38px; }
+.mk-tab { min-height: 70px; }
+.mk-head { margin: 26px 0 12px; }
+@media (max-width: 900px) { .mk-hero-v2 { padding: 18px 0 14px; } }
+@media (max-width: 560px) {
+    .mk-mod { flex-direction: row; align-items: center; }
+    .mk-mod-main { flex: 1 1 100%; }
+    .mk-hero-v2 { padding: 12px 0 10px; }
+}
+
+/* ---- v3.4: a rule before the row actions, so the row reads as two zones ---- */
+.mk-mod-actions { padding-inline-start: 20px; border-inline-start: 1px solid var(--line); }
+@media (max-width: 560px) {
+    .mk-mod-actions { padding-inline-start: 0; border-inline-start: 0; }
+}
