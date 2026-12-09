@@ -350,6 +350,12 @@ function Home({ c }: { c: Ctx }) {
                 <HeroBook />
             </motion.div>
         </section>
+        <YearTabs n={n} setN={setN} has={has} />
+        <div className="mk-head">
+            <h2>{t('yearTitle', { y: d.yearName[n] })}</h2>
+            <span>{count ? t('modulesCount', { n: count }) : t('comingSoon')}</span>
+        </div>
+        <List n={n} c={c} />
         <section className="mk-what">
             <div className="mk-what-copy">
                 <h2>{t('whatTitle')}</h2>
@@ -359,12 +365,6 @@ function Home({ c }: { c: Ctx }) {
                 {d.steps.map((s, i) => <li key={i}><span>{i + 1}</span>{s}</li>)}
             </ol>
         </section>
-        <YearTabs n={n} setN={setN} has={has} />
-        <div className="mk-head">
-            <h2>{t('yearTitle', { y: d.yearName[n] })}</h2>
-            <span>{count ? t('modulesCount', { n: count }) : t('comingSoon')}</span>
-        </div>
-        <List n={n} c={c} />
         <p className="mk-tg">
             <a href="https://t.me/+HAA-hAt3U4NkYjBk" target="_blank" rel="noreferrer">{t('tgGroup')}</a>
             <span className="mk-tg-team">{t('tgTeamLead')} <a href="https://t.me/Medkey_team" target="_blank" rel="noreferrer"><span dir="ltr">@Medkey_team</span></a></span>
