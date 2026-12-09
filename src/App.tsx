@@ -477,6 +477,7 @@ function SubjectsPage({ m, c }: { m: Mod; c: Ctx }) {
             <p className="mk-kick">{m.name}</p>
             <h1>{t('subjectsTitle')}</h1>
             <p className="mk-lede">{t('subjectsSub')}</p>
+            {!c.email && <p className="mk-free">{t('freeNote')}</p>}
         </section>
         <div className="mk-subjs">
             {subs.length === 0 && general === 0 && <p className="mk-empty"><Flatline />{t('noSubjects')}</p>}
