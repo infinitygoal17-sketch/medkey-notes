@@ -1673,3 +1673,6 @@ html[lang='en'] .mk-hero-v2 h1 { font-size: clamp(32px, 3.7vw, 46px); line-heigh
 /* the row already carries its actions, so the number goes: it never sat on the
    same line for every card and added nothing the row did not already say */
 .mk-mod-n { display: none; }
+/* the logo file is drawn flush to its own top edge, so the mark gets its own air */
+.mk-mark { padding-top: 6px; }
+@media (max-width: 560px) { .mk-mark { padding-top: 5px; } }
