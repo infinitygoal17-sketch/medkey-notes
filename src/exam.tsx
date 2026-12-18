@@ -477,8 +477,11 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
         if (ended.current) return;
         ended.current = true;
         const body = { a: 'submit', slug, k, answers: ansRef.current, reason };
-        try { const j = await api('POST', '', body, true); onDone(j.attempt); }
-        catch { onDone({ status: 'submitted', end_reason: reason, score: null, max: 0, submitted_at: new Date().toISOString() }); }
+        for (let i = 0; i < 4; i++) {
+            try { const j = await api('POST', '', body, true); onDone(j.attempt); return; }
+            catch { await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
+        }
+        { onDone({ status: 'submitted', end_reason: reason, score: null, max: 0, submitted_at: new Date().toISOString() }); }
     }, [slug, k, onDone]);
 
     /* Autosave: shortly after a change, and every 30 seconds while anything is unsaved. */
@@ -488,7 +491,7 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
         try { const j = await api('POST', '', { a: 'save', slug, k, answers: ansRef.current }); if (j.attempt) { ended.current = true; onDone(j.attempt); return; } setSave('saved'); }
         catch { dirty.current = true; setSave('off'); }
     }, [slug, k, onDone]);
-    useEffect(() => { const t = setTimeout(flush, 1500); return () => clearTimeout(t); }, [ans, flush]);
+    useEffect(() => { const t = setTimeout(flush, 5000); return () => clearTimeout(t); }, [ans, flush]);
     useEffect(() => { const t = setInterval(flush, 30000); return () => clearInterval(t); }, [flush]);
 
     /* The clock is the server's. */

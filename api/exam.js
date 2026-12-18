@@ -30,8 +30,25 @@ async function rest(path, init = {}) {
     return txt ? JSON.parse(txt) : null;
 }
 
+/* Short in-memory caches, so a busy exam doesn't send the same reads to the database again and again. */
+const MEMO = new Map();
+async function memo(key, ms, fn) {
+    const hit = MEMO.get(key);
+    if (hit && hit.until > Date.now()) return hit.p;
+    const p = fn();
+    MEMO.set(key, { until: Date.now() + ms, p });
+    p.catch(() => MEMO.delete(key));
+    if (MEMO.size > 5000) MEMO.clear();
+    return p;
+}
+
 async function userOf(token) {
     if (!token) return null;
+    const u = await memo('u:' + token, 120_000, () => userOfLive(token));
+    if (!u) MEMO.delete('u:' + token);
+    return u;
+}
+async function userOfLive(token) {
     const r = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: ANON, Authorization: `Bearer ${token}` } });
     if (!r.ok) return null;
     const u = await r.json();
@@ -40,6 +57,9 @@ async function userOf(token) {
     return { id: u.id, email: String(u.email).toLowerCase(), name: String(md.full_name || md.name || '').slice(0, 80) };
 }
 async function isOwner(email) {
+    return memo('o:' + email, 120_000, () => isOwnerLive(email));
+}
+async function isOwnerLive(email) {
     const o = await rest(`owners?select=email&email=eq.${encodeURIComponent(email)}`);
     return Array.isArray(o) && o.length > 0;
 }
@@ -64,6 +84,9 @@ const nameOk = v => { const n = cleanName(v); const w = n.split(' '); return /^[
 const cleanYear = v => { const n = Number(v); return n >= 1 && n <= 5 ? Math.floor(n) : null; };
 
 async function examBySlug(slug) {
+    return memo('e:' + slug, 30_000, () => examBySlugLive(slug));
+}
+async function examBySlugLive(slug) {
     const rows = await rest(`exams?select=*&slug=eq.${encodeURIComponent(slug)}&limit=1`);
     return rows && rows[0] ? rows[0] : null;
 }
@@ -201,7 +224,7 @@ export default async function handler(req, res) {
         const slug = String(url.searchParams.get('slug') || body.slug || '').slice(0, 80);
 
         if (req.method === 'GET' && !slug && !url.searchParams.get('me')) {
-            const rows = await rest('exams?select=slug,title,subtitle,year,duration_min,opens_at,closes_at,published,questions,settings&published=eq.true&order=created_at.desc');
+            const rows = await memo('list', 30_000, () => rest('exams?select=slug,title,subtitle,year,duration_min,opens_at,closes_at,published,questions,settings&published=eq.true&order=created_at.desc'));
             res.status(200).json({ exams: (rows || []).map(e => pub(e, now)), now });
             return;
         }
@@ -211,7 +234,7 @@ export default async function handler(req, res) {
             if (!user) { res.status(401).json({ error: 'sign in' }); return; }
             const [profile, exams, atts] = await Promise.all([
                 profileOf(user.id),
-                rest('exams?select=id,slug,title,subtitle,year,duration_min,opens_at,closes_at,published,questions,settings&published=eq.true&order=created_at.desc'),
+                memo('listme', 30_000, () => rest('exams?select=id,slug,title,subtitle,year,duration_min,opens_at,closes_at,published,questions,settings&published=eq.true&order=created_at.desc')),
                 rest(`exam_attempts?select=exam_id,status,score,max_score,end_reason,started_at,submitted_at,deadline,qids,answers,detail&user_id=eq.${user.id}&order=started_at.desc`),
             ]);
             const byId = new Map((exams || []).map(e => [e.id, e]));
@@ -303,6 +326,14 @@ export default async function handler(req, res) {
         }
 
         if (exam.published === false && !(await isOwner(user.email))) { res.status(404).json({ error: 'no exam' }); return; }
+        /* Autosave in one write: only an active attempt from this same page, still inside its time. Anything else takes the full path below. */
+        if (a === 'save' && k) {
+            const allIds = (exam.questions || []).map(q => q.id);
+            const answers = cleanAnswers(exam, allIds, body.answers);
+            const cut = new Date(now - GRACE_MS).toISOString();
+            const up = await rest(`exam_attempts?exam_id=eq.${exam.id}&user_id=eq.${user.id}&status=eq.active&page_key=eq.${encodeURIComponent(k)}&deadline=gte.${encodeURIComponent(cut)}&select=id`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ answers, saved_at: new Date(now).toISOString() }) });
+            if (Array.isArray(up) && up.length === 1) { res.status(200).json({ ok: true, now }); return; }
+        }
         let att = await attemptOf(exam.id, user.id);
 
         if (a === 'start') {
