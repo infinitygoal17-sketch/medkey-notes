@@ -24,8 +24,8 @@ const T = {
         signTitle: 'سجّل دخولك الأول', signSub: 'الامتحان بحساب جوجل، عشان كل طالب يدخل مرة واحدة ونتيجته تتسجل باسمه.', signBtn: 'الدخول بجوجل',
         rules: 'قبل ما تبدأ', start: 'ابدأ الامتحان', starting: 'بنجهّز امتحانك…', yourName: 'الاسم الذي تريد أن يظهر في الشهادة',
         r1: 'الوقت {m} دقيقة، والعدّاد بيبدأ أول ما تدوس ابدأ.',
-        r2: 'لو خرجت من الصفحة، أو فتحت تطبيق أو تاب تاني، أو قفلت الشاشة الكاملة، امتحانك بيتسلّم فوراً بإجاباتك لحد اللحظة دي.',
-        r3: 'اقفل الإشعارات وحط الموبايل على وضع عدم الإزعاج، عشان مكالمة واحدة ممكن تقفل الامتحان.',
+        r2: 'امتحانك بيتسلّم فوراً بإجاباتك لحد اللحظة دي لو: الشاشة اتقفلت أو دوست زرار الباور، أو خرجت للهوم أو فتحت أي تطبيق تاني، أو رديت على مكالمة، أو فتحت تاب تاني أو قفلت المتصفح، أو دوست رجوع، أو خرجت من الشاشة الكاملة.',
+        r3: 'قبل ما تبدأ: اشحن الموبايل، وحطه على وضع عدم الإزعاج، واتأكد إن النت كويس، وخلي مدة قفل الشاشة أطول حاجة في الإعدادات. الموقع بيمنع الشاشة تطفي لوحدها، بس متعتمدش على ده.',
         r4: 'إجاباتك بتتحفظ أول بأول. الأسئلة المكتوبة بتتصحح بالمعنى، مش لازم نفس كلام الكتاب.',
         r5: 'متعملش ريفريش للصفحة: ده بيقفل الامتحان.',
         once: 'عندك محاولة واحدة بس.',
@@ -54,8 +54,8 @@ const T = {
         signTitle: 'Sign in first', signSub: 'The exam uses your Google account, so each student sits it once under their own name.', signBtn: 'Sign in with Google',
         rules: 'Before you start', start: 'Start the exam', starting: 'Preparing your exam…', yourName: 'The name you want on your certificate',
         r1: 'You have {m} minutes. The timer starts when you press Start.',
-        r2: 'If you leave this page, open another app or tab, or exit full screen, your exam is submitted at once with your answers so far.',
-        r3: 'Turn off notifications and use Do Not Disturb: one call can end the exam.',
+        r2: 'Your exam is submitted at once with your answers so far if: the screen locks or you press the power button, you go to the home screen or open any other app, you answer a call, you open another tab or close the browser, you press back, or you leave full screen.',
+        r3: 'Before you start: charge your phone, turn on Do Not Disturb, check your internet, and set the screen timeout to the longest. The site keeps the screen on, but do not rely on it.',
         r4: 'Your answers save as you go. Written answers are marked by meaning, not word for word.',
         r5: 'Do not refresh the page: that ends the exam.',
         once: 'You have one attempt only.',
@@ -419,6 +419,9 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
         };
         const onUp = (e: KeyboardEvent) => { if (e.key === 'PrintScreen') end('screenshot'); };
         const onPop = () => end('left');
+        /* Keep the screen on, so it never times out and locks mid-exam. */
+        let lock: any = null;
+        try { (navigator as any).wakeLock?.request('screen').then((l: any) => { lock = l; }).catch(() => { /* not allowed here */ }); } catch { /* no wake lock */ }
         history.pushState({ mkExam: 1 }, '');
         document.addEventListener('visibilitychange', onVis);
         window.addEventListener('pagehide', onHide);
@@ -431,6 +434,7 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
         window.addEventListener('keyup', onUp, true);
         document.documentElement.classList.add('mk-exam-on');
         return () => {
+            try { lock?.release(); } catch { /* already gone */ }
             document.removeEventListener('visibilitychange', onVis);
             window.removeEventListener('pagehide', onHide);
             window.removeEventListener('blur', onBlur);
