@@ -22,7 +22,7 @@ const T = {
         min: 'دقيقة', q: 'سؤال', marks: 'درجة', soon: 'يفتح', closed: 'اتقفل', open: 'مفتوح',
         mcq: 'اختر الإجابة الصحيحة', complete: 'أكمل', define: 'عرّف', reason: 'علّل',
         signTitle: 'سجّل دخولك الأول', signSub: 'الامتحان بحساب جوجل، عشان كل طالب يدخل مرة واحدة ونتيجته تتسجل باسمه.', signBtn: 'الدخول بجوجل',
-        rules: 'قبل ما تبدأ', start: 'ابدأ الامتحان', starting: 'بنجهّز امتحانك…', yourName: 'اسمك زي ما هيظهر في النتيجة',
+        rules: 'قبل ما تبدأ', start: 'ابدأ الامتحان', starting: 'بنجهّز امتحانك…', yourName: 'الاسم الذي تريد أن يظهر في الشهادة',
         r1: 'الوقت {m} دقيقة، والعدّاد بيبدأ أول ما تدوس ابدأ.',
         r2: 'لو خرجت من الصفحة، أو فتحت تطبيق أو تاب تاني، أو قفلت الشاشة الكاملة، امتحانك بيتسلّم فوراً بإجاباتك لحد اللحظة دي.',
         r3: 'اقفل الإشعارات وحط الموبايل على وضع عدم الإزعاج، عشان مكالمة واحدة ممكن تقفل الامتحان.',
@@ -49,7 +49,7 @@ const T = {
         min: 'min', q: 'questions', marks: 'marks', soon: 'Opens', closed: 'Closed', open: 'Open',
         mcq: 'Choose the correct answer', complete: 'Complete', define: 'Define', reason: 'Give reason',
         signTitle: 'Sign in first', signSub: 'The exam uses your Google account, so each student sits it once under their own name.', signBtn: 'Sign in with Google',
-        rules: 'Before you start', start: 'Start the exam', starting: 'Preparing your exam…', yourName: 'Your name as it will appear on the result',
+        rules: 'Before you start', start: 'Start the exam', starting: 'Preparing your exam…', yourName: 'The name you want on your certificate',
         r1: 'You have {m} minutes. The timer starts when you press Start.',
         r2: 'If you leave this page, open another app or tab, or exit full screen, your exam is submitted at once with your answers so far.',
         r3: 'Turn off notifications and use Do Not Disturb: one call can end the exam.',
@@ -270,12 +270,15 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
         /* Full screen needs the click itself, so ask before the network call. */
         try { const el: any = document.documentElement; if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' }); } catch { /* iPhone has none: the other locks still hold */ }
         try {
-            const j = await api('POST', '', { a: 'start', slug, k, name: name.trim() });
+            let dev = '';
+            try { dev = localStorage.getItem('mk_dev') || ''; if (!dev) { dev = crypto.getRandomValues(new Uint32Array(4)).join('-'); localStorage.setItem('mk_dev', dev); } } catch { /* private mode: no device id */ }
+            const j = await api('POST', '', { a: 'start', slug, k, name: name.trim(), dev });
             if (j.attempt.status === 'submitted') { setRes(j.attempt); leaveFull(); }
             else setRun({ att: j.attempt, qs: j.questions, skew: (j.now || Date.now()) - Date.now(), k });
         } catch (e: any) {
             leaveFull();
-            if (e.status === 403 && e.body && e.body.exam) setInfo((i: any) => ({ ...i, exam: e.body.exam }));
+            if (e.status === 403 && e.body && e.body.error === 'device') setErr('device');
+            else if (e.status === 403 && e.body && e.body.exam) setInfo((i: any) => ({ ...i, exam: e.body.exam }));
             else setErr('net');
         } finally { setBusy(false); }
     };
@@ -323,6 +326,7 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
             <button type="button" className="mk-btn mk-btn-note mk-exam-go" onClick={start} disabled={busy || !name.trim()}>{busy ? x('starting') : x('start')}</button>
         </>}
         {err === 'net' && <p className="mk-err" role="alert">{x('err')}</p>}
+        {err === 'device' && <p className="mk-err" role="alert">{lang === 'en' ? 'Another account already took this exam on this device. Each device can enter with one account only.' : 'الجهاز ده دخل منه حساب تاني الامتحان ده. كل جهاز يدخل بحساب واحد بس.'}</p>}
     </section>;
 }
 
@@ -489,7 +493,7 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
 }
 
 /* ---------------- /owner/exam/:slug ---------------- */
-type Att = { id: string; year?: number | null; name: string; email: string; status: string; started_at: string; submitted_at: string | null; end_reason: string | null; score: number | null; max_score: number | null; qids: string[]; answers: Record<string, string>; overrides: Record<string, number>; detail: Record<string, { got: number; max: number; points?: number[]; auto?: number }> | null };
+type Att = { id: string; ip?: string | null; year?: number | null; name: string; email: string; status: string; started_at: string; submitted_at: string | null; end_reason: string | null; score: number | null; max_score: number | null; qids: string[]; answers: Record<string, string>; overrides: Record<string, number>; detail: Record<string, { got: number; max: number; points?: number[]; auto?: number }> | null };
 export function ExamAdmin() {
     const { slug = '' } = useParams();
     const { x, lang } = useT();
@@ -517,14 +521,14 @@ export function ExamAdmin() {
         const optText = (q: any, id: string) => { const o = (q.options || []).find((z: any) => z.id === id); return o ? o.text : ''; };
         const kindAr: Record<string, string> = { mcq: 'اختر', complete: 'أكمل', define: 'عرّف', reason: 'علّل' };
         const fmt = (iso: string | null) => iso ? new Date(iso).toLocaleString('en-GB', { timeZone: 'Africa/Cairo' }) : '';
-        const head: Cell[] = ['#', 'الاسم', 'الإيميل', 'السنة', 'الدرجة', 'من', '%', 'الاختياري', 'المكتوب', 'طريقة التسليم', 'بدأ', 'سلّم'];
+        const head: Cell[] = ['#', 'الاسم', 'الإيميل', 'السنة', 'الدرجة', 'من', '%', 'الاختياري', 'المكتوب', 'طريقة التسليم', 'بدأ', 'سلّم', 'IP', 'نفس الـ IP مع'];
         qs.forEach((q, n) => { head.push(`س${n + 1} إجابة`, `س${n + 1} درجة`); });
         const rows: Cell[][] = [head];
         data.attempts.forEach((a, i) => {
             const isM = (id: string) => byId.get(id)?.type === 'mcq';
             const sumOf = (f: (id: string) => boolean) => (a.qids || []).filter(f).reduce((s, id) => s + (a.detail?.[id]?.got || 0), 0);
             const r: Cell[] = [i + 1, a.name, a.email, a.year || '', a.score ?? '', a.max_score ?? '', a.score !== null && a.max_score ? Math.round((a.score / a.max_score) * 1000) / 10 : '',
-                sumOf(isM), sumOf(id => !isM(id)), a.status === 'active' ? 'بيحل' : why[a.end_reason || 'submit'], fmt(a.started_at), fmt(a.submitted_at)];
+                sumOf(isM), sumOf(id => !isM(id)), a.status === 'active' ? 'بيحل' : why[a.end_reason || 'submit'], fmt(a.started_at), fmt(a.submitted_at), a.ip || '', a.ip ? data.attempts.filter(b => b.id !== a.id && b.ip === a.ip).map(b => b.name).join('، ') : ''];
             qs.forEach(q => {
                 const got = (a.qids || []).includes(q.id);
                 const v = a.answers?.[q.id] || '';

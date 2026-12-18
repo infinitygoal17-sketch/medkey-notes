@@ -286,6 +286,14 @@ export default async function handler(req, res) {
             const st = windowState(exam, now);
             const ownerTry = st !== 'open' && (await isOwner(user.email));
             if (st !== 'open' && !ownerTry) { res.status(403).json({ error: st, exam: pub(exam, now) }); return; }
+            /* One account per device: the browser keeps a random id, and a second
+               Google account on the same device can't start this exam. */
+            const dev = /^[a-z0-9-]{8,64}$/i.test(String(body.dev || '')) ? String(body.dev) : null;
+            if (dev && !ownerTry && !(await isOwner(user.email))) {
+                const same = await rest(`exam_attempts?select=id&exam_id=eq.${exam.id}&device_id=eq.${encodeURIComponent(dev)}&user_id=neq.${user.id}&limit=1`);
+                if (same && same.length) { res.status(403).json({ error: 'device', exam: pub(exam, now) }); return; }
+            }
+            const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 64) || null;
             const id = crypto.randomUUID();
             const dur = (Number(exam.duration_min) || 120) * 60_000;
             const end = exam.closes_at && !ownerTry ? Math.min(now + dur, Date.parse(exam.closes_at)) : now + dur;
@@ -296,7 +304,7 @@ export default async function handler(req, res) {
             try {
                 const rows = await rest('exam_attempts', {
                     method: 'POST', headers: { Prefer: 'return=representation' },
-                    body: JSON.stringify({ id, exam_id: exam.id, user_id: user.id, email: user.email, name, page_key: k, status: 'active', started_at: new Date(now).toISOString(), deadline: new Date(end).toISOString(), qids, answers: {}, ua: String(req.headers['user-agent'] || '').slice(0, 200) }),
+                    body: JSON.stringify({ id, exam_id: exam.id, user_id: user.id, email: user.email, name, page_key: k, status: 'active', started_at: new Date(now).toISOString(), deadline: new Date(end).toISOString(), qids, answers: {}, device_id: dev, ip, ua: String(req.headers['user-agent'] || '').slice(0, 200) }),
                 });
                 att = rows[0];
             } catch (e) {
