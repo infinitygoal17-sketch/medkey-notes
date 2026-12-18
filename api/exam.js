@@ -172,7 +172,7 @@ export default async function handler(req, res) {
         const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '') || String(body.tok || '');
         const slug = String(url.searchParams.get('slug') || body.slug || '').slice(0, 80);
 
-        if (req.method === 'GET' && !slug) {
+        if (req.method === 'GET' && !slug && !url.searchParams.get('me')) {
             const rows = await rest('exams?select=slug,title,subtitle,year,duration_min,opens_at,closes_at,published,questions,settings&published=eq.true&order=created_at.desc');
             res.status(200).json({ exams: (rows || []).map(e => pub(e, now)), now });
             return;
