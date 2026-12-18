@@ -1503,3 +1503,34 @@ html[dir='rtl'] .mk-run-bar i, .mk-run[dir='rtl'] .mk-run-bar i { margin-inline-
 .mk-exam-ans-m { font-size: 14px; display: flex; align-items: center; gap: 6px; }
 .mk-exam-ans-m input { width: 64px; min-height: 34px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; padding: 0 6px; }
 .mk-exam-mcq { margin: 0; color: var(--mute); }
+
+/* years and the student's own page */
+.mk-exam-years { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+.mk-exam-years button { font: inherit; font-size: 15px; min-height: 42px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.mk-exam-years button:hover { border-color: var(--ink); }
+.mk-exam-years button.is-on { background: var(--acc-btn); border-color: var(--acc-btn); color: var(--acc-btn-ink); }
+.mk-exam-state.is-done { background: var(--acc-soft); color: var(--acc-text); border-color: transparent; }
+.mk-exam-facts li.is-score { background: var(--acc-soft); border-color: transparent; color: var(--acc-text); }
+.mk-exam-facts li.is-score b { color: var(--acc-text); }
+.mk-exam-mine { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--acc-text); font-weight: 600; }
+[dir='rtl'] .mk-exam-mine .mk-arw, [dir='rtl'] .mk-me-more .mk-arw { transform: scaleX(-1); }
+.mk-me { display: grid; gap: 16px; margin-top: 24px; }
+.mk-me-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.mk-me-head > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.mk-me-head h1 { margin: 0; font-size: 28px; line-height: 1.3; }
+html[lang='ar'] .mk-me-head h1 { font-family: 'Palestine', 'IBM Plex Sans Arabic', sans-serif; font-weight: 400; font-size: 32px; }
+.mk-me-head .mk-kick { margin: 0; color: var(--acc-text); font-weight: 600; font-size: 14px; }
+.mk-me-av { flex: none; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--acc-btn); color: var(--acc-btn-ink); font-size: 26px; font-weight: 700; }
+.mk-me-form { display: grid; gap: 14px; }
+.mk-me-years { margin: 0; }
+.mk-me-h { margin: 10px 0 0; font-size: 20px; }
+html[lang='ar'] .mk-me-h { font-weight: 600; }
+.mk-me-empty { margin: 0; padding: 18px; border: 1px dashed var(--line); border-radius: var(--radius); text-align: center; }
+.mk-me-results { display: grid; gap: 8px; }
+.mk-me-res { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.mk-me-res > span:first-child { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.mk-me-res small { color: var(--mute); font-size: 13px; }
+.mk-me-res-s { font-weight: 700; font-size: 18px; color: var(--acc-text); }
+.mk-me-more { margin: 4px 0 0; }
+.mk-me-more a { color: var(--acc-text); font-weight: 600; }
+@media (max-width: 560px) { .mk-exam-stats { grid-template-columns: 1fr 1fr 1fr; } .mk-exam-stats b { font-size: 20px; } }

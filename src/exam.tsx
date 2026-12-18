@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router-dom';
 import { getSb } from './lib';
 import { useI18n } from './i18n';
+import { xlsxBlob, type Cell } from './xlsx';
 
 /* بلوك الامتحان. The questions and the key stay on the server (/api/exam); this page
    only ever holds the questions the student is answering, in that student's order.
@@ -36,6 +37,11 @@ const T = {
         why_fullscreen: 'اتسلّم لأنك قفلت الشاشة الكاملة.', why_screenshot: 'اتسلّم لأنك حاولت تاخد سكرين شوت.', why_reload: 'اتسلّم لأن الصفحة اتفتحت من جديد أو من جهاز تاني.',
         soonAt: 'الامتحان يفتح {t}', closedNow: 'الامتحان ده اتقفل.', err: 'حصلت مشكلة في الاتصال. جرّب تاني.', retry: 'جرّب تاني', loading: 'بيحمّل…', home: 'الرئيسية',
         left: 'متبقي',
+        yearN: 'سنة {y}', taken: 'اتحلّ', yourMark: 'درجتك', seeResult: 'شوف نتيجتك', noneYear: 'مفيش امتحانات للسنة دي لسه.',
+        myPage: 'صفحتي', signSubMe: 'صفحتك فيها امتحاناتك ونتايجك. ادخل بحساب جوجل.', editProfile: 'تعديل بياناتي',
+        setupTitle: 'أهلاً بيك', setupSub: 'اكتب اسمك واختار سنتك، عشان نوريك امتحانات سنتك ونسجل نتايجك باسمك.', yourYear: 'سنتك الدراسية', saveProfile: 'حفظ',
+        dueN: 'امتحانات عليك', takenN: 'امتحانات حليتها', avgN: 'متوسط درجاتك', dueTitle: 'عليك دلوقتي', dueNone: 'مفيش امتحانات مفتوحة عليك دلوقتي.',
+        soonTitle: 'جاية قريب', myResults: 'نتايجي', noResults: 'لسه محليتش امتحانات.', allExams: 'كل الامتحانات',
     },
     en: {
         block: 'Exam block', blockSub: 'Free online exams. Sign in with Google and answer at your own pace.',
@@ -58,6 +64,11 @@ const T = {
         why_fullscreen: 'It was submitted because you exited full screen.', why_screenshot: 'It was submitted because a screenshot was attempted.', why_reload: 'It was submitted because the page was opened again or on another device.',
         soonAt: 'The exam opens {t}', closedNow: 'This exam is closed.', err: 'Connection problem. Please try again.', retry: 'Try again', loading: 'Loading…', home: 'Home',
         left: 'Left',
+        yearN: 'Year {y}', taken: 'Done', yourMark: 'your mark', seeResult: 'See your result', noneYear: 'No exams for this year yet.',
+        myPage: 'My page', signSubMe: 'Your page holds your exams and results. Sign in with Google.', editProfile: 'Edit my details',
+        setupTitle: 'Welcome', setupSub: 'Write your name and pick your year, so we show your year\'s exams and record results under your name.', yourYear: 'Your academic year', saveProfile: 'Save',
+        dueN: 'exams due', takenN: 'exams taken', avgN: 'your average', dueTitle: 'Due now', dueNone: 'No open exams are due for you right now.',
+        soonTitle: 'Coming soon', myResults: 'My results', noResults: 'You have not taken any exams yet.', allExams: 'All exams',
     },
 };
 type Key = keyof typeof T.ar;
@@ -87,37 +98,143 @@ const fmtWhen = (iso: string, lang: string) => new Date(iso).toLocaleString(lang
 const countQ = (c: Record<Kind, number>) => (c.mcq || 0) + (c.complete || 0) + (c.define || 0) + (c.reason || 0);
 
 /* ---------------- /exam ---------------- */
-export function ExamHub({ owner }: { owner: boolean }) {
+type MeData = { me: { email: string; google_name: string }; profile: { name: string; year: number | null } | null; exams: Pub[]; results: MyResult[]; owner: boolean; now: number };
+type MyResult = { slug: string; title: string; year: number | null; status: string; score: number | null; max: number | null; end_reason: string | null; submitted_at: string };
+
+function useMe(email: string | null, ready: boolean) {
+    const [me, setMe] = useState<MeData | null>(null);
+    const [err, setErr] = useState(false);
+    const load = useCallback(() => { setErr(false); api('GET', '?me=1').then(setMe).catch(() => setErr(true)); }, []);
+    useEffect(() => { if (ready && email) load(); if (ready && !email) setMe(null); }, [ready, email, load]);
+    return { me, setMe, err, load };
+}
+
+function YearTabsX({ y, setY }: { y: number; setY: (n: number) => void }) {
+    const { d } = useI18n();
+    const { x } = useT();
+    return <div className="mk-exam-years" role="tablist">
+        {[1, 2, 3, 4, 5].map(n => <button key={n} type="button" role="tab" aria-selected={y === n} className={y === n ? 'is-on' : ''} onClick={() => setY(n)}>{x('yearN', { y: d.yearName[n] })}</button>)}
+    </div>;
+}
+
+function ExamRow({ e, done, owner }: { e: Pub; done?: MyResult; owner: boolean }) {
     const { x, lang } = useT();
+    return <div className="mk-exam-item">
+        <div className="mk-exam-item-h">
+            <h2>{e.title}</h2>
+            {done ? <span className="mk-exam-state is-done">{x('taken')}</span>
+                : <span className={`mk-exam-state is-${e.state}`}>{e.state === 'open' ? x('open') : e.state === 'soon' ? x('soon') : x('closed')}</span>}
+        </div>
+        {e.subtitle && <p className="mk-exam-sub" dir="auto">{e.subtitle}</p>}
+        <ul className="mk-exam-facts">
+            <li><b>{e.duration_min}</b> {x('min')}</li>
+            <li><b>{countQ(e.counts)}</b> {x('q')}</li>
+            <li><b>{e.max}</b> {x('marks')}</li>
+            {done && done.score !== null && <li className="is-score"><b dir="ltr">{done.score} / {done.max}</b> {x('yourMark')}</li>}
+        </ul>
+        {e.state === 'soon' && e.opens_at && <p className="mk-exam-sub">{x('soonAt', { t: fmtWhen(e.opens_at, lang) })}</p>}
+        <div className="mk-exam-actions">
+            <Link className={`mk-btn ${done ? 'mk-btn-add' : 'mk-btn-note'}`} to={`/exam/${e.slug}`}>{done ? x('seeResult') : x('enter')}</Link>
+            {owner && <Link className="mk-btn mk-btn-add" to={`/owner/exam/${e.slug}`}>{x('results')}</Link>}
+        </div>
+    </div>;
+}
+
+export function ExamHub({ owner, email, ready }: { owner: boolean; email: string | null; ready: boolean }) {
+    const { x } = useT();
+    const { me } = useMe(email, ready);
     const [list, setList] = useState<Pub[] | null>(null);
     const [err, setErr] = useState(false);
+    const [y, setY] = useState(0);
     const load = useCallback(() => { setErr(false); api('GET', '').then(j => setList(j.exams || [])).catch(() => setErr(true)); }, []);
     useEffect(load, [load]);
+    useEffect(() => { if (!y && me?.profile?.year) setY(me.profile.year); }, [me, y]);
+    const year = y || 1;
+    const shown = (list || []).filter(e => !e.year || e.year === year);
+    const doneBy = new Map((me?.results || []).filter(r => r.status === 'submitted').map(r => [r.slug, r]));
     return <>
         <section className="mk-hero mk-hero-s"><h1>{x('block')}</h1><p>{x('blockSub')}</p></section>
+        {email && <Link to="/me" className="mk-exam-mine">{x('myPage')}<span className="mk-arw" aria-hidden="true" /></Link>}
+        <YearTabsX y={year} setY={setY} />
         {err && <p className="mk-empty" role="alert">{x('err')} <button type="button" className="mk-linkbtn" onClick={load}>{x('retry')}</button></p>}
         {!list && !err && <p className="mk-empty">{x('loading')}</p>}
-        {list && !list.length && <p className="mk-empty">{x('none')}</p>}
-        <div className="mk-exam-list">
-            {(list || []).map(e => <div key={e.slug} className="mk-exam-item">
-                <div className="mk-exam-item-h">
-                    <h2>{e.title}</h2>
-                    <span className={`mk-exam-state is-${e.state}`}>{e.state === 'open' ? x('open') : e.state === 'soon' ? x('soon') : x('closed')}</span>
-                </div>
-                {e.subtitle && <p className="mk-exam-sub" dir="auto">{e.subtitle}</p>}
-                <ul className="mk-exam-facts">
-                    <li><b>{e.duration_min}</b> {x('min')}</li>
-                    <li><b>{countQ(e.counts)}</b> {x('q')}</li>
-                    <li><b>{e.max}</b> {x('marks')}</li>
-                </ul>
-                {e.state === 'soon' && e.opens_at && <p className="mk-exam-sub">{x('soonAt', { t: fmtWhen(e.opens_at, lang) })}</p>}
-                <div className="mk-exam-actions">
-                    <Link className="mk-btn mk-btn-note" to={`/exam/${e.slug}`}>{x('enter')}</Link>
-                    {owner && <Link className="mk-btn mk-btn-add" to={`/owner/exam/${e.slug}`}>{x('results')}</Link>}
-                </div>
-            </div>)}
-        </div>
+        {list && !shown.length && <p className="mk-empty">{x('noneYear')}</p>}
+        <div className="mk-exam-list">{shown.map(e => <ExamRow key={e.slug} e={e} done={doneBy.get(e.slug)} owner={owner} />)}</div>
     </>;
+}
+
+/* ---------------- /me: the student's own page ---------------- */
+export function StudentHome({ email, ready }: { email: string | null; ready: boolean }) {
+    const { x, lang } = useT();
+    const { d } = useI18n();
+    const { me, setMe, err, load } = useMe(email, ready);
+    const [edit, setEdit] = useState(false);
+    const [name, setName] = useState('');
+    const [year, setYear] = useState(0);
+    const [busy, setBusy] = useState(false);
+    useEffect(() => { if (me) { setName(me.profile?.name || me.me.google_name || ''); setYear(me.profile?.year || 0); } }, [me]);
+    if (!ready) return <p className="mk-empty">{x('loading')}</p>;
+    if (!email) return <section className="mk-auth mk-exam-intro">
+        <h1>{x('signTitle')}</h1><p className="mk-auth-s">{x('signSubMe')}</p>
+        <Link className="mk-btn mk-btn-note" to={`/account?next=${encodeURIComponent('/me')}`}>{x('signBtn')}</Link>
+    </section>;
+    if (err) return <p className="mk-empty" role="alert">{x('err')} <button type="button" className="mk-linkbtn" onClick={load}>{x('retry')}</button></p>;
+    if (!me) return <p className="mk-empty">{x('loading')}</p>;
+    const save = async () => {
+        setBusy(true);
+        try { const j = await api('POST', '', { a: 'profile', name: name.trim(), year }); setMe(m => m && { ...m, profile: j.profile }); setEdit(false); } catch { /* the form stays open */ }
+        setBusy(false);
+    };
+    const setup = !me.profile || !me.profile.year || edit;
+    const yr = me.profile?.year || 0;
+    const doneBy = new Map(me.results.filter(r => r.status === 'submitted').map(r => [r.slug, r]));
+    const mine = me.exams.filter(e => !e.year || e.year === yr);
+    const due = mine.filter(e => e.state === 'open' && !doneBy.has(e.slug));
+    const soon = mine.filter(e => e.state === 'soon');
+    const results = me.results.filter(r => r.status === 'submitted');
+    const avg = results.length && results.every(r => r.score !== null && r.max) ? Math.round(results.reduce((s, r) => s + (r.score! / r.max!), 0) / results.length * 100) : null;
+    return <section className="mk-me">
+        <div className="mk-me-head">
+            <span className="mk-me-av" aria-hidden="true">{(me.profile?.name || me.me.email).trim().charAt(0).toUpperCase()}</span>
+            <div>
+                <p className="mk-kick">{x('myPage')}</p>
+                <h1>{me.profile?.name || me.me.google_name || me.me.email}</h1>
+                <p className="mk-exam-sub">{yr ? x('yearN', { y: d.yearName[yr] }) : ''}{yr ? ' · ' : ''}<span dir="ltr">{me.me.email}</span></p>
+            </div>
+            {!setup && <button type="button" className="mk-pill mk-pill-ghost" onClick={() => setEdit(true)}>{x('editProfile')}</button>}
+        </div>
+        {setup && <div className="mk-exam-rules mk-me-form">
+            <h2>{me.profile?.year ? x('editProfile') : x('setupTitle')}</h2>
+            {!me.profile?.year && <p className="mk-exam-sub">{x('setupSub')}</p>}
+            <label className="mk-exam-name"><span>{x('yourName')}</span><input value={name} onChange={e => setName(e.target.value)} maxLength={80} autoComplete="name" /></label>
+            <div className="mk-exam-name"><span>{x('yourYear')}</span><div className="mk-exam-years mk-me-years">{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" className={year === n ? 'is-on' : ''} onClick={() => setYear(n)}>{x('yearN', { y: d.yearName[n] })}</button>)}</div></div>
+            <div className="mk-exam-actions">
+                <button type="button" className="mk-btn mk-btn-note" onClick={save} disabled={busy || !name.trim() || !year}>{x('saveProfile')}</button>
+                {me.profile?.year && <button type="button" className="mk-btn mk-btn-add" onClick={() => setEdit(false)}>{x('back')}</button>}
+            </div>
+        </div>}
+        {!setup && <>
+            <div className="mk-exam-stats">
+                <div><b>{due.length}</b><span>{x('dueN')}</span></div>
+                <div><b>{results.length}</b><span>{x('takenN')}</span></div>
+                <div><b dir="ltr">{avg === null ? '—' : avg + '%'}</b><span>{x('avgN')}</span></div>
+            </div>
+            <h2 className="mk-me-h">{x('dueTitle')}</h2>
+            {due.length ? <div className="mk-exam-list">{due.map(e => <ExamRow key={e.slug} e={e} owner={me.owner} />)}</div> : <p className="mk-empty mk-me-empty">{x('dueNone')}</p>}
+            {soon.length > 0 && <>
+                <h2 className="mk-me-h">{x('soonTitle')}</h2>
+                <div className="mk-exam-list">{soon.map(e => <ExamRow key={e.slug} e={e} owner={me.owner} />)}</div>
+            </>}
+            <h2 className="mk-me-h">{x('myResults')}</h2>
+            {results.length ? <div className="mk-me-results">
+                {results.map(r => <Link key={r.slug} to={`/exam/${r.slug}`} className="mk-me-res">
+                    <span><b>{r.title}</b><small>{new Date(r.submitted_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>
+                    <span className="mk-me-res-s" dir="ltr">{r.score === null ? '—' : `${r.score} / ${r.max}`}</span>
+                </Link>)}
+            </div> : <p className="mk-empty mk-me-empty">{x('noResults')}</p>}
+            <p className="mk-me-more"><Link to="/exam">{x('allExams')}</Link></p>
+        </>}
+    </section>;
 }
 
 /* ---------------- /exam/:slug ---------------- */
@@ -371,7 +488,7 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
 }
 
 /* ---------------- /owner/exam/:slug ---------------- */
-type Att = { id: string; name: string; email: string; status: string; started_at: string; submitted_at: string | null; end_reason: string | null; score: number | null; max_score: number | null; qids: string[]; answers: Record<string, string>; overrides: Record<string, number>; detail: Record<string, { got: number; max: number; points?: number[]; auto?: number }> | null };
+type Att = { id: string; year?: number | null; name: string; email: string; status: string; started_at: string; submitted_at: string | null; end_reason: string | null; score: number | null; max_score: number | null; qids: string[]; answers: Record<string, string>; overrides: Record<string, number>; detail: Record<string, { got: number; max: number; points?: number[]; auto?: number }> | null };
 export function ExamAdmin() {
     const { slug = '' } = useParams();
     const { x, lang } = useT();
@@ -393,10 +510,38 @@ export function ExamAdmin() {
         if (j.attempt) setData(d => d && { ...d, attempts: d.attempts.map(a => a.id === att.id ? j.attempt : a) });
     };
     const reset = async (att: Att) => { await api('POST', '', { a: 'reset', slug, attempt: att.id }); load(); };
-    const csv = () => {
-        const rows = [['name', 'email', 'score', 'max', 'status', 'reason', 'started', 'submitted']].concat(data.attempts.map(a => [a.name, a.email, String(a.score ?? ''), String(a.max_score ?? ''), a.status, a.end_reason || '', a.started_at, a.submitted_at || '']));
-        const blob = new Blob(['\ufeff' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
-        const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = `${slug}-results.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+    const excel = () => {
+        const qs: any[] = data.exam.questions || [];
+        const optText = (q: any, id: string) => { const o = (q.options || []).find((z: any) => z.id === id); return o ? o.text : ''; };
+        const kindAr: Record<string, string> = { mcq: 'اختر', complete: 'أكمل', define: 'عرّف', reason: 'علّل' };
+        const fmt = (iso: string | null) => iso ? new Date(iso).toLocaleString('en-GB', { timeZone: 'Africa/Cairo' }) : '';
+        const head: Cell[] = ['#', 'الاسم', 'الإيميل', 'السنة', 'الدرجة', 'من', '%', 'الاختياري', 'المكتوب', 'طريقة التسليم', 'بدأ', 'سلّم'];
+        qs.forEach((q, n) => { head.push(`س${n + 1} إجابة`, `س${n + 1} درجة`); });
+        const rows: Cell[][] = [head];
+        data.attempts.forEach((a, i) => {
+            const isM = (id: string) => byId.get(id)?.type === 'mcq';
+            const sumOf = (f: (id: string) => boolean) => (a.qids || []).filter(f).reduce((s, id) => s + (a.detail?.[id]?.got || 0), 0);
+            const r: Cell[] = [i + 1, a.name, a.email, a.year || '', a.score ?? '', a.max_score ?? '', a.score !== null && a.max_score ? Math.round((a.score / a.max_score) * 1000) / 10 : '',
+                sumOf(isM), sumOf(id => !isM(id)), a.status === 'active' ? 'بيحل' : why[a.end_reason || 'submit'], fmt(a.started_at), fmt(a.submitted_at)];
+            qs.forEach(q => {
+                const got = (a.qids || []).includes(q.id);
+                const v = a.answers?.[q.id] || '';
+                r.push(got ? (q.type === 'mcq' ? (v ? `${v}) ${optText(q, v)}` : '') : v) : '', got ? (a.detail?.[q.id]?.got ?? 0) : '');
+            });
+            rows.push(r);
+        });
+        const keyRows: Cell[][] = [['#', 'النوع', 'السؤال', 'الاختيارات', 'الإجابة الصحيحة', 'الدرجة', 'جاوبوه صح', 'حلّوه']];
+        qs.forEach((q, n) => {
+            const takers = data.attempts.filter(a => (a.qids || []).includes(q.id));
+            const right = takers.filter(a => (a.detail?.[q.id]?.got || 0) >= (q.marks || 1)).length;
+            keyRows.push([n + 1, kindAr[q.type] || q.type, q.text, q.type === 'mcq' ? (q.options || []).map((o: any) => `${o.id}) ${o.text}`).join('\n') : '',
+                q.type === 'mcq' ? `${q.answer}) ${optText(q, q.answer)}` : (q.model || ''), q.marks || 1, right, takers.length]);
+        });
+        const blob = xlsxBlob([
+            { name: 'النتائج', rows, rtl: true, widths: [5, 24, 30, 7, 8, 6, 7, 10, 10, 14, 20, 20, ...qs.flatMap(() => [30, 8])] },
+            { name: 'الأسئلة والإجابات', rows: keyRows, widths: [5, 8, 60, 40, 50, 7, 10, 8] },
+        ]);
+        const u = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = u; l.download = `${slug}-results.xlsx`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
     };
     return <section className="mk-exam-admin">
         <h1>{data.exam.title}</h1>
@@ -406,7 +551,7 @@ export function ExamAdmin() {
             <div><b dir="ltr">{avg} / {data.exam.max}</b><span>{ar ? 'المتوسط' : 'average'}</span></div>
         </div>
         <div className="mk-exam-actions">
-            <button type="button" className="mk-btn mk-btn-note" onClick={csv}>{ar ? 'تنزيل النتائج (CSV)' : 'Download results (CSV)'}</button>
+            <button type="button" className="mk-btn mk-btn-note" onClick={excel}>{ar ? 'تنزيل شيت الإكسل' : 'Download Excel sheet'}</button>
             <button type="button" className="mk-btn mk-btn-add" onClick={load}>{ar ? 'تحديث' : 'Refresh'}</button>
             <button type="button" className="mk-btn mk-btn-add" onClick={() => setShowKey(s => !s)}>{ar ? 'الأسئلة والإجابات' : 'Questions and key'}</button>
         </div>

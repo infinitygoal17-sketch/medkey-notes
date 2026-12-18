@@ -44,6 +44,22 @@ async function isOwner(email) {
     return Array.isArray(o) && o.length > 0;
 }
 
+async function profileOf(userId) {
+    const rows = await rest(`students?select=name,year,email&user_id=eq.${userId}&limit=1`);
+    return rows && rows[0] ? rows[0] : null;
+}
+async function saveProfile(user, name, year) {
+    const row = { user_id: user.id, email: user.email, updated_at: new Date().toISOString() };
+    if (name) row.name = name;
+    if (year) row.year = year;
+    const had = await profileOf(user.id);
+    if (!had) { row.name = row.name || user.name || user.email; await rest('students', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(row) }); }
+    else await rest(`students?user_id=eq.${user.id}`, { method: 'PATCH', body: JSON.stringify(row) });
+    return profileOf(user.id);
+}
+const cleanName = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+const cleanYear = v => { const n = Number(v); return n >= 1 && n <= 5 ? Math.floor(n) : null; };
+
 async function examBySlug(slug) {
     const rows = await rest(`exams?select=*&slug=eq.${encodeURIComponent(slug)}&limit=1`);
     return rows && rows[0] ? rows[0] : null;
@@ -88,7 +104,7 @@ function windowState(exam, now) {
     return 'open';
 }
 const pub = (exam, now) => ({
-    slug: exam.slug, title: exam.title, subtitle: exam.subtitle, duration_min: exam.duration_min,
+    slug: exam.slug, title: exam.title, subtitle: exam.subtitle, year: exam.year || null, duration_min: exam.duration_min,
     opens_at: exam.opens_at, closes_at: exam.closes_at, state: windowState(exam, now),
     counts: countsOf(exam), max: maxOf(exam), now,
 });
@@ -157,10 +173,38 @@ export default async function handler(req, res) {
         const slug = String(url.searchParams.get('slug') || body.slug || '').slice(0, 80);
 
         if (req.method === 'GET' && !slug) {
-            const rows = await rest('exams?select=slug,title,subtitle,duration_min,opens_at,closes_at,published,questions,settings&published=eq.true&order=created_at.desc');
+            const rows = await rest('exams?select=slug,title,subtitle,year,duration_min,opens_at,closes_at,published,questions,settings&published=eq.true&order=created_at.desc');
             res.status(200).json({ exams: (rows || []).map(e => pub(e, now)), now });
             return;
         }
+        /* The student's own page: profile, every published exam, and their results. */
+        if (req.method === 'GET' && url.searchParams.get('me')) {
+            const user = await userOf(token);
+            if (!user) { res.status(401).json({ error: 'sign in' }); return; }
+            const [profile, exams, atts] = await Promise.all([
+                profileOf(user.id),
+                rest('exams?select=id,slug,title,subtitle,year,duration_min,opens_at,closes_at,published,questions,settings&published=eq.true&order=created_at.desc'),
+                rest(`exam_attempts?select=exam_id,status,score,max_score,end_reason,started_at,submitted_at,deadline&user_id=eq.${user.id}&order=started_at.desc`),
+            ]);
+            const byId = new Map((exams || []).map(e => [e.id, e]));
+            const mine = (atts || []).map(a => {
+                const e = byId.get(a.exam_id);
+                if (!e) return null;
+                const late = a.status === 'active' && now > Date.parse(a.deadline) + GRACE_MS;
+                const hide = e.settings && e.settings.hide_score;
+                return { slug: e.slug, title: e.title, year: e.year || null, status: late ? 'submitted' : a.status, score: hide ? null : a.score, max: a.max_score, end_reason: a.end_reason, submitted_at: a.submitted_at || a.started_at };
+            }).filter(Boolean);
+            res.status(200).json({ me: { email: user.email, google_name: user.name }, profile, exams: (exams || []).map(e => pub(e, now)), results: mine, owner: await isOwner(user.email), now });
+            return;
+        }
+        if (req.method === 'POST' && body.a === 'profile') {
+            const user = await userOf(token);
+            if (!user) { res.status(401).json({ error: 'sign in' }); return; }
+            const profile = await saveProfile(user, cleanName(body.name), cleanYear(body.year));
+            res.status(200).json({ profile });
+            return;
+        }
+
         const exam = slug ? await examBySlug(slug) : null;
         if (!exam) { res.status(404).json({ error: 'no exam' }); return; }
 
@@ -174,6 +218,10 @@ export default async function handler(req, res) {
                 const a = atts[i];
                 if (a.status === 'active' && now > Date.parse(a.deadline) + GRACE_MS) atts[i] = await finalize(exam, a, 'timeout');
             }
+            const ids = [...new Set(atts.map(a => a.user_id))];
+            const studs = ids.length ? await rest(`students?select=user_id,name,year&user_id=in.(${ids.join(',')})`) : [];
+            const sy = new Map((studs || []).map(x => [x.user_id, x.year]));
+            atts = atts.map(a => ({ ...a, year: sy.get(a.user_id) || null }));
             res.status(200).json({ exam: { ...pub(exam, now), questions: exam.questions, settings: exam.settings }, attempts: atts, now });
             return;
         }
@@ -181,7 +229,8 @@ export default async function handler(req, res) {
         if (req.method === 'GET') {
             const out = { exam: pub(exam, now), signed: !!user };
             if (user) {
-                out.me = { name: user.name, email: user.email };
+                const prof = await profileOf(user.id);
+                out.me = { name: (prof && prof.name) || user.name, email: user.email, year: prof ? prof.year : null };
                 out.owner = await isOwner(user.email);
                 let att = await attemptOf(exam.id, user.id);
                 if (att && att.status === 'active' && now > Date.parse(att.deadline) + GRACE_MS) att = await finalize(exam, att, 'timeout');
@@ -237,7 +286,9 @@ export default async function handler(req, res) {
             const id = crypto.randomUUID();
             const dur = (Number(exam.duration_min) || 120) * 60_000;
             const end = exam.closes_at ? Math.min(now + dur, Date.parse(exam.closes_at)) : now + dur;
-            const name = String(body.name || user.name || user.email).replace(/\s+/g, ' ').trim().slice(0, 80) || user.email;
+            const name = cleanName(body.name) || user.name || user.email;
+            const prof = await profileOf(user.id);
+            await saveProfile(user, name, prof && prof.year ? null : (exam.year || null));
             const qids = chooseQuestions(exam, id);
             try {
                 const rows = await rest('exam_attempts', {
