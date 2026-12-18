@@ -414,8 +414,11 @@ export default async function handler(req, res) {
             const reason = reasons.includes(body.reason) ? body.reason : 'submit';
             const answers = late ? (att.answers || {}) : { ...(att.answers || {}), ...cleanAnswers(exam, att.qids, body.answers) };
             /* Resume mode: a page whose old timer ran out doesn't end an attempt that still has time. */
-            if (exam.settings && exam.settings.resume && !late && reason === 'timeout' && now < Date.parse(att.deadline) - 60_000) {
-                await rest(`exam_attempts?id=eq.${att.id}&status=eq.active`, { method: 'PATCH', body: JSON.stringify({ answers, saved_at: new Date(now).toISOString() }) });
+            const goOn = (reason === 'timeout' && now < Date.parse(att.deadline) - 60_000) || reason === 'left' || reason === 'fullscreen';
+            if (exam.settings && exam.settings.resume && !late && goOn) {
+                const patch = { answers, saved_at: new Date(now).toISOString() };
+                if (reason !== 'timeout') patch.leaves = [...(Array.isArray(att.leaves) ? att.leaves : []), { at: new Date(now).toISOString(), s: 0, r: reason }].slice(-50);
+                await rest(`exam_attempts?id=eq.${att.id}&status=eq.active`, { method: 'PATCH', body: JSON.stringify(patch) });
                 res.status(200).json({ attempt: { status: 'active', resume: true, held: true, score: null, max: 40, review_at: null } });
                 return;
             }

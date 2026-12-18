@@ -24,7 +24,7 @@ const T = {
         signTitle: 'سجّل دخولك الأول', signSub: 'الامتحان بحساب جوجل، عشان كل طالب يدخل مرة واحدة ونتيجته تتسجل باسمه.', signBtn: 'الدخول بجوجل',
         rules: 'قبل ما تبدأ', start: 'ابدأ الامتحان', starting: 'بنجهّز امتحانك…', yourName: 'الاسم الذي تريد أن يظهر في الشهادة',
         r1: 'الوقت {m} دقيقة، والعدّاد بيبدأ أول ما تدوس ابدأ.',
-        r2: 'لو سبت صفحة الامتحان أكتر من 30 ثانية، امتحانك بيتسلّم بإجاباتك لحد اللحظة دي: زي لو رديت على مكالمة، أو فتحت تطبيق تاني أو تاب تاني، أو خرجت للهوم، أو قفلت الشاشة. وبيتسلّم فوراً لو قفلت المتصفح، أو دوست رجوع، أو خرجت من الشاشة الكاملة.',
+        r2: 'لو خرجت من صفحة الامتحان أو قفلت المتصفح، امتحانك مش بيتقفل. افتح نفس اللينك ودوس ابدأ، وهتكمّل من مكانك بإجاباتك.',
         rRing: 'إشعار جالك أو مكالمة بترن ورجعت للامتحان على طول؟ عادي، امتحانك مكمّل. بس كل مرة بتخرج فيها بتتسجل.',
         r3: 'قبل ما تبدأ: اشحن الموبايل، وحطه على وضع عدم الإزعاج، واتأكد إن النت كويس، وخلي مدة قفل الشاشة أطول حاجة في الإعدادات. الموقع بيمنع الشاشة تطفي لوحدها، بس متعتمدش على ده.',
         r4: 'إجاباتك بتتحفظ أول بأول. الأسئلة المكتوبة بتتصحح بالمعنى، مش لازم نفس كلام الكتاب.',
@@ -63,7 +63,7 @@ const T = {
         signTitle: 'Sign in first', signSub: 'The exam uses your Google account, so each student sits it once under their own name.', signBtn: 'Sign in with Google',
         rules: 'Before you start', start: 'Start the exam', starting: 'Preparing your exam…', yourName: 'The name you want on your certificate',
         r1: 'You have {m} minutes. The timer starts when you press Start.',
-        r2: 'If you are away from the exam page for more than 30 seconds, your exam is submitted with your answers so far: for example if you answer a call, open another app or tab, go to the home screen, or lock the screen. It is submitted at once if you close the browser, press back, or leave full screen.',
+        r2: 'Leaving the exam page or closing the browser does not end your exam. Open the same link and press Start to carry on with your answers.',
         rRing: 'A notification or a ringing call and you came straight back? That is fine, your exam goes on. Each time you leave is recorded.',
         r3: 'Before you start: charge your phone, turn on Do Not Disturb, check your internet, and set the screen timeout to the longest. The site keeps the screen on, but do not rely on it.',
         r4: 'Your answers save as you go. Written answers are marked by meaning, not word for word.',
@@ -516,13 +516,12 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
             if (document.visibilityState === 'hidden') { if (!awayAt) awayAt = Date.now(); flush(); return; }
             if (!awayAt) return;
             const ms = Date.now() - awayAt; awayAt = 0;
-            if (ms > AWAY_MS) end('left');
-            else api('POST', '', { a: 'away', slug, k, ms }).catch(() => { /* logged next time */ });
+            api('POST', '', { a: 'away', slug, k, ms }).catch(() => { /* logged next time */ });
         };
-        const onHide = (e: PageTransitionEvent) => { if (!e.persisted) end('left'); };
-        const onBlur = () => { if (!fine) return; blurT = window.setTimeout(() => { if (!document.hasFocus()) end('left'); }, 1000); };
+        const onHide = () => { dirty.current = true; flush(); };
+        const onBlur = () => { if (!fine) return; blurT = 0; };
         const onFocus = () => clearTimeout(blurT);
-        const onFull = () => { if (wasFull.current && !document.fullscreenElement) end('fullscreen'); if (document.fullscreenElement) wasFull.current = true; };
+        const onFull = () => { if (document.fullscreenElement) wasFull.current = true; };
         const inField = (e: Event) => !!(e.target as Element | null)?.closest?.('textarea, input');
         const stop = (e: Event) => { if (e.type === 'paste' || !inField(e)) e.preventDefault(); };
         const onKey = (e: KeyboardEvent) => {
@@ -531,7 +530,7 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
             if (e.key === 'F12' || (mod && ['p', 's', 'u', 'c', 'x'].includes(e.key.toLowerCase()) && !inField(e)) || (mod && e.key.toLowerCase() === 'v') || (mod && e.shiftKey && ['i', 'j', 'c'].includes(e.key.toLowerCase()))) e.preventDefault();
         };
         const onUp = (e: KeyboardEvent) => { if (e.key === 'PrintScreen') end('screenshot'); };
-        const onPop = () => end('left');
+        const onPop = () => { history.pushState({ mkExam: 1 }, ''); };
         /* Keep the screen on, so it never times out and locks mid-exam. */
         let lock: any = null;
         try { (navigator as any).wakeLock?.request('screen').then((l: any) => { lock = l; }).catch(() => { /* not allowed here */ }); } catch { /* no wake lock */ }
