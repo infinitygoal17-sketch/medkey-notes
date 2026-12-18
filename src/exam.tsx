@@ -12,7 +12,7 @@ import { xlsxBlob, type Cell } from './xlsx';
 type Kind = 'mcq' | 'complete' | 'define' | 'reason';
 type Q = { id: string; type: Kind; text: string; marks: number; options?: { id: string; text: string }[] };
 type Pub = { slug: string; title: string; subtitle?: string; duration_min: number; opens_at?: string | null; closes_at?: string | null; state: 'open' | 'soon' | 'closed' | 'hidden'; counts: Record<Kind, number>; max: number; now: number; year?: number | null; ownerTry?: boolean };
-type Result = { status: 'submitted'; end_reason: string | null; score: number | null; max: number; submitted_at: string };
+type Result = { status: 'submitted'; end_reason: string | null; score: number | null; max: number; submitted_at: string; review_at?: string | null };
 type Active = { status: 'active'; id: string; deadline: string; name: string; email: string; code: string; answers: Record<string, string> };
 
 const T = {
@@ -42,6 +42,13 @@ const T = {
         soonAt: 'الامتحان يفتح {t}', closedNow: 'الامتحان ده اتقفل.', err: 'حصلت مشكلة في الاتصال. جرّب تاني.', retry: 'جرّب تاني', loading: 'بيحمّل…', home: 'الرئيسية',
         left: 'متبقي',
         yearN: 'سنة {y}', taken: 'اتحلّ', yourMark: 'درجتك', seeResult: 'شوف نتيجتك', noneYear: 'مفيش امتحانات للسنة دي لسه.',
+        welcomeTitle: 'أهلاً بيك في امتحانات MedKey', welcomeSub: 'قبل ما تبدأ عرّفنا بنفسك. البيانات دي بتظبط صفحتك وبتوريك امتحانات سنتك، وتقدر تعدّلها بعدين.',
+        fullName: 'اسمك الكامل', fullNameHint: 'اكتبه زي ما عايزه يظهر في الشهادة والنتيجة، كلمتين على الأقل بالعربي أو بالإنجليزي.',
+        yourCollege: 'الكلية والجامعة (اختياري)', collegePh: 'مثلاً: طب قصر العيني', letsGo: 'يلا نبدأ',
+        reviewShow: 'شوف التصحيح', reviewHide: 'اقفل التصحيح', reviewWait: 'التصحيح هيظهر هنا بعد ما الامتحان يقفل الساعة {t}.',
+        reviewWaitExam: 'هتلاقي التصحيح كامل في صفحتك بعد ما الامتحان يقفل الساعة {t}.', reviewHere: 'التصحيح كامل موجود في صفحتك.',
+        yourAns: 'إجابتك', rightAns: 'الإجابة الصح', whyLbl: 'ليه', noAns: 'مجاوبتش', missed: 'النقط اللي فاتتك', modelAns: 'الإجابة النموذجية',
+        st_right: 'صح', st_wrong: 'غلط', st_half: 'نص درجة', onlyWrong: 'الغلط بس', showAll: 'الكل', rightN: '{n} صح', wrongN: '{n} غلط',
         myPage: 'صفحتي', signSubMe: 'صفحتك فيها امتحاناتك ونتايجك. ادخل بحساب جوجل.', editProfile: 'تعديل بياناتي',
         setupTitle: 'أهلاً بيك', setupSub: 'اكتب اسمك واختار سنتك، عشان نوريك امتحانات سنتك ونسجل نتايجك باسمك.', yourYear: 'سنتك الدراسية', saveProfile: 'حفظ',
         dueN: 'امتحانات عليك', takenN: 'امتحانات حليتها', avgN: 'متوسط درجاتك', dueTitle: 'عليك دلوقتي', dueNone: 'مفيش امتحانات مفتوحة عليك دلوقتي.',
@@ -73,6 +80,13 @@ const T = {
         soonAt: 'The exam opens {t}', closedNow: 'This exam is closed.', err: 'Connection problem. Please try again.', retry: 'Try again', loading: 'Loading…', home: 'Home',
         left: 'Left',
         yearN: 'Year {y}', taken: 'Done', yourMark: 'your mark', seeResult: 'See your result', noneYear: 'No exams for this year yet.',
+        welcomeTitle: 'Welcome to MedKey exams', welcomeSub: 'Tell us about yourself first. This sets up your page and shows your year\'s exams, and you can change it later.',
+        fullName: 'Your full name', fullNameHint: 'Write it as you want it on your certificate and result, at least two words.',
+        yourCollege: 'Faculty and university (optional)', collegePh: 'e.g. Kasr Al Ainy Medicine', letsGo: 'Let\'s start',
+        reviewShow: 'See the answers', reviewHide: 'Hide the answers', reviewWait: 'The answers show here once the exam closes at {t}.',
+        reviewWaitExam: 'You\'ll find the full answers on your page once the exam closes at {t}.', reviewHere: 'The full answers are on your page.',
+        yourAns: 'Your answer', rightAns: 'Right answer', whyLbl: 'Why', noAns: 'Not answered', missed: 'Points you missed', modelAns: 'Model answer',
+        st_right: 'Right', st_wrong: 'Wrong', st_half: 'Half mark', onlyWrong: 'Wrong only', showAll: 'All', rightN: '{n} right', wrongN: '{n} wrong',
         myPage: 'My page', signSubMe: 'Your page holds your exams and results. Sign in with Google.', editProfile: 'Edit my details',
         setupTitle: 'Welcome', setupSub: 'Write your name and pick your year, so we show your year\'s exams and record results under your name.', yourYear: 'Your academic year', saveProfile: 'Save',
         dueN: 'exams due', takenN: 'exams taken', avgN: 'your average', dueTitle: 'Due now', dueNone: 'No open exams are due for you right now.',
@@ -106,8 +120,10 @@ const fmtWhen = (iso: string, lang: string) => new Date(iso).toLocaleString(lang
 const countQ = (c: Record<Kind, number>) => (c.mcq || 0) + (c.complete || 0) + (c.define || 0) + (c.reason || 0);
 
 /* ---------------- /exam ---------------- */
-type MeData = { me: { email: string; google_name: string }; profile: { name: string; year: number | null } | null; exams: Pub[]; results: MyResult[]; owner: boolean; now: number };
-type MyResult = { slug: string; title: string; year: number | null; status: string; score: number | null; max: number | null; end_reason: string | null; submitted_at: string };
+type Profile = { name: string; year: number | null; college?: string | null };
+type MeData = { me: { email: string; google_name: string }; profile: Profile | null; exams: Pub[]; results: MyResult[]; owner: boolean; now: number };
+type RItem = { n: number; type: Kind; text: string; your: string | null; got: number; max: number; state: 'right' | 'half' | 'wrong'; options?: { id: string; text: string }[]; answer?: string; why?: string | null; model?: string | null; missed?: string[] };
+type MyResult = { slug: string; title: string; year: number | null; status: string; score: number | null; max: number | null; end_reason: string | null; submitted_at: string; review_at?: string | null; review?: RItem[] | null };
 
 function useMe(email: string | null, ready: boolean) {
     const [me, setMe] = useState<MeData | null>(null);
@@ -148,9 +164,99 @@ function ExamRow({ e, done, owner }: { e: Pub; done?: MyResult; owner: boolean }
     </div>;
 }
 
+
+const atTime = (iso: string | null | undefined, lang: string) => iso ? new Date(iso).toLocaleTimeString(lang === 'en' ? 'en-GB' : 'ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '';
+
+/* ---------------- first visit: who are you ---------------- */
+function Welcome({ init, onSaved, onCancel }: { init: { name: string; year: number | null; college?: string | null }; onSaved: (p: Profile) => void; onCancel?: () => void }) {
+    const { x } = useT();
+    const { d } = useI18n();
+    const [name, setName] = useState(init.name || '');
+    const [year, setYear] = useState(init.year || 0);
+    const [college, setCollege] = useState(init.college || '');
+    const [busy, setBusy] = useState(false);
+    const [bad, setBad] = useState(false);
+    const ok = nameOk(name) && year > 0;
+    const save = async () => {
+        setBusy(true); setBad(false);
+        try { const j = await api('POST', '', { a: 'profile', name: name.trim(), year, college: college.trim() }); onSaved(j.profile); }
+        catch (e: any) { setBad(true); }
+        setBusy(false);
+    };
+    return <section className="mk-exam-intro mk-welcome">
+        <h1>{onCancel ? x('editProfile') : x('welcomeTitle')}</h1>
+        {!onCancel && <p className="mk-exam-sub">{x('welcomeSub')}</p>}
+        <label className="mk-exam-name is-cert"><span>{x('fullName')}</span>
+            <input value={name} onChange={e => setName(e.target.value)} maxLength={80} autoComplete="name" dir="auto" />
+            <small className={name && !nameOk(name) ? 'is-bad' : ''}>{name && !nameOk(name) ? x('nameBad') : x('fullNameHint')}</small>
+        </label>
+        <div className="mk-exam-name"><span>{x('yourYear')}</span>
+            <div className="mk-exam-years mk-me-years">{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" className={year === n ? 'is-on' : ''} onClick={() => setYear(n)}>{x('yearN', { y: d.yearName[n] })}</button>)}</div>
+        </div>
+        <label className="mk-exam-name"><span>{x('yourCollege')}</span>
+            <input value={college} onChange={e => setCollege(e.target.value)} maxLength={120} placeholder={x('collegePh')} dir="auto" />
+        </label>
+        {bad && <p className="mk-exam-err" role="alert">{x('err')}</p>}
+        <div className="mk-exam-actions">
+            <button type="button" className="mk-btn mk-btn-note" onClick={save} disabled={busy || !ok}>{onCancel ? x('saveProfile') : x('letsGo')}</button>
+            {onCancel && <button type="button" className="mk-btn mk-btn-add" onClick={onCancel}>{x('back')}</button>}
+        </div>
+    </section>;
+}
+
+/* ---------------- the review, on the student's page ---------------- */
+function Review({ items }: { items: RItem[] }) {
+    const { x } = useT();
+    const [wrongOnly, setWrongOnly] = useState(false);
+    const right = items.filter(i => i.state === 'right').length;
+    const shown = wrongOnly ? items.filter(i => i.state !== 'right') : items;
+    return <div className="mk-rv">
+        <div className="mk-rv-bar">
+            <span className="mk-rv-count"><i className="is-right">{x('rightN', { n: right })}</i><i className="is-wrong">{x('wrongN', { n: items.length - right })}</i></span>
+            <span className="mk-rv-filter">
+                <button type="button" className={!wrongOnly ? 'is-on' : ''} onClick={() => setWrongOnly(false)}>{x('showAll')}</button>
+                <button type="button" className={wrongOnly ? 'is-on' : ''} onClick={() => setWrongOnly(true)}>{x('onlyWrong')}</button>
+            </span>
+        </div>
+        {shown.map(it => <article key={it.n} className={'mk-rv-q is-' + it.state}>
+            <header><b dir="ltr">{it.n}</b><span className="mk-rv-st">{x(('st_' + it.state) as Key)}</span><span className="mk-rv-m" dir="ltr">{it.got} / {it.max}</span></header>
+            <p className="mk-rv-text" dir="ltr">{it.text}</p>
+            {it.type === 'mcq' ? <>
+                <ul className="mk-rv-opts" dir="ltr">{(it.options || []).map(o => {
+                    const isAns = o.id === it.answer, mine = o.id === it.your;
+                    return <li key={o.id} className={isAns ? 'is-ans' : mine ? 'is-mine' : ''}><span>{o.id})</span> {o.text}{mine && <em>{x('yourAns')}</em>}</li>;
+                })}</ul>
+                {!it.your && <p className="mk-rv-none">{x('noAns')}</p>}
+                {it.state !== 'right' && it.why && <p className="mk-rv-why"><b>{x('whyLbl')}:</b> <span dir="ltr">{it.why}</span></p>}
+            </> : <>
+                <div className="mk-rv-your"><b>{x('yourAns')}:</b> {it.your ? <span dir="auto">{it.your}</span> : <span className="mk-rv-none">{x('noAns')}</span>}</div>
+                {it.state !== 'right' && <>
+                    {it.missed && it.missed.length > 0 && <div className="mk-rv-why"><b>{x('missed')}:</b><ul dir="ltr">{it.missed.map((m, j) => <li key={j}>{m}</li>)}</ul></div>}
+                    {it.model && <p className="mk-rv-model"><b>{it.type === 'complete' ? x('rightAns') : x('modelAns')}:</b> <span dir="ltr">{it.model}</span></p>}
+                </>}
+            </>}
+        </article>)}
+    </div>;
+}
+
+function MyResultRow({ r }: { r: MyResult }) {
+    const { x, lang } = useT();
+    const [open, setOpen] = useState(false);
+    return <div className="mk-me-res-w">
+        <div className="mk-me-res">
+            <span><b>{r.title}</b><small>{new Date(r.submitted_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>
+            <span className="mk-me-res-s" dir="ltr">{r.score === null ? '—' : `${r.score} / ${r.max}`}</span>
+        </div>
+        {r.review ? <>
+            <button type="button" className="mk-pill mk-pill-ghost mk-rv-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? x('reviewHide') : x('reviewShow')}</button>
+            {open && <Review items={r.review} />}
+        </> : <p className="mk-exam-sub mk-rv-wait">{x('reviewWait', { t: atTime(r.review_at, lang) })}</p>}
+    </div>;
+}
+
 export function ExamHub({ owner, email, ready }: { owner: boolean; email: string | null; ready: boolean }) {
     const { x } = useT();
-    const { me } = useMe(email, ready);
+    const { me, setMe } = useMe(email, ready);
     const [list, setList] = useState<Pub[] | null>(null);
     const [err, setErr] = useState(false);
     const [y, setY] = useState(0);
@@ -160,6 +266,7 @@ export function ExamHub({ owner, email, ready }: { owner: boolean; email: string
     const year = y || 1;
     const shown = (list || []).filter(e => !e.year || e.year === year);
     const doneBy = new Map((me?.results || []).filter(r => r.status === 'submitted').map(r => [r.slug, r]));
+    if (me && !me.profile?.year) return <Welcome init={{ name: me.profile?.name || me.me.google_name || '', year: null }} onSaved={p => { setMe(m => m && { ...m, profile: p }); if (p.year) setY(p.year); }} />;
     return <>
         <section className="mk-hero mk-hero-s"><h1>{x('block')}</h1><p>{x('blockSub')}</p></section>
         {email && <Link to="/me" className="mk-exam-mine">{x('myPage')}<span className="mk-arw" aria-hidden="true" /></Link>}
@@ -177,10 +284,6 @@ export function StudentHome({ email, ready }: { email: string | null; ready: boo
     const { d } = useI18n();
     const { me, setMe, err, load } = useMe(email, ready);
     const [edit, setEdit] = useState(false);
-    const [name, setName] = useState('');
-    const [year, setYear] = useState(0);
-    const [busy, setBusy] = useState(false);
-    useEffect(() => { if (me) { setName(me.profile?.name || me.me.google_name || ''); setYear(me.profile?.year || 0); } }, [me]);
     if (!ready) return <p className="mk-empty">{x('loading')}</p>;
     if (!email) return <section className="mk-auth mk-exam-intro">
         <h1>{x('signTitle')}</h1><p className="mk-auth-s">{x('signSubMe')}</p>
@@ -188,12 +291,9 @@ export function StudentHome({ email, ready }: { email: string | null; ready: boo
     </section>;
     if (err) return <p className="mk-empty" role="alert">{x('err')} <button type="button" className="mk-linkbtn" onClick={load}>{x('retry')}</button></p>;
     if (!me) return <p className="mk-empty">{x('loading')}</p>;
-    const save = async () => {
-        setBusy(true);
-        try { const j = await api('POST', '', { a: 'profile', name: name.trim(), year }); setMe(m => m && { ...m, profile: j.profile }); setEdit(false); } catch { /* the form stays open */ }
-        setBusy(false);
-    };
     const setup = !me.profile || !me.profile.year || edit;
+    if (setup) return <Welcome init={{ name: me.profile?.name || me.me.google_name || '', year: me.profile?.year || null, college: me.profile?.college }}
+        onSaved={p => { setMe(m => m && { ...m, profile: p }); setEdit(false); }} onCancel={me.profile?.year ? () => setEdit(false) : undefined} />;
     const yr = me.profile?.year || 0;
     const doneBy = new Map(me.results.filter(r => r.status === 'submitted').map(r => [r.slug, r]));
     const mine = me.exams.filter(e => !e.year || e.year === yr);
@@ -207,20 +307,10 @@ export function StudentHome({ email, ready }: { email: string | null; ready: boo
             <div>
                 <p className="mk-kick">{x('myPage')}</p>
                 <h1>{me.profile?.name || me.me.google_name || me.me.email}</h1>
-                <p className="mk-exam-sub">{yr ? x('yearN', { y: d.yearName[yr] }) : ''}{yr ? ' · ' : ''}<span dir="ltr">{me.me.email}</span></p>
+                <p className="mk-exam-sub">{yr ? x('yearN', { y: d.yearName[yr] }) : ''}{me.profile?.college ? ' · ' + me.profile.college : ''}{yr ? ' · ' : ''}<span dir="ltr">{me.me.email}</span></p>
             </div>
             {!setup && <button type="button" className="mk-pill mk-pill-ghost" onClick={() => setEdit(true)}>{x('editProfile')}</button>}
         </div>
-        {setup && <div className="mk-exam-rules mk-me-form">
-            <h2>{me.profile?.year ? x('editProfile') : x('setupTitle')}</h2>
-            {!me.profile?.year && <p className="mk-exam-sub">{x('setupSub')}</p>}
-            <label className="mk-exam-name"><span>{x('yourName')}</span><input value={name} onChange={e => setName(e.target.value)} maxLength={80} autoComplete="name" /></label>
-            <div className="mk-exam-name"><span>{x('yourYear')}</span><div className="mk-exam-years mk-me-years">{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" className={year === n ? 'is-on' : ''} onClick={() => setYear(n)}>{x('yearN', { y: d.yearName[n] })}</button>)}</div></div>
-            <div className="mk-exam-actions">
-                <button type="button" className="mk-btn mk-btn-note" onClick={save} disabled={busy || !name.trim() || !year}>{x('saveProfile')}</button>
-                {me.profile?.year && <button type="button" className="mk-btn mk-btn-add" onClick={() => setEdit(false)}>{x('back')}</button>}
-            </div>
-        </div>}
         {!setup && <>
             <div className="mk-exam-stats">
                 <div><b>{due.length}</b><span>{x('dueN')}</span></div>
@@ -235,10 +325,7 @@ export function StudentHome({ email, ready }: { email: string | null; ready: boo
             </>}
             <h2 className="mk-me-h">{x('myResults')}</h2>
             {results.length ? <div className="mk-me-results">
-                {results.map(r => <Link key={r.slug} to={`/exam/${r.slug}`} className="mk-me-res">
-                    <span><b>{r.title}</b><small>{new Date(r.submitted_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>
-                    <span className="mk-me-res-s" dir="ltr">{r.score === null ? '—' : `${r.score} / ${r.max}`}</span>
-                </Link>)}
+                {results.map(r => <MyResultRow key={r.slug} r={r} />)}
             </div> : <p className="mk-empty mk-me-empty">{x('noResults')}</p>}
             <p className="mk-me-more"><Link to="/exam">{x('allExams')}</Link></p>
         </>}
@@ -300,6 +387,8 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
         <h1>{x('signTitle')}</h1><p className="mk-auth-s">{x('signSub')}</p>
         <Link className="mk-btn mk-btn-note" to={`/account?next=${encodeURIComponent('/exam/' + slug)}`}>{x('signBtn')}</Link>
     </section>;
+    if (info.me && !info.me.year) return <Welcome init={{ name: info.me.name || '', year: null }}
+        onSaved={p => { setInfo((i: any) => ({ ...i, me: { ...i.me, name: p.name, year: p.year } })); setName(p.name || ''); }} />;
     const e: Pub = info.exam;
     return <section className="mk-exam-intro">
         <p className="mk-kick">{x('block')}</p>
@@ -350,7 +439,7 @@ const AWAY_MS = 30_000;
 function leaveFull() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* nothing to leave */ } }
 
 function ResultView({ r, title }: { r: Result; title?: string }) {
-    const { x } = useT();
+    const { x, lang } = useT();
     const why = ('why_' + (r.end_reason || 'submit')) as Key;
     const pct = r.score !== null && r.max ? Math.round((r.score / r.max) * 100) : null;
     return <section className="mk-exam-intro mk-exam-done">
@@ -360,7 +449,11 @@ function ResultView({ r, title }: { r: Result; title?: string }) {
         {r.score !== null && <div className="mk-exam-score"><span>{x('score')}</span><b dir="ltr">{r.score} / {r.max}</b>{pct !== null && <i dir="ltr">{pct}%</i>}</div>}
         <p className="mk-exam-note">{x(why in T.ar ? why : 'why_submit')}</p>
         <p className="mk-exam-sub">{x('after')}</p>
-        <Link className="mk-btn mk-btn-add" to="/">{x('home')}</Link>
+        <p className="mk-exam-note mk-rv-note">{r.review_at && Date.parse(r.review_at) > Date.now() ? x('reviewWaitExam', { t: atTime(r.review_at, lang) }) : x('reviewHere')}</p>
+        <div className="mk-exam-actions">
+            <Link className="mk-btn mk-btn-note" to="/me">{x('myPage')}</Link>
+            <Link className="mk-btn mk-btn-add" to="/">{x('home')}</Link>
+        </div>
     </section>;
 }
 

@@ -15,7 +15,7 @@
    start from another page load (reload, second device, back after leaving) ends the
    running attempt with what it saved. Time is the server's. */
 import crypto from 'node:crypto';
-import { gradeAll } from './_lib/grade.js';
+import { gradeOne, gradeAll } from './_lib/grade.js';
 
 const SB = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE;
@@ -45,13 +45,14 @@ async function isOwner(email) {
 }
 
 async function profileOf(userId) {
-    const rows = await rest(`students?select=name,year,email&user_id=eq.${userId}&limit=1`);
+    const rows = await rest(`students?select=name,year,college,email&user_id=eq.${userId}&limit=1`);
     return rows && rows[0] ? rows[0] : null;
 }
-async function saveProfile(user, name, year) {
+async function saveProfile(user, name, year, college) {
     const row = { user_id: user.id, email: user.email, updated_at: new Date().toISOString() };
     if (name) row.name = name;
     if (year) row.year = year;
+    if (college !== undefined) row.college = college || null;
     const had = await profileOf(user.id);
     if (!had) { row.name = row.name || user.name || user.email; await rest('students', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(row) }); }
     else await rest(`students?user_id=eq.${user.id}`, { method: 'PATCH', body: JSON.stringify(row) });
@@ -157,8 +158,32 @@ async function finalize(exam, att, reason, answers) {
 const result = (exam, att) => ({
     status: att.status, end_reason: att.end_reason || null,
     score: exam.settings && exam.settings.hide_score ? null : att.score, max: att.max_score,
-    submitted_at: att.submitted_at,
+    submitted_at: att.submitted_at, review_at: exam.closes_at || null,
 });
+
+/* The review: every question with the student's answer, right or wrong, and why.
+   Students get it only once the exam has closed (or at once, if the exam says so); the owner always. */
+const reviewOpen = (exam, now) => (exam.settings && exam.settings.review === 'submit') || !exam.closes_at || now >= Date.parse(exam.closes_at);
+function reviewOf(exam, att) {
+    const byId = new Map((exam.questions || []).map(q => [q.id, q]));
+    const ans = att.answers || {};
+    const det = att.detail || {};
+    return (att.qids || []).map((id, i) => {
+        const q = byId.get(id);
+        if (!q) return null;
+        const d = det[id] || gradeOne(q, ans[id]);
+        const marks = Number(q.marks) || 1;
+        const got = Number(d.got) || 0;
+        const item = { n: i + 1, type: q.type, text: q.text, your: ans[id] ?? null, got, max: d.max || marks, state: got >= (d.max || marks) ? 'right' : got > 0 ? 'half' : 'wrong' };
+        if (q.type === 'mcq') { item.options = q.options; item.answer = q.answer; item.why = q.why || null; }
+        else item.model = q.model || null;
+        if (q.type === 'define' || q.type === 'reason') {
+            const hit = new Set(Array.isArray(d.points) ? d.points : []);
+            item.missed = (q.points || []).map((p, j) => hit.has(j) ? null : p.text).filter(Boolean);
+        }
+        return item;
+    }).filter(Boolean);
+}
 
 function bodyOf(req) {
     if (req.body && typeof req.body === 'object') return req.body;
@@ -186,23 +211,29 @@ export default async function handler(req, res) {
             const [profile, exams, atts] = await Promise.all([
                 profileOf(user.id),
                 rest('exams?select=id,slug,title,subtitle,year,duration_min,opens_at,closes_at,published,questions,settings&published=eq.true&order=created_at.desc'),
-                rest(`exam_attempts?select=exam_id,status,score,max_score,end_reason,started_at,submitted_at,deadline&user_id=eq.${user.id}&order=started_at.desc`),
+                rest(`exam_attempts?select=exam_id,status,score,max_score,end_reason,started_at,submitted_at,deadline,qids,answers,detail&user_id=eq.${user.id}&order=started_at.desc`),
             ]);
             const byId = new Map((exams || []).map(e => [e.id, e]));
+            const owner = await isOwner(user.email);
             const mine = (atts || []).map(a => {
                 const e = byId.get(a.exam_id);
                 if (!e) return null;
                 const late = a.status === 'active' && now > Date.parse(a.deadline) + GRACE_MS;
                 const hide = e.settings && e.settings.hide_score;
-                return { slug: e.slug, title: e.title, year: e.year || null, status: late ? 'submitted' : a.status, score: hide ? null : a.score, max: a.max_score, end_reason: a.end_reason, submitted_at: a.submitted_at || a.started_at };
+                const done = a.status === 'submitted';
+                const open = done && (owner || reviewOpen(e, now));
+                return { slug: e.slug, title: e.title, year: e.year || null, status: late ? 'submitted' : a.status, score: hide ? null : a.score, max: a.max_score, end_reason: a.end_reason, submitted_at: a.submitted_at || a.started_at,
+                    review_at: e.closes_at || null, review: open ? reviewOf(e, a) : null };
             }).filter(Boolean);
-            res.status(200).json({ me: { email: user.email, google_name: user.name }, profile, exams: (exams || []).map(e => pub(e, now)), results: mine, owner: await isOwner(user.email), now });
+            res.status(200).json({ me: { email: user.email, google_name: user.name }, profile, exams: (exams || []).map(e => pub(e, now)), results: mine, owner, now });
             return;
         }
         if (req.method === 'POST' && body.a === 'profile') {
             const user = await userOf(token);
             if (!user) { res.status(401).json({ error: 'sign in' }); return; }
-            const profile = await saveProfile(user, cleanName(body.name), cleanYear(body.year));
+            if (body.name !== undefined && !nameOk(body.name)) { res.status(400).json({ error: 'name' }); return; }
+            const college = body.college === undefined ? undefined : String(body.college || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+            const profile = await saveProfile(user, cleanName(body.name), cleanYear(body.year), college);
             res.status(200).json({ profile });
             return;
         }

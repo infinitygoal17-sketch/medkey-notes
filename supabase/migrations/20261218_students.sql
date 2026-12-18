@@ -12,3 +12,4 @@ revoke all on public.students from anon, authenticated;
 grant select, insert, update, delete on public.students to service_role;
 
 alter table public.exams add column if not exists year int check (year between 1 and 5);
+alter table public.students add column if not exists college text;
