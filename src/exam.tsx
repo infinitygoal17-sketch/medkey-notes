@@ -463,14 +463,20 @@ function ResultView({ r, title }: { r: Result; title?: string }) {
 function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active; qs: Q[]; skew: number; k: string; onDone: (r: Result) => void }) {
     const { x } = useT();
     const [i, setI] = useState(0);
-    const [ans, setAns] = useState<Record<string, string>>(att.answers || {});
+    /* A copy of the answers stays on the student's own phone, so closing the page loses nothing. */
+    const localKey = `mk_ans_${slug}_${att.id}`;
+    const [ans, setAns] = useState<Record<string, string>>(() => {
+        let local: Record<string, string> = {};
+        try { local = JSON.parse(localStorage.getItem(localKey) || '{}') || {}; } catch { /* no local copy */ }
+        return { ...(att.answers || {}), ...local };
+    });
     const [left, setLeft] = useState(() => Date.parse(att.deadline) - (Date.now() + skew));
     const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'off'>('idle');
     const [confirm, setConfirm] = useState(false);
     const [grid, setGrid] = useState(false);
     const ended = useRef(false);
     const ansRef = useRef(ans); ansRef.current = ans;
-    const dirty = useRef(false);
+    const dirty = useRef(true);
     const wasFull = useRef(!!document.fullscreenElement);
 
     const end = useCallback(async (reason: string) => {
@@ -479,20 +485,19 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
         const body = { a: 'submit', slug, k, answers: ansRef.current, reason };
         for (let i = 0; i < 4; i++) {
             try { const j = await api('POST', '', body, true); onDone(j.attempt); return; }
-            catch { await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
+            catch { await new Promise(r => setTimeout(r, 2000 * 2 ** i + Math.random() * 1000)); }
         }
         { onDone({ status: 'submitted', end_reason: reason, score: null, max: 0, submitted_at: new Date().toISOString() }); }
     }, [slug, k, onDone]);
 
-    /* Autosave: shortly after a change, and every 30 seconds while anything is unsaved. */
+    /* Backup to the server every 2 minutes while anything is new, and when the page is hidden. */
     const flush = useCallback(async () => {
         if (!dirty.current || ended.current) return;
         dirty.current = false; setSave('saving');
         try { const j = await api('POST', '', { a: 'save', slug, k, answers: ansRef.current }); if (j.attempt) { ended.current = true; onDone(j.attempt); return; } setSave('saved'); }
         catch { dirty.current = true; setSave('off'); }
     }, [slug, k, onDone]);
-    useEffect(() => { const t = setTimeout(flush, 5000); return () => clearTimeout(t); }, [ans, flush]);
-    useEffect(() => { const t = setInterval(flush, 30000); return () => clearInterval(t); }, [flush]);
+    useEffect(() => { const t = setInterval(flush, 120_000); return () => clearInterval(t); }, [flush]);
 
     /* The clock is the server's. */
     useEffect(() => {
@@ -563,7 +568,10 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
         };
     }, [end, flush, slug, k]);
 
-    const set = (id: string, v: string) => { dirty.current = true; setAns(a => ({ ...a, [id]: v })); };
+    const set = (id: string, v: string) => {
+        dirty.current = true;
+        setAns(a => { const n = { ...a, [id]: v }; try { localStorage.setItem(localKey, JSON.stringify(n)); } catch { /* storage full or private mode */ } return n; });
+    };
     const q = qs[i];
     const done = qs.filter(z => (ans[z.id] || '').trim()).length;
     const mm = Math.max(0, Math.floor(left / 60000)), ss = Math.max(0, Math.floor(left / 1000) % 60);

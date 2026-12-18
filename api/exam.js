@@ -24,7 +24,7 @@ const H = { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: 'application/js
 const GRACE_MS = 90_000;
 
 async function rest(path, init = {}) {
-    const r = await fetch(`${SB}/rest/v1/${path}`, { ...init, headers: { ...H, ...(init.headers || {}) } });
+    const r = await fetch(`${SB}/rest/v1/${path}`, { ...init, headers: { ...H, ...(init.headers || {}) }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) { const e = new Error(`supabase ${r.status} ${await r.text().catch(() => '')}`); e.status = r.status; throw e; }
     const txt = await r.text();
     return txt ? JSON.parse(txt) : null;
@@ -49,7 +49,7 @@ async function userOf(token) {
     return u;
 }
 async function userOfLive(token) {
-    const r = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: ANON, Authorization: `Bearer ${token}` } });
+    const r = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: ANON, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) return null;
     const u = await r.json();
     if (!u || !u.id || !u.email) return null;
