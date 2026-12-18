@@ -377,6 +377,11 @@ function Home({ c }: { c: Ctx }) {
             <span>{count ? t('modulesCount', { n: count }) : t('comingSoon')}</span>
         </div>
         <List n={n} c={c} />
+        <Link to="/exam" className="mk-exam-card">
+            <span className="mk-exam-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h3v16H5V5h3z" /><path d="M9 11l2 2 4-4" /><path d="M9 17h6" /></svg></span>
+            <span className="mk-exam-card-t"><b>{t('examBlock')}</b><small>{t('examBlockSub')}</small></span>
+            <span className="mk-arw" aria-hidden="true" />
+        </Link>
         <p className="mk-legend">{t('legend')}</p>
         <p className="mk-tg">
             <a href="https://t.me/+HAA-hAt3U4NkYjBk" target="_blank" rel="noreferrer">{t('tgGroup')}</a>
@@ -676,6 +681,9 @@ function BackTop() {
     </motion.button>;
 }
 const Owner = React.lazy(() => import('./owner').then(m => ({ default: m.Owner })));
+const ExamHub = React.lazy(() => import('./exam').then(m => ({ default: m.ExamHub })));
+const ExamPage = React.lazy(() => import('./exam').then(m => ({ default: m.ExamPage })));
+const ExamAdmin = React.lazy(() => import('./exam').then(m => ({ default: m.ExamAdmin })));
 
 function ModuleRoute({ c, bar, view }: { c: Ctx; bar: (x?: { to?: string; label: string }[]) => React.ReactNode; view?: 'list' | 'item' | 'subject' | 'note' | 'subjects' }) {
     const { t, d } = useI18n();
@@ -711,6 +719,9 @@ function Shell() {
             <Route path="/account" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('account') }])}<Account c={c} /></>} />
             <Route path="/owner" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('dashboard') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><Owner c={c} /></React.Suspense></>} />
             {YEARS.map(n => <Route key={n} path={`/year/${n}`} element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('yearTitle', { y: d.yearName[n] }) }])}<YearPage n={n} c={c} /></>} />)}
+            <Route path="/exam" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('examBlock') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><ExamHub owner={c.owner} /></React.Suspense></>} />
+            <Route path="/exam/:slug" element={<>{bar([{ to: '/', label: t('crumbHome') }, { to: '/exam', label: t('examBlock') }, { label: t('examOne') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><ExamPage email={c.email} ready={c.ready} /></React.Suspense></>} />
+            <Route path="/owner/exam/:slug" element={<>{bar([{ to: '/', label: t('crumbHome') }, { to: '/exam', label: t('examBlock') }, { label: t('dashboard') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><ExamAdmin /></React.Suspense></>} />
             <Route path="/why-print" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('whyLink') }])}<WhyPrint /></>} />
             <Route path="/rights" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('rightsLink') }])}<RightsPage /></>} />
             <Route path="/year/:y/:slug" element={<ModuleRoute c={c} bar={bar} />} />

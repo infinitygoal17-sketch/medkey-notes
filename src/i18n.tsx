@@ -136,6 +136,9 @@ const ar = {
     countAdds: '{n} تعديلات',
     moduleWord: 'موديول',
     crumbHome: 'الرئيسية',
+    examBlock: 'بلوك الامتحان',
+    examBlockSub: 'امتحانات أونلاين مجانية بحساب جوجل.',
+    examOne: 'الامتحان',
 
     dashTitle: 'لوحة التحكم',
     dashSub: 'اختار السنة والموديول، وبعدها نظّم الكتاب أو التعديلات. التغييرات بتظهر على الموقع على طول.',
@@ -381,6 +384,9 @@ const en: typeof ar = {
     countAdds: '{n} updates',
     moduleWord: 'Module',
     crumbHome: 'Home',
+    examBlock: 'Exam block',
+    examBlockSub: 'Free online exams with your Google account.',
+    examOne: 'Exam',
 
     dashTitle: 'Dashboard',
     dashSub: 'Choose the year and module, then manage the Book or the Updates. Changes show on the site straight away.',
