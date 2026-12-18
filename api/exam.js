@@ -331,6 +331,14 @@ export default async function handler(req, res) {
             res.status(200).json({ ok: true, now });
             return;
         }
+        if (a === 'away') {
+            /* A short time away (a call ringing, a glance at a notification) that came back in time: kept for the owner to see. */
+            const ms = Math.max(0, Math.min(Number(body.ms) || 0, 3_600_000));
+            const leaves = [...(Array.isArray(att.leaves) ? att.leaves : []), { at: new Date(now - ms).toISOString(), s: Math.round(ms / 1000) }].slice(-50);
+            await rest(`exam_attempts?id=eq.${att.id}&status=eq.active`, { method: 'PATCH', body: JSON.stringify({ leaves }) });
+            res.status(200).json({ ok: true, now });
+            return;
+        }
         if (a === 'submit') {
             const reasons = ['submit', 'left', 'timeout', 'fullscreen', 'screenshot'];
             const reason = reasons.includes(body.reason) ? body.reason : 'submit';

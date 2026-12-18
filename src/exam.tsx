@@ -24,7 +24,8 @@ const T = {
         signTitle: 'سجّل دخولك الأول', signSub: 'الامتحان بحساب جوجل، عشان كل طالب يدخل مرة واحدة ونتيجته تتسجل باسمه.', signBtn: 'الدخول بجوجل',
         rules: 'قبل ما تبدأ', start: 'ابدأ الامتحان', starting: 'بنجهّز امتحانك…', yourName: 'الاسم الذي تريد أن يظهر في الشهادة',
         r1: 'الوقت {m} دقيقة، والعدّاد بيبدأ أول ما تدوس ابدأ.',
-        r2: 'امتحانك بيتسلّم فوراً بإجاباتك لحد اللحظة دي لو: الشاشة اتقفلت أو دوست زرار الباور، أو خرجت للهوم أو فتحت أي تطبيق تاني، أو رديت على مكالمة، أو فتحت تاب تاني أو قفلت المتصفح، أو دوست رجوع، أو خرجت من الشاشة الكاملة.',
+        r2: 'لو سبت صفحة الامتحان أكتر من 30 ثانية، امتحانك بيتسلّم بإجاباتك لحد اللحظة دي: زي لو رديت على مكالمة، أو فتحت تطبيق تاني أو تاب تاني، أو خرجت للهوم، أو قفلت الشاشة. وبيتسلّم فوراً لو قفلت المتصفح، أو دوست رجوع، أو خرجت من الشاشة الكاملة.',
+        rRing: 'إشعار جالك أو مكالمة بترن ورجعت للامتحان على طول؟ عادي، امتحانك مكمّل. بس كل مرة بتخرج فيها بتتسجل.',
         r3: 'قبل ما تبدأ: اشحن الموبايل، وحطه على وضع عدم الإزعاج، واتأكد إن النت كويس، وخلي مدة قفل الشاشة أطول حاجة في الإعدادات. الموقع بيمنع الشاشة تطفي لوحدها، بس متعتمدش على ده.',
         r4: 'إجاباتك بتتحفظ أول بأول. الأسئلة المكتوبة بتتصحح بالمعنى، مش لازم نفس كلام الكتاب.',
         r5: 'متعملش ريفريش للصفحة: ده بيقفل الامتحان.',
@@ -54,7 +55,8 @@ const T = {
         signTitle: 'Sign in first', signSub: 'The exam uses your Google account, so each student sits it once under their own name.', signBtn: 'Sign in with Google',
         rules: 'Before you start', start: 'Start the exam', starting: 'Preparing your exam…', yourName: 'The name you want on your certificate',
         r1: 'You have {m} minutes. The timer starts when you press Start.',
-        r2: 'Your exam is submitted at once with your answers so far if: the screen locks or you press the power button, you go to the home screen or open any other app, you answer a call, you open another tab or close the browser, you press back, or you leave full screen.',
+        r2: 'If you are away from the exam page for more than 30 seconds, your exam is submitted with your answers so far: for example if you answer a call, open another app or tab, go to the home screen, or lock the screen. It is submitted at once if you close the browser, press back, or leave full screen.',
+        rRing: 'A notification or a ringing call and you came straight back? That is fine, your exam goes on. Each time you leave is recorded.',
         r3: 'Before you start: charge your phone, turn on Do Not Disturb, check your internet, and set the screen timeout to the longest. The site keeps the screen on, but do not rely on it.',
         r4: 'Your answers save as you go. Written answers are marked by meaning, not word for word.',
         r5: 'Do not refresh the page: that ends the exam.',
@@ -320,6 +322,7 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
                 <ol>
                     <li>{x('r1', { m: e.duration_min })}</li>
                     <li><b>{x('r2')}</b></li>
+                    <li>{x('rRing')}</li>
                     <li>{x('r3')}</li>
                     <li>{x('r5')}</li>
                     <li>{x('r4')}</li>
@@ -341,6 +344,8 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
 }
 
 export function nameOk(v: string) { const n = v.replace(/\s+/g, ' ').trim(); const w = n.split(' '); return /^[\p{L}\p{M} .'\u2019-]+$/u.test(n) && w.filter(x => x.replace(/[.'\u2019-]/g, '').length >= 2).length >= 2; }
+
+const AWAY_MS = 30_000;
 
 function leaveFull() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* nothing to leave */ } }
 
@@ -405,8 +410,18 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
     useEffect(() => {
         const fine = window.matchMedia('(pointer: fine)').matches;
         let blurT = 0;
-        const onVis = () => { if (document.visibilityState === 'hidden') end('left'); };
-        const onHide = () => end('left');
+        /* A ringing call or a notification can hide the page for a moment. Away for
+           up to AWAY_MS and back: the exam goes on and the time away is logged.
+           Away longer: the exam is submitted the moment the page shows again. */
+        let awayAt = 0;
+        const onVis = () => {
+            if (document.visibilityState === 'hidden') { if (!awayAt) awayAt = Date.now(); flush(); return; }
+            if (!awayAt) return;
+            const ms = Date.now() - awayAt; awayAt = 0;
+            if (ms > AWAY_MS) end('left');
+            else api('POST', '', { a: 'away', slug, k, ms }).catch(() => { /* logged next time */ });
+        };
+        const onHide = (e: PageTransitionEvent) => { if (!e.persisted) end('left'); };
         const onBlur = () => { if (!fine) return; blurT = window.setTimeout(() => { if (!document.hasFocus()) end('left'); }, 1000); };
         const onFocus = () => clearTimeout(blurT);
         const onFull = () => { if (wasFull.current && !document.fullscreenElement) end('fullscreen'); if (document.fullscreenElement) wasFull.current = true; };
@@ -449,7 +464,7 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
             /* Navigating away inside the site counts as leaving too. */
             if (!ended.current) end('left');
         };
-    }, [end]);
+    }, [end, flush, slug, k]);
 
     const set = (id: string, v: string) => { dirty.current = true; setAns(a => ({ ...a, [id]: v })); };
     const q = qs[i];
@@ -509,7 +524,7 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
 }
 
 /* ---------------- /owner/exam/:slug ---------------- */
-type Att = { id: string; ip?: string | null; year?: number | null; name: string; email: string; status: string; started_at: string; submitted_at: string | null; end_reason: string | null; score: number | null; max_score: number | null; qids: string[]; answers: Record<string, string>; overrides: Record<string, number>; detail: Record<string, { got: number; max: number; points?: number[]; auto?: number }> | null };
+type Att = { id: string; leaves?: { at: string; s: number }[]; ip?: string | null; year?: number | null; name: string; email: string; status: string; started_at: string; submitted_at: string | null; end_reason: string | null; score: number | null; max_score: number | null; qids: string[]; answers: Record<string, string>; overrides: Record<string, number>; detail: Record<string, { got: number; max: number; points?: number[]; auto?: number }> | null };
 export function ExamAdmin() {
     const { slug = '' } = useParams();
     const { x, lang } = useT();
@@ -537,14 +552,14 @@ export function ExamAdmin() {
         const optText = (q: any, id: string) => { const o = (q.options || []).find((z: any) => z.id === id); return o ? o.text : ''; };
         const kindAr: Record<string, string> = { mcq: 'اختر', complete: 'أكمل', define: 'عرّف', reason: 'علّل' };
         const fmt = (iso: string | null) => iso ? new Date(iso).toLocaleString('en-GB', { timeZone: 'Africa/Cairo' }) : '';
-        const head: Cell[] = ['#', 'الاسم', 'الإيميل', 'السنة', 'الدرجة', 'من', '%', 'الاختياري', 'المكتوب', 'طريقة التسليم', 'بدأ', 'سلّم', 'IP', 'نفس الـ IP مع'];
+        const head: Cell[] = ['#', 'الاسم', 'الإيميل', 'السنة', 'الدرجة', 'من', '%', 'الاختياري', 'المكتوب', 'طريقة التسليم', 'بدأ', 'سلّم', 'IP', 'نفس الـ IP مع', 'مرات الخروج القصير', 'ثواني بره الصفحة'];
         qs.forEach((q, n) => { head.push(`س${n + 1} إجابة`, `س${n + 1} درجة`); });
         const rows: Cell[][] = [head];
         data.attempts.forEach((a, i) => {
             const isM = (id: string) => byId.get(id)?.type === 'mcq';
             const sumOf = (f: (id: string) => boolean) => (a.qids || []).filter(f).reduce((s, id) => s + (a.detail?.[id]?.got || 0), 0);
             const r: Cell[] = [i + 1, a.name, a.email, a.year || '', a.score ?? '', a.max_score ?? '', a.score !== null && a.max_score ? Math.round((a.score / a.max_score) * 1000) / 10 : '',
-                sumOf(isM), sumOf(id => !isM(id)), a.status === 'active' ? 'بيحل' : why[a.end_reason || 'submit'], fmt(a.started_at), fmt(a.submitted_at), a.ip || '', a.ip ? data.attempts.filter(b => b.id !== a.id && b.ip === a.ip).map(b => b.name).join('، ') : ''];
+                sumOf(isM), sumOf(id => !isM(id)), a.status === 'active' ? 'بيحل' : why[a.end_reason || 'submit'], fmt(a.started_at), fmt(a.submitted_at), a.ip || '', a.ip ? data.attempts.filter(b => b.id !== a.id && b.ip === a.ip).map(b => b.name).join('، ') : '', (a.leaves || []).length, (a.leaves || []).reduce((t, l) => t + (l.s || 0), 0)];
             qs.forEach(q => {
                 const got = (a.qids || []).includes(q.id);
                 const v = a.answers?.[q.id] || '';
@@ -590,6 +605,7 @@ export function ExamAdmin() {
                     <span><b>{a.name}</b><small dir="ltr">{a.email}</small></span>
                     <span dir="ltr" className="mk-exam-row-s">{a.status === 'active' ? '…' : `${a.score} / ${a.max_score}`}</span>
                     <span className={`mk-exam-why is-${a.end_reason || 'active'}`}>{a.status === 'active' ? (ar ? 'بيحل' : 'in progress') : why[a.end_reason || 'submit']}</span>
+                    {(a.leaves || []).length > 0 && <span className="mk-exam-why is-left" title={ar ? 'مرات خرج فيها من الصفحة ورجع في أقل من 30 ثانية' : 'Times they left the page and came back within 30 seconds'}>{ar ? `خرج ${(a.leaves || []).length} مرة` : `left ${(a.leaves || []).length}×`}</span>}
                 </button>
                 {open === a.id && <div className="mk-exam-row-b">
                     {(a.qids || []).filter(id => byId.get(id) && byId.get(id).type !== 'mcq').map(id => {
