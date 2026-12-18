@@ -344,6 +344,13 @@ export default async function handler(req, res) {
                     res.status(200).json({ attempt: { status: 'active', id: att.id, deadline: att.deadline, name: att.name, email: att.email, code: att.id.slice(0, 6).toUpperCase(), answers: att.answers || {} }, questions: forStudent(exam, att.qids, att.id), now });
                     return;
                 }
+                /* Resume mode (after an outage): a student who comes back carries on where they were. */
+                if (exam.settings && exam.settings.resume && now <= Date.parse(att.deadline)) {
+                    if (k.startsWith('reopen-')) { res.status(200).json({ attempt: { status: 'active', resume: true }, now }); return; }
+                    await rest(`exam_attempts?id=eq.${att.id}&status=eq.active`, { method: 'PATCH', body: JSON.stringify({ page_key: k }) });
+                    res.status(200).json({ attempt: { status: 'active', id: att.id, deadline: att.deadline, name: att.name, email: att.email, code: att.id.slice(0, 6).toUpperCase(), answers: att.answers || {} }, questions: forStudent(exam, att.qids, att.id), now });
+                    return;
+                }
                 att = await finalize(exam, att, now > Date.parse(att.deadline) ? 'timeout' : 'reload');
                 res.status(200).json({ attempt: result(exam, att) });
                 return;
@@ -406,6 +413,12 @@ export default async function handler(req, res) {
             const reasons = ['submit', 'left', 'timeout', 'fullscreen', 'screenshot'];
             const reason = reasons.includes(body.reason) ? body.reason : 'submit';
             const answers = late ? (att.answers || {}) : { ...(att.answers || {}), ...cleanAnswers(exam, att.qids, body.answers) };
+            /* Resume mode: a page whose old timer ran out doesn't end an attempt that still has time. */
+            if (exam.settings && exam.settings.resume && !late && reason === 'timeout' && now < Date.parse(att.deadline) - 60_000) {
+                await rest(`exam_attempts?id=eq.${att.id}&status=eq.active`, { method: 'PATCH', body: JSON.stringify({ answers, saved_at: new Date(now).toISOString() }) });
+                res.status(200).json({ attempt: { status: 'active', resume: true, held: true, score: null, max: 40, review_at: null } });
+                return;
+            }
             att = await finalize(exam, att, late ? 'timeout' : reason, answers);
             res.status(200).json({ attempt: result(exam, att) });
             return;
