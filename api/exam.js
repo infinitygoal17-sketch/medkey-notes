@@ -232,6 +232,8 @@ export default async function handler(req, res) {
                 const prof = await profileOf(user.id);
                 out.me = { name: (prof && prof.name) || user.name, email: user.email, year: prof ? prof.year : null };
                 out.owner = await isOwner(user.email);
+                /* the owner can try the exam before or after its window */
+                if (out.owner && out.exam.state !== 'open') { out.exam = { ...out.exam, state: 'open', ownerTry: true }; }
                 let att = await attemptOf(exam.id, user.id);
                 if (att && att.status === 'active' && now > Date.parse(att.deadline) + GRACE_MS) att = await finalize(exam, att, 'timeout');
                 if (att) out.attempt = att.status === 'active' ? { status: 'active' } : result(exam, att);
@@ -282,10 +284,11 @@ export default async function handler(req, res) {
                 return;
             }
             const st = windowState(exam, now);
-            if (st !== 'open') { res.status(403).json({ error: st, exam: pub(exam, now) }); return; }
+            const ownerTry = st !== 'open' && (await isOwner(user.email));
+            if (st !== 'open' && !ownerTry) { res.status(403).json({ error: st, exam: pub(exam, now) }); return; }
             const id = crypto.randomUUID();
             const dur = (Number(exam.duration_min) || 120) * 60_000;
-            const end = exam.closes_at ? Math.min(now + dur, Date.parse(exam.closes_at)) : now + dur;
+            const end = exam.closes_at && !ownerTry ? Math.min(now + dur, Date.parse(exam.closes_at)) : now + dur;
             const name = cleanName(body.name) || user.name || user.email;
             const prof = await profileOf(user.id);
             await saveProfile(user, name, prof && prof.year ? null : (exam.year || null));

@@ -11,7 +11,7 @@ import { xlsxBlob, type Cell } from './xlsx';
 
 type Kind = 'mcq' | 'complete' | 'define' | 'reason';
 type Q = { id: string; type: Kind; text: string; marks: number; options?: { id: string; text: string }[] };
-type Pub = { slug: string; title: string; subtitle?: string; duration_min: number; opens_at?: string | null; closes_at?: string | null; state: 'open' | 'soon' | 'closed' | 'hidden'; counts: Record<Kind, number>; max: number; now: number; year?: number | null };
+type Pub = { slug: string; title: string; subtitle?: string; duration_min: number; opens_at?: string | null; closes_at?: string | null; state: 'open' | 'soon' | 'closed' | 'hidden'; counts: Record<Kind, number>; max: number; now: number; year?: number | null; ownerTry?: boolean };
 type Result = { status: 'submitted'; end_reason: string | null; score: number | null; max: number; submitted_at: string };
 type Active = { status: 'active'; id: string; deadline: string; name: string; email: string; code: string; answers: Record<string, string> };
 
@@ -303,6 +303,7 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
         </div>
         {e.state === 'soon' && <p className="mk-exam-note">{e.opens_at ? x('soonAt', { t: fmtWhen(e.opens_at, lang) }) : x('soon')}</p>}
         {e.state === 'closed' && <p className="mk-exam-note">{x('closedNow')}</p>}
+        {e.ownerTry && <p className="mk-exam-note">{lang === 'en' ? 'Owner preview: the exam is not open to students yet. Your try is timed like a student\'s, and you can clear it afterwards from the results page with "Allow another attempt".' : 'معاينة الأدمن: الامتحان لسه مش مفتوح للطلاب. تجربتك بتتحسب زي الطالب، وتقدر تمسحها بعدين من صفحة النتايج بزرار "السماح بدخول تاني".'}</p>}
         {e.state === 'open' && <>
             <div className="mk-exam-rules">
                 <h2>{x('rules')}</h2>
