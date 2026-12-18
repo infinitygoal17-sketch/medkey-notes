@@ -1540,3 +1540,19 @@ html[lang='ar'] .mk-me-h { font-weight: 600; }
 .mk-own-exam { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); margin-top: 10px; }
 .mk-own-exam > div:first-child { display: flex; flex-direction: column; gap: 4px; }
 .mk-own-exam small { color: var(--mute); }
+
+/* Exam on phones: the column never grows past the screen, and the certificate name stands out. */
+.mk-exam-intro { grid-template-columns: minmax(0, 1fr); width: 100%; box-sizing: border-box; }
+.mk-exam-intro > *, .mk-exam-rules ol > li { min-width: 0; overflow-wrap: anywhere; }
+.mk-exam-name input { width: 100%; min-width: 0; box-sizing: border-box; }
+.mk-exam-name small { font-size: 13px; color: var(--mute); line-height: 1.6; }
+.mk-exam-name small.is-bad { color: var(--danger); }
+.mk-exam-name.is-cert { padding: 16px; border-radius: var(--radius); border: 1.5px solid color-mix(in srgb, var(--acc) 45%, var(--line)); background: var(--acc-soft); }
+.mk-exam-name.is-cert > span { font-size: 17px; font-weight: 700; color: var(--ink); }
+.mk-exam-name.is-cert input { background: var(--bg); font-size: 18px; }
+@media (max-width: 560px) {
+    .mk-exam-rules { padding: 16px 16px; }
+    .mk-exam-rules ol { padding-inline-start: 18px; line-height: 1.7; }
+    html[lang='ar'] .mk-exam-intro h1 { font-size: 26px; }
+    .mk-run-q > *, .mk-run-o > * { min-width: 0; overflow-wrap: anywhere; }
+}

@@ -29,6 +29,9 @@ const T = {
         r4: 'إجاباتك بتتحفظ أول بأول. الأسئلة المكتوبة بتتصحح بالمعنى، مش لازم نفس كلام الكتاب.',
         r5: 'متعملش ريفريش للصفحة: ده بيقفل الامتحان.',
         once: 'عندك محاولة واحدة بس.',
+        rName: 'اكتب اسمك الحقيقي كامل زي ما عايزه يظهر في الشهادة. الاسم ده هو اللي بيتسجل، ومش هتقدر تغيّره بعد ما تبدأ.',
+        nameHint: 'اسمك الحقيقي كامل، كلمتين على الأقل، بالعربي أو بالإنجليزي.',
+        nameBad: 'اكتب اسمك الحقيقي كامل بحروف بس، كلمتين على الأقل.',
         prev: 'السابق', next: 'التالي', finish: 'تسليم الامتحان', answered: 'اتجاوب {n} من {t}',
         sure: 'تسلّم الامتحان دلوقتي؟', sureLeft: 'لسه فيه {n} سؤال من غير إجابة.', sureAll: 'جاوبت كل الأسئلة.', yes: 'أيوه، سلّم', back: 'ارجع للأسئلة',
         typeHere: 'اكتب إجابتك هنا…', saving: 'بيتحفظ…', saved: 'اتحفظ', offline: 'مفيش نت، هنحفظ أول ما يرجع',
@@ -56,6 +59,9 @@ const T = {
         r4: 'Your answers save as you go. Written answers are marked by meaning, not word for word.',
         r5: 'Do not refresh the page: that ends the exam.',
         once: 'You have one attempt only.',
+        rName: 'Write your real full name exactly as you want it on your certificate. This name is recorded and cannot be changed after you start.',
+        nameHint: 'Your real full name, at least two words, in Arabic or English.',
+        nameBad: 'Write your real full name in letters only, at least two words.',
         prev: 'Previous', next: 'Next', finish: 'Submit exam', answered: '{n} of {t} answered',
         sure: 'Submit the exam now?', sureLeft: '{n} questions are still unanswered.', sureAll: 'You answered every question.', yes: 'Yes, submit', back: 'Back to the questions',
         typeHere: 'Write your answer here…', saving: 'Saving…', saved: 'Saved', offline: 'Offline, will save when back',
@@ -277,7 +283,8 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
             else setRun({ att: j.attempt, qs: j.questions, skew: (j.now || Date.now()) - Date.now(), k });
         } catch (e: any) {
             leaveFull();
-            if (e.status === 403 && e.body && e.body.error === 'device') setErr('device');
+            if (e.status === 400 && e.body && e.body.error === 'name') setErr('name');
+            else if (e.status === 403 && e.body && e.body.error === 'device') setErr('device');
             else if (e.status === 403 && e.body && e.body.exam) setInfo((i: any) => ({ ...i, exam: e.body.exam }));
             else setErr('net');
         } finally { setBusy(false); }
@@ -316,19 +323,24 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
                     <li>{x('r3')}</li>
                     <li>{x('r5')}</li>
                     <li>{x('r4')}</li>
+                    <li><b>{x('rName')}</b></li>
                 </ol>
                 <p className="mk-exam-once">{x('once')}</p>
             </div>
-            <label className="mk-exam-name">
+            <label className="mk-exam-name is-cert">
                 <span>{x('yourName')}</span>
-                <input value={name} onChange={ev => setName(ev.target.value)} maxLength={80} autoComplete="name" />
+                <input value={name} onChange={ev => setName(ev.target.value)} maxLength={80} autoComplete="name" dir="auto" aria-describedby="mk-name-hint" />
+                <small id="mk-name-hint" className={name.trim() && !nameOk(name) ? 'is-bad' : ''}>{name.trim() && !nameOk(name) ? x('nameBad') : x('nameHint')}</small>
             </label>
-            <button type="button" className="mk-btn mk-btn-note mk-exam-go" onClick={start} disabled={busy || !name.trim()}>{busy ? x('starting') : x('start')}</button>
+            <button type="button" className="mk-btn mk-btn-note mk-exam-go" onClick={start} disabled={busy || !nameOk(name)}>{busy ? x('starting') : x('start')}</button>
         </>}
         {err === 'net' && <p className="mk-err" role="alert">{x('err')}</p>}
+        {err === 'name' && <p className="mk-err" role="alert">{x('nameBad')}</p>}
         {err === 'device' && <p className="mk-err" role="alert">{lang === 'en' ? 'Another account already took this exam on this device. Each device can enter with one account only.' : 'الجهاز ده دخل منه حساب تاني الامتحان ده. كل جهاز يدخل بحساب واحد بس.'}</p>}
     </section>;
 }
+
+export function nameOk(v: string) { const n = v.replace(/\s+/g, ' ').trim(); const w = n.split(' '); return /^[\p{L}\p{M} .'\u2019-]+$/u.test(n) && w.filter(x => x.replace(/[.'\u2019-]/g, '').length >= 2).length >= 2; }
 
 function leaveFull() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* nothing to leave */ } }
 

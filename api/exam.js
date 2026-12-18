@@ -58,6 +58,8 @@ async function saveProfile(user, name, year) {
     return profileOf(user.id);
 }
 const cleanName = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+/* A real full name: at least two words of letters (Arabic or Latin), nothing else. */
+const nameOk = v => { const n = cleanName(v); const w = n.split(' '); return /^[\p{L}\p{M} .'\u2019-]+$/u.test(n) && w.filter(x => x.replace(/[.'\u2019-]/g, '').length >= 2).length >= 2; };
 const cleanYear = v => { const n = Number(v); return n >= 1 && n <= 5 ? Math.floor(n) : null; };
 
 async function examBySlug(slug) {
@@ -297,7 +299,8 @@ export default async function handler(req, res) {
             const id = crypto.randomUUID();
             const dur = (Number(exam.duration_min) || 120) * 60_000;
             const end = exam.closes_at && !ownerTry ? Math.min(now + dur, Date.parse(exam.closes_at)) : now + dur;
-            const name = cleanName(body.name) || user.name || user.email;
+            if (!nameOk(body.name)) { res.status(400).json({ error: 'name' }); return; }
+            const name = cleanName(body.name);
             const prof = await profileOf(user.id);
             await saveProfile(user, name, prof && prof.year ? null : (exam.year || null));
             const qids = chooseQuestions(exam, id);
