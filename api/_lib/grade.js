@@ -74,7 +74,9 @@ export function gradeOne(q, ans) {
     const words = toks(text);
     if (!words.length) return { got: 0, max: marks, points: [] };
     if (q.type === 'complete') {
-        const ok = (q.accept || []).some(p => phraseIn(words, p)) && !(q.reject || []).some(p => phraseIn(words, p));
+        /* The exact term only: no synonyms beyond the accept list, and no hedging with a list of guesses. */
+        const longest = Math.max(1, ...(q.accept || []).map(p => toks(p).length));
+        const ok = words.length <= longest + 2 && (q.accept || []).some(p => phraseIn(words, p)) && !(q.reject || []).some(p => phraseIn(words, p));
         return { got: ok ? marks : 0, max: marks };
     }
     const pts = q.points || [];
