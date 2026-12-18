@@ -12,7 +12,7 @@ import { xlsxBlob, type Cell } from './xlsx';
 type Kind = 'mcq' | 'complete' | 'define' | 'reason';
 type Q = { id: string; type: Kind; text: string; marks: number; options?: { id: string; text: string }[] };
 type Pub = { slug: string; title: string; subtitle?: string; duration_min: number; opens_at?: string | null; closes_at?: string | null; state: 'open' | 'soon' | 'closed' | 'hidden'; counts: Record<Kind, number>; max: number; now: number; year?: number | null; ownerTry?: boolean };
-type Result = { status: 'submitted'; end_reason: string | null; score: number | null; max: number; submitted_at: string; review_at?: string | null };
+type Result = { status: 'submitted'; end_reason: string | null; score: number | null; max: number; submitted_at: string; review_at?: string | null; held?: boolean };
 type Active = { status: 'active'; id: string; deadline: string; name: string; email: string; code: string; answers: Record<string, string> };
 
 const T = {
@@ -48,6 +48,7 @@ const T = {
         reviewShow: 'شوف التصحيح', reviewHide: 'اقفل التصحيح', reviewWait: 'التصحيح هيظهر هنا بعد ما الامتحان يقفل الساعة {t}.',
         reviewWaitExam: 'هتلاقي التصحيح كامل في صفحتك بعد ما الامتحان يقفل الساعة {t}.', reviewHere: 'التصحيح كامل موجود في صفحتك.',
         yourAns: 'إجابتك', rightAns: 'الإجابة الصح', whyLbl: 'ليه', noAns: 'مجاوبتش', missed: 'النقط اللي فاتتك', modelAns: 'الإجابة النموذجية',
+        heldNote: 'النتيجة والتصحيح هيتعلنوا هنا بعد ما الدكتور يراجع الإجابات.',
         st_right: 'صح', st_wrong: 'غلط', st_half: 'نص درجة', onlyWrong: 'الغلط بس', showAll: 'الكل', rightN: '{n} صح', wrongN: '{n} غلط',
         myPage: 'صفحتي', signSubMe: 'صفحتك فيها امتحاناتك ونتايجك. ادخل بحساب جوجل.', editProfile: 'تعديل بياناتي',
         setupTitle: 'أهلاً بيك', setupSub: 'اكتب اسمك واختار سنتك، عشان نوريك امتحانات سنتك ونسجل نتايجك باسمك.', yourYear: 'سنتك الدراسية', saveProfile: 'حفظ',
@@ -86,6 +87,7 @@ const T = {
         reviewShow: 'See the answers', reviewHide: 'Hide the answers', reviewWait: 'The answers show here once the exam closes at {t}.',
         reviewWaitExam: 'You\'ll find the full answers on your page once the exam closes at {t}.', reviewHere: 'The full answers are on your page.',
         yourAns: 'Your answer', rightAns: 'Right answer', whyLbl: 'Why', noAns: 'Not answered', missed: 'Points you missed', modelAns: 'Model answer',
+        heldNote: 'Your result and the answers will be posted here once the doctor reviews them.',
         st_right: 'Right', st_wrong: 'Wrong', st_half: 'Half mark', onlyWrong: 'Wrong only', showAll: 'All', rightN: '{n} right', wrongN: '{n} wrong',
         myPage: 'My page', signSubMe: 'Your page holds your exams and results. Sign in with Google.', editProfile: 'Edit my details',
         setupTitle: 'Welcome', setupSub: 'Write your name and pick your year, so we show your year\'s exams and record results under your name.', yourYear: 'Your academic year', saveProfile: 'Save',
@@ -123,7 +125,7 @@ const countQ = (c: Record<Kind, number>) => (c.mcq || 0) + (c.complete || 0) + (
 type Profile = { name: string; year: number | null; college?: string | null };
 type MeData = { me: { email: string; google_name: string }; profile: Profile | null; exams: Pub[]; results: MyResult[]; owner: boolean; now: number };
 type RItem = { n: number; type: Kind; text: string; your: string | null; got: number; max: number; state: 'right' | 'half' | 'wrong'; options?: { id: string; text: string }[]; answer?: string; why?: string | null; model?: string | null; missed?: string[] };
-type MyResult = { slug: string; title: string; year: number | null; status: string; score: number | null; max: number | null; end_reason: string | null; submitted_at: string; review_at?: string | null; review?: RItem[] | null };
+type MyResult = { slug: string; title: string; year: number | null; status: string; score: number | null; max: number | null; end_reason: string | null; submitted_at: string; review_at?: string | null; held?: boolean; review?: RItem[] | null };
 
 function useMe(email: string | null, ready: boolean) {
     const [me, setMe] = useState<MeData | null>(null);
@@ -250,7 +252,7 @@ function MyResultRow({ r }: { r: MyResult }) {
         {r.review ? <>
             <button type="button" className="mk-pill mk-pill-ghost mk-rv-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? x('reviewHide') : x('reviewShow')}</button>
             {open && <Review items={r.review} />}
-        </> : <p className="mk-exam-sub mk-rv-wait">{x('reviewWait', { t: atTime(r.review_at, lang) })}</p>}
+        </> : <p className="mk-exam-sub mk-rv-wait">{r.held || !r.review_at ? x('heldNote') : x('reviewWait', { t: atTime(r.review_at, lang) })}</p>}
     </div>;
 }
 
@@ -448,8 +450,8 @@ function ResultView({ r, title }: { r: Result; title?: string }) {
         {title && <p className="mk-exam-sub">{title}</p>}
         {r.score !== null && <div className="mk-exam-score"><span>{x('score')}</span><b dir="ltr">{r.score} / {r.max}</b>{pct !== null && <i dir="ltr">{pct}%</i>}</div>}
         <p className="mk-exam-note">{x(why in T.ar ? why : 'why_submit')}</p>
-        <p className="mk-exam-sub">{x('after')}</p>
-        <p className="mk-exam-note mk-rv-note">{r.review_at && Date.parse(r.review_at) > Date.now() ? x('reviewWaitExam', { t: atTime(r.review_at, lang) }) : x('reviewHere')}</p>
+        {!r.held && <p className="mk-exam-sub">{x('after')}</p>}
+        <p className="mk-exam-note mk-rv-note">{r.held ? x('heldNote') : r.review_at && Date.parse(r.review_at) > Date.now() ? x('reviewWaitExam', { t: atTime(r.review_at, lang) }) : x('reviewHere')}</p>
         <div className="mk-exam-actions">
             <Link className="mk-btn mk-btn-note" to="/me">{x('myPage')}</Link>
             <Link className="mk-btn mk-btn-add" to="/">{x('home')}</Link>

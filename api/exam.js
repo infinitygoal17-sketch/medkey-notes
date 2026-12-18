@@ -158,12 +158,13 @@ async function finalize(exam, att, reason, answers) {
 const result = (exam, att) => ({
     status: att.status, end_reason: att.end_reason || null,
     score: exam.settings && exam.settings.hide_score ? null : att.score, max: att.max_score,
-    submitted_at: att.submitted_at, review_at: exam.closes_at || null,
+    submitted_at: att.submitted_at, review_at: reviewHeld(exam) ? null : exam.closes_at || null, held: reviewHeld(exam),
 });
 
 /* The review: every question with the student's answer, right or wrong, and why.
    Students get it only once the exam has closed (or at once, if the exam says so); the owner always. */
-const reviewOpen = (exam, now) => (exam.settings && exam.settings.review === 'submit') || !exam.closes_at || now >= Date.parse(exam.closes_at);
+const reviewHeld = exam => !!(exam.settings && exam.settings.review === 'hold');
+const reviewOpen = (exam, now) => !reviewHeld(exam) && ((exam.settings && exam.settings.review === 'submit') || !exam.closes_at || now >= Date.parse(exam.closes_at));
 function reviewOf(exam, att) {
     const byId = new Map((exam.questions || []).map(q => [q.id, q]));
     const ans = att.answers || {};
@@ -223,7 +224,7 @@ export default async function handler(req, res) {
                 const done = a.status === 'submitted';
                 const open = done && (owner || reviewOpen(e, now));
                 return { slug: e.slug, title: e.title, year: e.year || null, status: late ? 'submitted' : a.status, score: hide ? null : a.score, max: a.max_score, end_reason: a.end_reason, submitted_at: a.submitted_at || a.started_at,
-                    review_at: e.closes_at || null, review: open ? reviewOf(e, a) : null };
+                    review_at: reviewHeld(e) ? null : e.closes_at || null, held: reviewHeld(e), review: open ? reviewOf(e, a) : null };
             }).filter(Boolean);
             res.status(200).json({ me: { email: user.email, google_name: user.name }, profile, exams: (exams || []).map(e => pub(e, now)), results: mine, owner, now });
             return;
