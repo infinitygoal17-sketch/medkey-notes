@@ -1534,3 +1534,9 @@ html[lang='ar'] .mk-me-h { font-weight: 600; }
 .mk-me-more { margin: 4px 0 0; }
 .mk-me-more a { color: var(--acc-text); font-weight: 600; }
 @media (max-width: 560px) { .mk-exam-stats { grid-template-columns: 1fr 1fr 1fr; } .mk-exam-stats b { font-size: 20px; } }
+
+/* exams panel on the owner dashboard */
+.mk-own-exams { margin: 18px 0 26px; }
+.mk-own-exam { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); margin-top: 10px; }
+.mk-own-exam > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+.mk-own-exam small { color: var(--mute); }

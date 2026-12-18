@@ -6,6 +6,7 @@ import { KIND_ORDER, KIND_LABEL, KIND_DESC, KindIcon, kindStyle } from './kinds'
 import { RichEditor } from './rich';
 import { useI18n, fmtDate } from './i18n';
 import { GlassStats } from './components/glass-stats';
+import { OwnerExams } from './exam';
 
 type C = { mods: Mod[]; files: FileRow[]; adds: Addition[]; subjects: Subject[]; loading: boolean; reload: () => void; email: string | null; ready: boolean; owner: boolean };
 const YEARS = [1, 2, 3, 4, 5];
@@ -347,6 +348,7 @@ export function Owner({ c }: { c: C }) {
             { key: 'adds', value: num(c.adds.length), label: t('statAdditions'), chip: pctChip(c.adds.filter(a => a.file_path).length, c.adds.length, 'statWithFile'), mute: !c.loading && c.adds.length === 0 },
             { key: 'visitors', value: vis ? String(vis.visitors) : '—', label: t('statVisitors'), chip: vis ? t('statViews', { n: vis.views }) : '—', mute: !vis },
         ]} />
+        <OwnerExams />
         <div className="mk-step"><b>1</b><div><span className="mk-lab">{t('stepYear')}</span>
             <div className="mk-yrs">{YEARS.map(n => <button key={n} type="button" className={`mk-tab mk-tab-s${n === year ? ' is-on' : ''}`} onClick={() => setYear(n)}><b>{n}</b></button>)}</div></div></div>
         <div className="mk-step"><b>2</b><div><span className="mk-lab">{t('stepModule')}</span>

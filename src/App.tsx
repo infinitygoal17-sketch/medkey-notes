@@ -724,7 +724,7 @@ function Shell() {
             <Route path="/exam" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('examBlock') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><ExamHub owner={c.owner} email={c.email} ready={c.ready} /></React.Suspense></>} />
             <Route path="/me" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('myPage') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><StudentHome email={c.email} ready={c.ready} /></React.Suspense></>} />
             <Route path="/exam/:slug" element={<>{bar([{ to: '/', label: t('crumbHome') }, { to: '/exam', label: t('examBlock') }, { label: t('examOne') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><ExamPage email={c.email} ready={c.ready} /></React.Suspense></>} />
-            <Route path="/owner/exam/:slug" element={<>{bar([{ to: '/', label: t('crumbHome') }, { to: '/exam', label: t('examBlock') }, { label: t('dashboard') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><ExamAdmin /></React.Suspense></>} />
+            <Route path="/owner/exam/:slug" element={<>{bar([{ to: '/', label: t('crumbHome') }, { to: '/owner', label: t('dashboard') }, { label: t('examBlock') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><ExamAdmin /></React.Suspense></>} />
             <Route path="/why-print" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('whyLink') }])}<WhyPrint /></>} />
             <Route path="/rights" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('rightsLink') }])}<RightsPage /></>} />
             <Route path="/year/:y/:slug" element={<ModuleRoute c={c} bar={bar} />} />

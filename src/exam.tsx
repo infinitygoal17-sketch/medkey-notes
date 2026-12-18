@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { getSb } from './lib';
 import { useI18n } from './i18n';
 import { xlsxBlob, type Cell } from './xlsx';
@@ -11,13 +11,13 @@ import { xlsxBlob, type Cell } from './xlsx';
 
 type Kind = 'mcq' | 'complete' | 'define' | 'reason';
 type Q = { id: string; type: Kind; text: string; marks: number; options?: { id: string; text: string }[] };
-type Pub = { slug: string; title: string; subtitle?: string; duration_min: number; opens_at?: string | null; closes_at?: string | null; state: 'open' | 'soon' | 'closed' | 'hidden'; counts: Record<Kind, number>; max: number; now: number };
+type Pub = { slug: string; title: string; subtitle?: string; duration_min: number; opens_at?: string | null; closes_at?: string | null; state: 'open' | 'soon' | 'closed' | 'hidden'; counts: Record<Kind, number>; max: number; now: number; year?: number | null };
 type Result = { status: 'submitted'; end_reason: string | null; score: number | null; max: number; submitted_at: string };
 type Active = { status: 'active'; id: string; deadline: string; name: string; email: string; code: string; answers: Record<string, string> };
 
 const T = {
     ar: {
-        block: 'بلوك الامتحان', blockSub: 'امتحانات أونلاين مجانية. ادخل بحساب جوجل، وجاوب في هدوء.',
+        block: 'الامتحانات', blockSub: 'امتحانات أونلاين مجانية. ادخل بحساب جوجل، وجاوب في هدوء.',
         enter: 'ادخل الامتحان', results: 'النتائج', none: 'مفيش امتحانات مفتوحة دلوقتي.',
         min: 'دقيقة', q: 'سؤال', marks: 'درجة', soon: 'يفتح', closed: 'اتقفل', open: 'مفتوح',
         mcq: 'اختر الإجابة الصحيحة', complete: 'أكمل', define: 'عرّف', reason: 'علّل',
@@ -44,7 +44,7 @@ const T = {
         soonTitle: 'جاية قريب', myResults: 'نتايجي', noResults: 'لسه محليتش امتحانات.', allExams: 'كل الامتحانات',
     },
     en: {
-        block: 'Exam block', blockSub: 'Free online exams. Sign in with Google and answer at your own pace.',
+        block: 'Exams', blockSub: 'Free online exams. Sign in with Google and answer at your own pace.',
         enter: 'Enter the exam', results: 'Results', none: 'No exams are open right now.',
         min: 'min', q: 'questions', marks: 'marks', soon: 'Opens', closed: 'Closed', open: 'Open',
         mcq: 'Choose the correct answer', complete: 'Complete', define: 'Define', reason: 'Give reason',
@@ -496,9 +496,10 @@ export function ExamAdmin() {
     const [err, setErr] = useState('');
     const [open, setOpen] = useState<string | null>(null);
     const [showKey, setShowKey] = useState(false);
-    const load = useCallback(() => { api('GET', `?slug=${encodeURIComponent(slug)}&admin=1`).then(setData).catch(e => setErr(e.status === 403 ? 'owner' : 'net')); }, [slug]);
+    const load = useCallback(() => { api('GET', `?slug=${encodeURIComponent(slug)}&admin=1`).then(setData).catch(e => setErr(e.status === 401 ? 'sign' : e.status === 403 ? 'owner' : e.status === 404 ? 'none' : 'net')); }, [slug]);
     useEffect(load, [load]);
-    if (err) return <p className="mk-empty">{err === 'owner' ? 'Owner only.' : x('err')}</p>;
+    if (err === 'sign') return <Navigate to={`/account?next=${encodeURIComponent(`/owner/exam/${slug}`)}`} replace />;
+    if (err) return <p className="mk-empty">{err === 'owner' ? (lang === 'en' ? 'This page is for the site owner only.' : 'الصفحة دي لصاحب الموقع بس.') : err === 'none' ? (lang === 'en' ? 'No exam with this link.' : 'مفيش امتحان باللينك ده.') : x('err')}</p>;
     if (!data) return <p className="mk-empty">{x('loading')}</p>;
     const byId = new Map<string, any>((data.exam.questions || []).map((q: any) => [q.id, q]));
     const done = data.attempts.filter(a => a.status === 'submitted');
@@ -585,4 +586,26 @@ export function ExamAdmin() {
             </div>)}
         </div>
     </section>;
+}
+
+/* ---------------- the exams panel on /owner ---------------- */
+export function OwnerExams() {
+    const { x, lang } = useT();
+    const [list, setList] = useState<Pub[] | null>(null);
+    const [err, setErr] = useState(false);
+    useEffect(() => { api('GET', '').then(j => setList(j.exams || [])).catch(() => setErr(true)); }, []);
+    const ar = lang !== 'en';
+    return <div className="mk-own-exams">
+        <h2 className="mk-sub">{x('block')}</h2>
+        {err && <p className="mk-empty">{x('err')}</p>}
+        {!list && !err && <p className="mk-empty">{x('loading')}</p>}
+        {list && !list.length && <p className="mk-empty">{x('none')}</p>}
+        {list && list.map(e => <div key={e.slug} className="mk-own-exam">
+            <div><b>{e.title}</b><small>{(ar ? 'سنة ' : 'Year ') + (e.year || 1)} · {countQ(e.counts)} {x('q')} · {e.max} {x('marks')} · {e.state === 'open' ? x('open') : e.state === 'soon' ? x('soon') : x('closed')}</small></div>
+            <div className="mk-exam-actions">
+                <Link className="mk-btn mk-btn-note" to={`/owner/exam/${e.slug}`}>{ar ? 'النتايج والإجابات والشيت' : 'Results, answers and sheet'}</Link>
+                <Link className="mk-btn mk-btn-add" to={`/exam/${e.slug}`}>{ar ? 'افتح الامتحان' : 'Open the exam'}</Link>
+            </div>
+        </div>)}
+    </div>;
 }
