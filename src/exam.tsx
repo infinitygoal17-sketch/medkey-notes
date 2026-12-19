@@ -49,6 +49,7 @@ const T = {
         reviewWaitExam: 'هتلاقي التصحيح كامل في صفحتك بعد ما الامتحان يقفل الساعة {t}.', reviewHere: 'التصحيح كامل موجود في صفحتك.',
         yourAns: 'إجابتك', rightAns: 'الإجابة الصح', whyLbl: 'ليه', noAns: 'مجاوبتش', missed: 'النقط اللي فاتتك', modelAns: 'الإجابة النموذجية',
         heldNote: 'النتيجة والتصحيح هيتعلنوا هنا بعد ما الدكتور يراجع الإجابات.',
+        scoreOut: 'دي درجتك النهائية بعد مراجعة الدكتور.',
         st_right: 'صح', st_wrong: 'غلط', st_half: 'نص درجة', onlyWrong: 'الغلط بس', showAll: 'الكل', rightN: '{n} صح', wrongN: '{n} غلط',
         myPage: 'صفحتي', signSubMe: 'صفحتك فيها امتحاناتك ونتايجك. ادخل بحساب جوجل.', editProfile: 'تعديل بياناتي',
         setupTitle: 'أهلاً بيك', setupSub: 'اكتب اسمك واختار سنتك، عشان نوريك امتحانات سنتك ونسجل نتايجك باسمك.', yourYear: 'سنتك الدراسية', saveProfile: 'حفظ',
@@ -88,6 +89,7 @@ const T = {
         reviewWaitExam: 'You\'ll find the full answers on your page once the exam closes at {t}.', reviewHere: 'The full answers are on your page.',
         yourAns: 'Your answer', rightAns: 'Right answer', whyLbl: 'Why', noAns: 'Not answered', missed: 'Points you missed', modelAns: 'Model answer',
         heldNote: 'Your result and the answers will be posted here once the doctor reviews them.',
+        scoreOut: 'This is your final mark, checked by the doctor.',
         st_right: 'Right', st_wrong: 'Wrong', st_half: 'Half mark', onlyWrong: 'Wrong only', showAll: 'All', rightN: '{n} right', wrongN: '{n} wrong',
         myPage: 'My page', signSubMe: 'Your page holds your exams and results. Sign in with Google.', editProfile: 'Edit my details',
         setupTitle: 'Welcome', setupSub: 'Write your name and pick your year, so we show your year\'s exams and record results under your name.', yourYear: 'Your academic year', saveProfile: 'Save',
@@ -252,7 +254,7 @@ function MyResultRow({ r }: { r: MyResult }) {
         {r.review ? <>
             <button type="button" className="mk-pill mk-pill-ghost mk-rv-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? x('reviewHide') : x('reviewShow')}</button>
             {open && <Review items={r.review} />}
-        </> : <p className="mk-exam-sub mk-rv-wait">{r.held || !r.review_at ? x('heldNote') : x('reviewWait', { t: atTime(r.review_at, lang) })}</p>}
+        </> : <p className="mk-exam-sub mk-rv-wait">{r.held && r.score !== null ? x('scoreOut') : r.held || !r.review_at ? x('heldNote') : x('reviewWait', { t: atTime(r.review_at, lang) })}</p>}
     </div>;
 }
 
@@ -451,7 +453,7 @@ function ResultView({ r, title }: { r: Result; title?: string }) {
         {r.score !== null && <div className="mk-exam-score"><span>{x('score')}</span><b dir="ltr">{r.score} / {r.max}</b>{pct !== null && <i dir="ltr">{pct}%</i>}</div>}
         <p className="mk-exam-note">{x(why in T.ar ? why : 'why_submit')}</p>
         {!r.held && <p className="mk-exam-sub">{x('after')}</p>}
-        <p className="mk-exam-note mk-rv-note">{r.held ? x('heldNote') : r.review_at && Date.parse(r.review_at) > Date.now() ? x('reviewWaitExam', { t: atTime(r.review_at, lang) }) : x('reviewHere')}</p>
+        <p className="mk-exam-note mk-rv-note">{r.held && r.score !== null ? x('scoreOut') : r.held ? x('heldNote') : r.review_at && Date.parse(r.review_at) > Date.now() ? x('reviewWaitExam', { t: atTime(r.review_at, lang) }) : x('reviewHere')}</p>
         <div className="mk-exam-actions">
             <Link className="mk-btn mk-btn-note" to="/me">{x('myPage')}</Link>
             <Link className="mk-btn mk-btn-add" to="/">{x('home')}</Link>
