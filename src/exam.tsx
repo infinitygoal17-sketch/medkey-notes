@@ -300,11 +300,11 @@ function MyResultRow({ r, cert }: { r: MyResult; cert?: Cert }) {
     const { x, lang } = useT();
     const [open, setOpen] = useState(false);
     return <div className="mk-me-res-w">
-        {cert && <div className="mk-cert-wrap"><p className="mk-cert-label">{x('certCorner')}</p><CertCard c={cert} /></div>}
         <div className="mk-me-res">
             <span><b>{r.title}</b><small>{new Date(r.submitted_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>
             <span className="mk-me-res-s" dir="ltr">{r.score === null ? '—' : `${r.score} / ${r.max}`}</span>
         </div>
+        {cert && <div className="mk-cert-wrap"><p className="mk-cert-label">{x('certCorner')}</p><CertCard c={cert} /></div>}
         {r.review ? <>
             <button type="button" className="mk-pill mk-pill-ghost mk-rv-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? x('reviewHide') : x('reviewShow')}</button>
             {open && <Review items={r.review} />}
