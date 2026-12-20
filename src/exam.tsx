@@ -54,7 +54,7 @@ const T = {
         myPage: 'صفحتي', signSubMe: 'صفحتك فيها امتحاناتك ونتايجك. ادخل بحساب جوجل.', editProfile: 'تعديل بياناتي',
         setupTitle: 'أهلاً بيك', setupSub: 'اكتب اسمك واختار سنتك، عشان نوريك امتحانات سنتك ونسجل نتايجك باسمك.', yourYear: 'سنتك الدراسية', saveProfile: 'حفظ',
         dueN: 'امتحانات عليك', takenN: 'امتحانات حليتها', avgN: 'متوسط درجاتك', dueTitle: 'عليك دلوقتي', dueNone: 'مفيش امتحانات مفتوحة عليك دلوقتي.',
-        certCorner: 'ركن الشهادات', certSub: 'شهادتك جاهزة، تقدر تشوفها وتحمّلها في أي وقت.', certView: 'عرض الشهادة', certDl: 'تحميل PDF', certHidden: 'مخفية عن الطلبة لحد ما تظهرها',
+        certSub: 'شهادتك جاهزة، تقدر تشوفها وتحمّلها في أي وقت.', certView: 'عرض الشهادة', certDl: 'تحميل PDF', certHidden: 'مخفية عن الطلبة لحد ما تظهرها',
         certExc: 'Certificate of Excellence', certApp: 'Certificate of Appreciation', certFrom: 'مع تحيات Medkey team',
         soonTitle: 'جاية قريب', myResults: 'نتايجي', noResults: 'لسه محليتش امتحانات.', allExams: 'كل الامتحانات',
     },
@@ -96,7 +96,7 @@ const T = {
         myPage: 'My page', signSubMe: 'Your page holds your exams and results. Sign in with Google.', editProfile: 'Edit my details',
         setupTitle: 'Welcome', setupSub: 'Write your name and pick your year, so we show your year\'s exams and record results under your name.', yourYear: 'Your academic year', saveProfile: 'Save',
         dueN: 'exams due', takenN: 'exams taken', avgN: 'your average', dueTitle: 'Due now', dueNone: 'No open exams are due for you right now.',
-        certCorner: 'Certificates corner', certSub: 'Your certificate is ready. View or download it any time.', certView: 'View certificate', certDl: 'Download PDF', certHidden: 'Hidden from students until you show it',
+        certSub: 'Your certificate is ready. View or download it any time.', certView: 'View certificate', certDl: 'Download PDF', certHidden: 'Hidden from students until you show it',
         certExc: 'Certificate of Excellence', certApp: 'Certificate of Appreciation', certFrom: 'With warm regards, Medkey team',
         soonTitle: 'Coming soon', myResults: 'My results', noResults: 'You have not taken any exams yet.', allExams: 'All exams',
     },
@@ -253,42 +253,24 @@ function CertCard({ c }: { c: Cert }) {
     const ar = lang !== 'en';
     const kind = c.kind === 'excellence' ? 'Certificate of Excellence' : 'Certificate of Appreciation';
     const exam = /pharma/i.test(c.slug) ? 'General Pharmacology Exam' : c.title;
-    const full = c.score === c.max;
     return <article className={'mk-cert' + (ar ? ' mk-cert-ar' : '')} dir={ar ? 'rtl' : 'ltr'} lang={ar ? 'ar' : 'en'}>
-        <header className="mk-cert-top">
-            <span className="mk-cert-brand" dir="ltr">Medkey</span>
-            <h3>{ar ? 'مبروك' : 'Congratulations'}</h3>
-            <i className="mk-cert-rule" aria-hidden="true" />
-        </header>
-        <div className="mk-cert-in">
-            {c.hidden && <p className="mk-cert-hidden">{x('certHidden')}</p>}
-            {ar ? <>
-                <p>أهلاً <b dir="auto">{c.name}</b>،</p>
-                <p>{full ? <>مبروك! حصلت على الدرجة النهائية <b><bdi>{c.score}</bdi> من <bdi>{c.max}</bdi></b> في امتحان الفارما.</> : <>مبروك! حصلت على <b><bdi>{c.score}</bdi> من <bdi>{c.max}</bdi></b> في امتحان الفارما.</>}</p>
-                <p>شكرًا إنك دخلت الامتحان معانا. تعبك ومجهودك بانوا، وإحنا فخورين جدًا.</p>
-            </> : <>
-                <p>Dear <b>{c.name}</b>,</p>
-                <p>{full ? <>You achieved a full mark of <b>{c.score} out of {c.max}</b> in our {exam}.</> : <>You scored <b>{c.score} out of {c.max}</b> in our {exam}.</>}</p>
-                <p>Thank you for taking the exam with us. Your effort and dedication truly paid off, and we are proud of you.</p>
-            </>}
-            {c.preview && <a className="mk-cert-prev" href={c.url} target="_blank" rel="noopener noreferrer"><img src={c.preview} alt={kind + ' · ' + c.name} loading="lazy" /></a>}
-            <div className="mk-cert-box">
-                <small>{ar ? 'شهادتك' : 'Your certificate'}</small>
-                <b dir="ltr">{kind}</b>
-                <i dir="ltr">{exam}</i>
-                <div className="mk-cert-btns">
-                    <a className="mk-cert-btn" href={c.url} target="_blank" rel="noopener noreferrer">{x('certView')}</a>
-                    <a className="mk-cert-btn mk-cert-btn-ghost" href={c.download}>{x('certDl')}</a>
-                </div>
-            </div>
-            <p className="mk-cert-motto">{ar ? 'واصل التعلّم، واصل التقدّم.' : 'Keep learning, keep growing.'}</p>
-            <p className="mk-cert-sign">{ar ? 'مع خالص التحيات،' : 'With warm regards,'}<br /><span dir="ltr">Medkey team</span></p>
+        {c.hidden && <p className="mk-cert-hidden">{x('certHidden')}</p>}
+        <div className="mk-cert-head">
+            <h3>{ar ? 'شهادتك' : 'Your certificate'}</h3>
+            <p dir="ltr">{kind} · {exam}</p>
         </div>
-        <footer className="mk-cert-foot" aria-hidden="true" />
+        {c.preview && <a className="mk-cert-prev" href={c.url} target="_blank" rel="noopener noreferrer"><img src={c.preview} alt={kind + ' · ' + c.name} loading="lazy" /></a>}
+        <p className="mk-cert-text">{ar
+            ? <>مبروك يا <b dir="auto">{c.name}</b>، حصلت على <b><bdi>{c.score}</bdi> من <bdi>{c.max}</bdi></b>. شكرًا إنك دخلت الامتحان معانا.</>
+            : <>Congratulations, <b>{c.name}</b>. You scored <b>{c.score} out of {c.max}</b>. Thank you for taking the exam with us.</>}</p>
+        <div className="mk-cert-btns">
+            <a className="mk-pill mk-pill-on" href={c.url} target="_blank" rel="noopener noreferrer">{x('certView')}</a>
+            <a className="mk-pill mk-pill-ghost" href={c.download}>{x('certDl')}</a>
+        </div>
     </article>;
 }
 
-/* Temporary preview of the certificates corner with a sample certificate (branch preview only, removed before merge). */
+/* Temporary preview of the certificate section with a sample certificate (branch preview only, removed before merge). */
 export function CertDemo() {
     const { x } = useT();
     const c: Cert = { slug: 'pharma-1', title: 'General Pharmacology Exam', name: 'Sample Student', score: 38, max: 40, kind: 'appreciation', url: '/cert-demo-sample.jpg', preview: '/cert-demo-sample.jpg', download: '/cert-demo-sample.jpg', hidden: false };
@@ -304,7 +286,7 @@ function MyResultRow({ r, cert }: { r: MyResult; cert?: Cert }) {
             <span><b>{r.title}</b><small>{new Date(r.submitted_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>
             <span className="mk-me-res-s" dir="ltr">{r.score === null ? '—' : `${r.score} / ${r.max}`}</span>
         </div>
-        {cert && <div className="mk-cert-wrap"><p className="mk-cert-label">{x('certCorner')}</p><CertCard c={cert} /></div>}
+        {cert && <CertCard c={cert} />}
         {r.review ? <>
             <button type="button" className="mk-pill mk-pill-ghost mk-rv-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? x('reviewHide') : x('reviewShow')}</button>
             {open && <Review items={r.review} />}

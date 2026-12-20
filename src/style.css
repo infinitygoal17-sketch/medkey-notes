@@ -1600,39 +1600,15 @@ html[lang='ar'] .mk-me-h { font-weight: 600; }
 @media (max-width: 560px) { .mk-rv-q { padding: 12px; } .mk-rv-filter button { padding: 6px 10px; } }
 
 /* Certificates corner on the student's page: same look as the congratulation email */
-.mk-cert-sub { margin: -4px 0 4px; }
-.mk-certs { display: grid; gap: 16px; }
-.mk-cert { max-width: 640px; width: 100%; margin: 0 auto; background: #ffffff; color: #1f2a44; border: 1px solid #e4dcc3; border-radius: 10px; overflow: hidden; box-shadow: 0 14px 40px rgba(20,33,61,.12); font-family: Georgia, 'Times New Roman', serif; text-align: left; }
-.mk-cert-top { background: #14213d; padding: 28px 24px 22px; text-align: center; }
-.mk-cert-brand { display: block; color: #c9a646; font-size: 13px; letter-spacing: 4px; text-transform: uppercase; }
-.mk-cert-top h3 { margin: 8px 0 0; color: #ffffff; font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 26px; letter-spacing: 1px; }
-.mk-cert-rule { display: block; width: 60px; height: 2px; background: #c9a646; margin: 14px auto 0; }
-.mk-cert-in { padding: 28px 36px 30px; font-size: 16px; line-height: 1.7; }
-.mk-cert-in p { margin: 0 0 16px; }
-.mk-cert-in b { color: #14213d; }
-.mk-cert-hidden { font-family: 'IBM Plex Sans Arabic', sans-serif; font-size: 13px; color: #8a5a12; background: #fbf3df; border: 1px solid #ecd9a6; border-radius: 6px; padding: 6px 10px; text-align: right; }
-.mk-cert-prev { display: block; margin: 6px 0 20px; border: 1px solid #c9a646; border-radius: 6px; padding: 6px; background: #fbf8ef; box-shadow: 0 6px 18px rgba(20,33,61,.10); transition: transform .2s ease; }
-.mk-cert-prev:hover { transform: translateY(-2px); }
-.mk-cert-prev img { display: block; width: 100%; height: auto; border-radius: 3px; }
-.mk-cert-box { border: 1px solid #c9a646; border-radius: 6px; background: #fbf8ef; padding: 18px 20px; text-align: center; color: #14213d; margin: 0 0 20px; }
-.mk-cert-box small { display: block; font-size: 12px; letter-spacing: 3px; color: #a8892f; text-transform: uppercase; }
-.mk-cert-box b { display: block; font-size: 19px; font-weight: 400; margin-top: 6px; }
-.mk-cert-box i { display: block; font-size: 14px; color: #55607a; margin-top: 4px; }
-.mk-cert-btns { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-.mk-cert-btn { display: inline-block; padding: 10px 20px; border-radius: 999px; background: #14213d; color: #ffffff !important; font-family: 'IBM Plex Sans Arabic', sans-serif; font-size: 15px; font-weight: 600; text-decoration: none; border: 1px solid #14213d; }
-.mk-cert-btn-ghost { background: transparent; color: #14213d !important; border-color: #c9a646; }
-.mk-cert-btn:hover { filter: brightness(1.12); }
-.mk-cert-motto { font-style: italic; color: #55607a; }
-.mk-cert-sign { margin: 0 !important; }
-.mk-cert-sign span { color: #14213d; font-size: 18px; }
-.mk-cert-foot { height: 6px; background: #14213d; }
-@media (max-width: 560px) { .mk-cert-in { padding: 22px 18px 24px; font-size: 15px; } .mk-cert-top h3 { font-size: 23px; } }
-.mk-cert-wrap { margin: 12px 0 10px; }
-.mk-cert-label { margin: 4px 0 8px; color: var(--acc-text); font-weight: 600; font-size: 14px; }
-.mk-cert-ar { text-align: right; font-family: 'IBM Plex Sans Arabic', Georgia, serif; }
-.mk-cert-ar .mk-cert-top h3 { font-family: 'Palestine', 'IBM Plex Sans Arabic', serif; font-size: 30px; letter-spacing: 0; }
-.mk-cert-ar .mk-cert-in { line-height: 1.9; }
-.mk-cert-ar .mk-cert-box small { letter-spacing: 0; font-size: 14px; font-weight: 600; }
-.mk-cert-ar .mk-cert-box b, .mk-cert-ar .mk-cert-box i { font-family: Georgia, 'Times New Roman', serif; }
-.mk-cert-ar .mk-cert-hidden { text-align: right; }
-.mk-cert:not(.mk-cert-ar) .mk-cert-hidden { text-align: left; }
+.mk-cert { display: grid; gap: 14px; padding: 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.mk-cert-head h3 { margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); }
+.mk-cert-head p { margin: 2px 0 0; font-size: 13px; color: var(--mute); }
+.mk-cert-ar .mk-cert-head p { text-align: right; }
+.mk-cert-prev { display: block; border-radius: 10px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(18,33,47,.10); transition: transform .2s ease, box-shadow .2s ease; }
+.mk-cert-prev:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(18,33,47,.14); }
+.mk-cert-prev img { display: block; width: 100%; height: auto; }
+.mk-cert-text { margin: 0; font-size: 15px; line-height: 1.8; color: var(--ink); }
+.mk-cert-text b { font-weight: 700; }
+.mk-cert-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.mk-cert-btns .mk-pill { flex: 1 1 140px; justify-content: center; text-decoration: none; }
+.mk-cert-hidden { margin: 0; font-size: 13px; color: var(--mute); background: var(--acc-soft); border-radius: 8px; padding: 6px 10px; }
