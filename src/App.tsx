@@ -541,9 +541,10 @@ function GuideDemo({ c }: { c: Ctx }) {
         const t = setTimeout(() => { const el = document.querySelector(hl); if (el) el.scrollIntoView({ block: 'center' }); }, 1500);
         return () => clearTimeout(t);
     }, [hl, s]);
+    const hide = <style>{'.mk-top{display:none !important}'}</style>;
     const ring = hl ? <style>{`${hl}{outline:4px solid #e8a317 !important;outline-offset:5px;border-radius:14px;box-shadow:0 0 0 14px rgba(232,163,23,.28) !important;position:relative;z-index:2}`}</style> : null;
     if (s === 'email') return <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: '#fff', overflow: 'auto' }}>
-        {ring}
+        {ring}{hide}
         <div style={{ padding: '14px 16px', borderBottom: '1px solid #e5e5e5', fontFamily: 'Arial, sans-serif', direction: 'ltr' }}>
             <div style={{ fontSize: 17, color: '#202124', marginBottom: 8 }}>Congratulations, Sample Student! Your Certificate of Appreciation</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -551,13 +552,13 @@ function GuideDemo({ c }: { c: Ctx }) {
                 <span style={{ fontSize: 14, color: '#202124' }}><b>Med Key</b><br /><small style={{ color: '#5f6368' }}>to me</small></span>
             </div>
         </div>
-        <div dangerouslySetInnerHTML={{ __html: DEMO_EMAIL }} />
+        <div dir="ltr" style={{ direction: 'ltr', textAlign: 'left' }} dangerouslySetInnerHTML={{ __html: DEMO_EMAIL }} />
     </div>;
     if (s === 'cert') return <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: '#1b1b1b', display: 'grid', placeItems: 'center' }}>
         <img src="/demo-cert.jpg" alt="" style={{ width: '100%', height: 'auto' }} />
     </div>;
-    if (s === 'acc') return <>{ring}<Account c={{ ...c, email: null, ready: true }} /></>;
-    return <>{ring}{s === 'me' && <style>{'.mk-pill-on{visibility:hidden}'}</style>}<React.Suspense fallback={null}><StudentHome email={s === 'me' ? 'student@example.com' : null} ready={true} /></React.Suspense></>;
+    if (s === 'acc') return <>{ring}{hide}<Account c={{ ...c, email: null, ready: true }} /></>;
+    return <>{ring}{hide}{s === 'me' && <style>{'.mk-pill-on{visibility:hidden}'}</style>}<React.Suspense fallback={null}><StudentHome email={s === 'me' ? 'student@example.com' : null} ready={true} /></React.Suspense></>;
 }
 
 function Account({ c }: { c: Ctx }) {
