@@ -1627,7 +1627,7 @@ html[lang='ar'] .mk-me-h { font-weight: 600; }
 .mk-cert-sign span { color: #14213d; font-size: 18px; }
 .mk-cert-foot { height: 6px; background: #14213d; }
 @media (max-width: 560px) { .mk-cert-in { padding: 22px 18px 24px; font-size: 15px; } .mk-cert-top h3 { font-size: 23px; } }
-.mk-cert-wrap { margin: 0 0 10px; }
+.mk-cert-wrap { margin: 12px 0 10px; }
 .mk-cert-label { margin: 4px 0 8px; color: var(--acc-text); font-weight: 600; font-size: 14px; }
 .mk-cert-ar { text-align: right; font-family: 'IBM Plex Sans Arabic', Georgia, serif; }
 .mk-cert-ar .mk-cert-top h3 { font-family: 'Palestine', 'IBM Plex Sans Arabic', serif; font-size: 30px; letter-spacing: 0; }
