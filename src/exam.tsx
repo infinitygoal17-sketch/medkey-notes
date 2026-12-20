@@ -54,6 +54,8 @@ const T = {
         myPage: 'صفحتي', signSubMe: 'صفحتك فيها امتحاناتك ونتايجك. ادخل بحساب جوجل.', editProfile: 'تعديل بياناتي',
         setupTitle: 'أهلاً بيك', setupSub: 'اكتب اسمك واختار سنتك، عشان نوريك امتحانات سنتك ونسجل نتايجك باسمك.', yourYear: 'سنتك الدراسية', saveProfile: 'حفظ',
         dueN: 'امتحانات عليك', takenN: 'امتحانات حليتها', avgN: 'متوسط درجاتك', dueTitle: 'عليك دلوقتي', dueNone: 'مفيش امتحانات مفتوحة عليك دلوقتي.',
+        certCorner: 'ركن الشهادات', certSub: 'شهادتك جاهزة، تقدر تشوفها وتحمّلها في أي وقت.', certView: 'عرض الشهادة', certDl: 'تحميل PDF', certHidden: 'مخفية عن الطلبة لحد ما تظهرها',
+        certExc: 'Certificate of Excellence', certApp: 'Certificate of Appreciation', certFrom: 'مع تحيات Medkey team',
         soonTitle: 'جاية قريب', myResults: 'نتايجي', noResults: 'لسه محليتش امتحانات.', allExams: 'كل الامتحانات',
     },
     en: {
@@ -94,6 +96,8 @@ const T = {
         myPage: 'My page', signSubMe: 'Your page holds your exams and results. Sign in with Google.', editProfile: 'Edit my details',
         setupTitle: 'Welcome', setupSub: 'Write your name and pick your year, so we show your year\'s exams and record results under your name.', yourYear: 'Your academic year', saveProfile: 'Save',
         dueN: 'exams due', takenN: 'exams taken', avgN: 'your average', dueTitle: 'Due now', dueNone: 'No open exams are due for you right now.',
+        certCorner: 'Certificates corner', certSub: 'Your certificate is ready. View or download it any time.', certView: 'View certificate', certDl: 'Download PDF', certHidden: 'Hidden from students until you show it',
+        certExc: 'Certificate of Excellence', certApp: 'Certificate of Appreciation', certFrom: 'With warm regards, Medkey team',
         soonTitle: 'Coming soon', myResults: 'My results', noResults: 'You have not taken any exams yet.', allExams: 'All exams',
     },
 };
@@ -125,7 +129,8 @@ const countQ = (c: Record<Kind, number>) => (c.mcq || 0) + (c.complete || 0) + (
 
 /* ---------------- /exam ---------------- */
 type Profile = { name: string; year: number | null; college?: string | null };
-type MeData = { me: { email: string; google_name: string }; profile: Profile | null; exams: Pub[]; results: MyResult[]; owner: boolean; now: number };
+type Cert = { slug: string; title: string; name: string; score: number; max: number; kind: 'excellence' | 'appreciation'; url: string; download: string; hidden: boolean };
+type MeData = { me: { email: string; google_name: string }; profile: Profile | null; exams: Pub[]; results: MyResult[]; certificates?: Cert[]; owner: boolean; now: number };
 type RItem = { n: number; type: Kind; text: string; your: string | null; got: number; max: number; state: 'right' | 'half' | 'wrong'; options?: { id: string; text: string }[]; answer?: string; why?: string | null; model?: string | null; missed?: string[] };
 type MyResult = { slug: string; title: string; year: number | null; status: string; score: number | null; max: number | null; end_reason: string | null; submitted_at: string; review_at?: string | null; held?: boolean; review?: RItem[] | null };
 
@@ -243,6 +248,24 @@ function Review({ items }: { items: RItem[] }) {
     </div>;
 }
 
+function CertCard({ c }: { c: Cert }) {
+    const { x } = useT();
+    return <article className="mk-cert">
+        <div className="mk-cert-seal" aria-hidden="true">★</div>
+        <div className="mk-cert-body">
+            <p className="mk-cert-kind" dir="ltr">{c.kind === 'excellence' ? x('certExc') : x('certApp')}</p>
+            <h3 dir="ltr">{c.name}</h3>
+            <p className="mk-cert-meta"><span>{c.title}</span><b dir="ltr">{c.score} / {c.max}</b></p>
+            {c.hidden && <p className="mk-cert-hidden">{x('certHidden')}</p>}
+            <div className="mk-cert-btns">
+                <a className="mk-btn mk-btn-note" href={c.url} target="_blank" rel="noopener noreferrer">{x('certView')}</a>
+                <a className="mk-pill mk-pill-ghost" href={c.download}>{x('certDl')}</a>
+            </div>
+            <p className="mk-cert-from">{x('certFrom')}</p>
+        </div>
+    </article>;
+}
+
 function MyResultRow({ r }: { r: MyResult }) {
     const { x, lang } = useT();
     const [open, setOpen] = useState(false);
@@ -326,6 +349,11 @@ export function StudentHome({ email, ready }: { email: string | null; ready: boo
             {soon.length > 0 && <>
                 <h2 className="mk-me-h">{x('soonTitle')}</h2>
                 <div className="mk-exam-list">{soon.map(e => <ExamRow key={e.slug} e={e} owner={me.owner} />)}</div>
+            </>}
+            {(me.certificates || []).length > 0 && <>
+                <h2 className="mk-me-h">{x('certCorner')}</h2>
+                <p className="mk-exam-sub mk-cert-sub">{x('certSub')}</p>
+                <div className="mk-certs">{me.certificates!.map(c => <CertCard key={c.slug} c={c} />)}</div>
             </>}
             <h2 className="mk-me-h">{x('myResults')}</h2>
             {results.length ? <div className="mk-me-results">

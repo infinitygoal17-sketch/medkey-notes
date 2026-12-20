@@ -209,6 +209,28 @@ function reviewOf(exam, att) {
     }).filter(Boolean);
 }
 
+/* Certificates corner. Each student sees only the certificate made for their own email
+   (or an older email of theirs listed in alt_emails). The files sit in the private
+   'certificates' bucket and are handed out as short signed links. Students see them only
+   once the exam's settings say certificates:'show'; until then the owner alone sees them. */
+async function certsOf(email, exams, owner) {
+    const e = encodeURIComponent(email);
+    const rows = await rest(`certificates?select=exam_slug,name,score,kind,path,file_name&or=(email.eq.${e},alt_emails.cs.${encodeURIComponent('{"' + email + '"}')})`);
+    const bySlug = new Map(exams.map(x => [x.slug, x]));
+    const out = [];
+    for (const c of rows || []) {
+        const ex = bySlug.get(c.exam_slug);
+        const shown = !!(ex && ex.settings && ex.settings.certificates === 'show');
+        if (!shown && !owner) continue;
+        const r = await fetch(`${SB}/storage/v1/object/sign/certificates/${c.path}`, { method: 'POST', headers: H, body: JSON.stringify({ expiresIn: 3600 }), signal: AbortSignal.timeout(8000) });
+        if (!r.ok) continue;
+        const j = await r.json();
+        const url = `${SB}/storage/v1${j.signedURL || j.signedUrl}`;
+        out.push({ slug: c.exam_slug, title: ex ? ex.title : c.exam_slug, name: c.name, score: Number(c.score), max: 40, kind: c.kind, url, download: url + '&download=' + encodeURIComponent(c.file_name), hidden: !shown });
+    }
+    return out;
+}
+
 function bodyOf(req) {
     if (req.body && typeof req.body === 'object') return req.body;
     try { return JSON.parse(String(req.body || '{}')); } catch { return {}; }
@@ -249,7 +271,8 @@ export default async function handler(req, res) {
                 return { slug: e.slug, title: e.title, year: e.year || null, status: late ? 'submitted' : a.status, score: hide ? null : a.score, max: a.max_score, end_reason: a.end_reason, submitted_at: a.submitted_at || a.started_at,
                     review_at: reviewHeld(e) ? null : e.closes_at || null, held: reviewHeld(e), review: open ? reviewOf(e, a) : null };
             }).filter(Boolean);
-            res.status(200).json({ me: { email: user.email, google_name: user.name }, profile, exams: (exams || []).map(e => pub(e, now)), results: mine, owner, now });
+            const certificates = await certsOf(user.email, exams || [], owner).catch(() => []);
+            res.status(200).json({ me: { email: user.email, google_name: user.name }, profile, exams: (exams || []).map(e => pub(e, now)), results: mine, certificates, owner, now });
             return;
         }
         if (req.method === 'POST' && body.a === 'profile') {
