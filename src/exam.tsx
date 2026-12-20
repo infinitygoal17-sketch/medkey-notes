@@ -249,32 +249,40 @@ function Review({ items }: { items: RItem[] }) {
 }
 
 function CertCard({ c }: { c: Cert }) {
-    const { x } = useT();
+    const { x, lang } = useT();
+    const ar = lang !== 'en';
     const kind = c.kind === 'excellence' ? 'Certificate of Excellence' : 'Certificate of Appreciation';
     const exam = /pharma/i.test(c.slug) ? 'General Pharmacology Exam' : c.title;
-    return <article className="mk-cert" dir="ltr" lang="en">
+    const full = c.score === c.max;
+    return <article className={'mk-cert' + (ar ? ' mk-cert-ar' : '')} dir={ar ? 'rtl' : 'ltr'} lang={ar ? 'ar' : 'en'}>
         <header className="mk-cert-top">
-            <span className="mk-cert-brand">Medkey</span>
-            <h3>Congratulations</h3>
+            <span className="mk-cert-brand" dir="ltr">Medkey</span>
+            <h3>{ar ? 'مبروك' : 'Congratulations'}</h3>
             <i className="mk-cert-rule" aria-hidden="true" />
         </header>
         <div className="mk-cert-in">
-            {c.hidden && <p className="mk-cert-hidden" dir="rtl" lang="ar">{x('certHidden')}</p>}
-            <p>Dear <b>{c.name}</b>,</p>
-            <p>{c.score === c.max ? <>You achieved a full mark of <b>{c.score} out of {c.max}</b> in our {exam}.</> : <>You scored <b>{c.score} out of {c.max}</b> in our {exam}.</>}</p>
-            <p>Thank you for taking the exam with us. Your effort and dedication truly paid off, and we are proud of you.</p>
-            {c.preview && <a className="mk-cert-prev" href={c.url} target="_blank" rel="noopener noreferrer"><img src={c.preview} alt={kind + ' for ' + c.name} loading="lazy" /></a>}
+            {c.hidden && <p className="mk-cert-hidden">{x('certHidden')}</p>}
+            {ar ? <>
+                <p>أهلاً <b dir="auto">{c.name}</b>،</p>
+                <p>{full ? <>مبروك! حصلت على الدرجة النهائية <b><bdi>{c.score}</bdi> من <bdi>{c.max}</bdi></b> في امتحان الفارما.</> : <>مبروك! حصلت على <b><bdi>{c.score}</bdi> من <bdi>{c.max}</bdi></b> في امتحان الفارما.</>}</p>
+                <p>شكرًا إنك دخلت الامتحان معانا. تعبك ومجهودك بانوا، وإحنا فخورين جدًا.</p>
+            </> : <>
+                <p>Dear <b>{c.name}</b>,</p>
+                <p>{full ? <>You achieved a full mark of <b>{c.score} out of {c.max}</b> in our {exam}.</> : <>You scored <b>{c.score} out of {c.max}</b> in our {exam}.</>}</p>
+                <p>Thank you for taking the exam with us. Your effort and dedication truly paid off, and we are proud of you.</p>
+            </>}
+            {c.preview && <a className="mk-cert-prev" href={c.url} target="_blank" rel="noopener noreferrer"><img src={c.preview} alt={kind + ' · ' + c.name} loading="lazy" /></a>}
             <div className="mk-cert-box">
-                <small>Your certificate</small>
-                <b>{kind}</b>
-                <i>{exam}</i>
+                <small>{ar ? 'شهادتك' : 'Your certificate'}</small>
+                <b dir="ltr">{kind}</b>
+                <i dir="ltr">{exam}</i>
                 <div className="mk-cert-btns">
                     <a className="mk-cert-btn" href={c.url} target="_blank" rel="noopener noreferrer">{x('certView')}</a>
                     <a className="mk-cert-btn mk-cert-btn-ghost" href={c.download}>{x('certDl')}</a>
                 </div>
             </div>
-            <p className="mk-cert-motto">Keep learning, keep growing.</p>
-            <p className="mk-cert-sign">With warm regards,<br /><span>Medkey team</span></p>
+            <p className="mk-cert-motto">{ar ? 'واصل التعلّم، واصل التقدّم.' : 'Keep learning, keep growing.'}</p>
+            <p className="mk-cert-sign">{ar ? 'مع خالص التحيات،' : 'With warm regards,'}<br /><span dir="ltr">Medkey team</span></p>
         </div>
         <footer className="mk-cert-foot" aria-hidden="true" />
     </article>;
