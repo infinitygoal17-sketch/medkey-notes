@@ -34,6 +34,7 @@ function CubeBand() {
     </div>;
 }
 import { LangProvider, useI18n, fmtDate } from './i18n';
+import { DEMO_EMAIL } from './guideDemo';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 type Ctx = { mods: Mod[]; files: FileRow[]; adds: Addition[]; subjects: Subject[]; loading: boolean; error: boolean; reload: () => void; email: string | null; ready: boolean; owner: boolean };
@@ -515,6 +516,50 @@ function SubjectsPage({ m, c }: { m: Mod; c: Ctx }) {
     </>;
 }
 
+/* Temporary screens for the certificate how-to video (fake student only). */
+const DEMO_ME = {
+    me: { email: 'student@example.com', google_name: 'Sample Student' },
+    profile: { name: 'Sample Student', year: 2, college: 'كلية الصيدلة' },
+    exams: [], owner: false, now: Date.now(),
+    results: [{ slug: 'pharma-1', title: 'امتحان الفارما (General Pharmacology)', year: 2, status: 'submitted', score: 38, max: 40, end_reason: null, submitted_at: '2026-12-18T12:00:00Z', review_at: null, held: false, review: [] }],
+    certificates: [{ slug: 'pharma-1', title: 'امتحان الفارما', name: 'Sample Student', score: 38, max: 40, kind: 'appreciation', url: '/demo-cert.jpg', preview: '/demo-cert.jpg', download: null, hidden: false, file: 'Certificate.pdf' }],
+};
+function GuideDemo({ c }: { c: Ctx }) {
+    const [params] = useSearchParams();
+    const s = params.get('s') || 'email';
+    const hl = params.get('hl') || '';
+    useState(() => {
+        const f = window.fetch.bind(window);
+        if (!(window as any).__demoFetch) {
+            (window as any).__demoFetch = true;
+            window.fetch = (u: any, o?: any) => String(u).includes('/api/exam?me=1') ? Promise.resolve(new Response(JSON.stringify(DEMO_ME), { status: 200, headers: { 'Content-Type': 'application/json' } })) : f(u, o);
+        }
+        return 0;
+    });
+    useEffect(() => {
+        if (!hl) return;
+        const t = setTimeout(() => { const el = document.querySelector(hl); if (el) el.scrollIntoView({ block: 'center' }); }, 1500);
+        return () => clearTimeout(t);
+    }, [hl, s]);
+    const ring = hl ? <style>{`${hl}{outline:4px solid #e8a317 !important;outline-offset:5px;border-radius:14px;box-shadow:0 0 0 14px rgba(232,163,23,.28) !important;position:relative;z-index:2}`}</style> : null;
+    if (s === 'email') return <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: '#fff', overflow: 'auto' }}>
+        {ring}
+        <div style={{ padding: '14px 16px', borderBottom: '1px solid #e5e5e5', fontFamily: 'Arial, sans-serif', direction: 'ltr' }}>
+            <div style={{ fontSize: 17, color: '#202124', marginBottom: 8 }}>Congratulations, Sample Student! Your Certificate of Appreciation</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ width: 36, height: 36, borderRadius: '50%', background: '#14213d', color: '#c9a646', display: 'grid', placeItems: 'center', fontWeight: 700 }}>M</span>
+                <span style={{ fontSize: 14, color: '#202124' }}><b>Med Key</b><br /><small style={{ color: '#5f6368' }}>to me</small></span>
+            </div>
+        </div>
+        <div dangerouslySetInnerHTML={{ __html: DEMO_EMAIL }} />
+    </div>;
+    if (s === 'cert') return <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: '#1b1b1b', display: 'grid', placeItems: 'center' }}>
+        <img src="/demo-cert.jpg" alt="" style={{ width: '100%', height: 'auto' }} />
+    </div>;
+    if (s === 'acc') return <>{ring}<Account c={{ ...c, email: null, ready: true }} /></>;
+    return <>{ring}{s === 'me' && <style>{'.mk-pill-on{visibility:hidden}'}</style>}<React.Suspense fallback={null}><StudentHome email={s === 'me' ? 'student@example.com' : null} ready={true} /></React.Suspense></>;
+}
+
 function Account({ c }: { c: Ctx }) {
     const { t } = useI18n();
     const [params] = useSearchParams();
@@ -718,6 +763,7 @@ function Shell() {
         {c.error && <p className="mk-empty mk-loaderr" role="alert">{t('loadErr')}{' '}<button type="button" className="mk-linkbtn" onClick={c.reload}>{t('retry')}</button></p>}
         <Routes>
             <Route path="/" element={<>{bar()}<Home c={c} /></>} />
+            <Route path="/guide-demo" element={<GuideDemo c={c} />} />
             <Route path="/account" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('account') }])}<Account c={c} /></>} />
             <Route path="/owner" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('dashboard') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><Owner c={c} /></React.Suspense></>} />
             {YEARS.map(n => <Route key={n} path={`/year/${n}`} element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('yearTitle', { y: d.yearName[n] }) }])}<YearPage n={n} c={c} /></>} />)}
