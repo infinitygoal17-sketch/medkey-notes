@@ -228,9 +228,10 @@ async function certsOf(email, exams, owner) {
             const j = await r.json();
             return `${SB}/storage/v1${j.signedURL || j.signedUrl}`;
         };
-        const [url, preview] = await Promise.all([sign(c.path), sign(c.path.replace(/\.pdf$/, '.jpg'))]);
-        if (!url) continue;
-        out.push({ slug: c.exam_slug, title: ex ? ex.title : c.exam_slug, name: c.name, score: Number(c.score), max: 40, kind: c.kind, url, preview, download: url + '&download=' + encodeURIComponent(c.file_name), hidden: !shown });
+        /* Some certificates are stored as a picture only; the page then builds the PDF from it. */
+        const [pdf, preview] = await Promise.all([sign(c.path), sign(c.path.replace(/\.pdf$/, '.jpg'))]);
+        if (!pdf && !preview) continue;
+        out.push({ slug: c.exam_slug, title: ex ? ex.title : c.exam_slug, name: c.name, score: Number(c.score), max: 40, kind: c.kind, url: pdf || preview, preview, download: pdf ? pdf + '&download=' + encodeURIComponent(c.file_name) : null, file: c.file_name, hidden: !shown });
     }
     return out;
 }

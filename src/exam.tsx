@@ -129,7 +129,7 @@ const countQ = (c: Record<Kind, number>) => (c.mcq || 0) + (c.complete || 0) + (
 
 /* ---------------- /exam ---------------- */
 type Profile = { name: string; year: number | null; college?: string | null };
-type Cert = { slug: string; title: string; name: string; score: number; max: number; kind: 'excellence' | 'appreciation'; url: string; preview?: string | null; download: string; hidden: boolean };
+type Cert = { slug: string; title: string; name: string; score: number; max: number; kind: 'excellence' | 'appreciation'; url: string; preview?: string | null; download: string | null; hidden: boolean; file?: string };
 type MeData = { me: { email: string; google_name: string }; profile: Profile | null; exams: Pub[]; results: MyResult[]; certificates?: Cert[]; owner: boolean; now: number };
 type RItem = { n: number; type: Kind; text: string; your: string | null; got: number; max: number; state: 'right' | 'half' | 'wrong'; options?: { id: string; text: string }[]; answer?: string; why?: string | null; model?: string | null; missed?: string[] };
 type MyResult = { slug: string; title: string; year: number | null; status: string; score: number | null; max: number | null; end_reason: string | null; submitted_at: string; review_at?: string | null; held?: boolean; review?: RItem[] | null };
@@ -248,6 +248,25 @@ function Review({ items }: { items: RItem[] }) {
     </div>;
 }
 
+/* Wraps a JPEG certificate in a one-page PDF in the browser, for certificates stored as a picture. */
+async function jpgToPdf(src: string, name: string) {
+    const bytes = new Uint8Array(await (await fetch(src)).arrayBuffer());
+    const img = await new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })); });
+    const w = img.naturalWidth, h = img.naturalHeight, W = 842, H = Math.round(842 * h / w);
+    const enc = new TextEncoder(); const parts: Uint8Array[] = []; const offs: number[] = []; let len = 0;
+    const put = (x: string | Uint8Array) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const obj = (n: number, body: string) => { offs[n] = len; put(`${n} 0 obj\n${body}\nendobj\n`); };
+    put('%PDF-1.4\n');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+    offs[4] = len; put(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`); put(bytes); put('\nendstream\nendobj\n');
+    const cs = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+    obj(5, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+    const x = len; put(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts as BlobPart[], { type: 'application/pdf' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+
 function CertCard({ c }: { c: Cert }) {
     const { x, lang } = useT();
     const ar = lang !== 'en';
@@ -266,18 +285,12 @@ function CertCard({ c }: { c: Cert }) {
                 : <>Well done, <b>{c.name}</b>. You scored <b>{c.score} out of {c.max}</b>. Thank you for taking the exam with us.</>}</p>
             <div className="mk-cert-btns">
                 <a className="mk-cert-btn" href={c.url} target="_blank" rel="noopener noreferrer">{x('certView')}</a>
-                <a className="mk-cert-btn mk-cert-btn-2" href={c.download}>{x('certDl')}</a>
+                {c.download
+                    ? <a className="mk-cert-btn mk-cert-btn-2" href={c.download}>{x('certDl')}</a>
+                    : <button type="button" className="mk-cert-btn mk-cert-btn-2" onClick={() => { if (c.preview) jpgToPdf(c.preview, c.file || 'Certificate.pdf').catch(() => window.open(c.url, '_blank')); }}>{x('certDl')}</button>}
             </div>
         </div>
     </article>;
-}
-
-/* Temporary preview of the certificate section with a sample certificate (branch preview only, removed before merge). */
-export function CertDemo() {
-    const { x } = useT();
-    const c: Cert = { slug: 'pharma-1', title: 'General Pharmacology Exam', name: 'Sample Student', score: 38, max: 40, kind: 'appreciation', url: '/cert-demo-sample.jpg', preview: '/cert-demo-sample.jpg', download: '/cert-demo-sample.jpg', hidden: false };
-    const r: MyResult = { slug: 'pharma-1', title: 'امتحان الفارما · General Pharmacology Exam', year: 1, status: 'submitted', score: 38, max: 40, end_reason: 'submit', submitted_at: '2026-12-18T21:00:00Z', held: true, review: null };
-    return <section className="mk-me"><h2 className="mk-me-h">{x('myResults')}</h2><div className="mk-me-results"><MyResultRow r={r} cert={c} /></div></section>;
 }
 
 function MyResultRow({ r, cert }: { r: MyResult; cert?: Cert }) {
