@@ -1600,15 +1600,24 @@ html[lang='ar'] .mk-me-h { font-weight: 600; }
 @media (max-width: 560px) { .mk-rv-q { padding: 12px; } .mk-rv-filter button { padding: 6px 10px; } }
 
 /* Certificates corner on the student's page: same look as the congratulation email */
-.mk-cert { display: grid; gap: 14px; padding: 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
-.mk-cert-head h3 { margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); }
-.mk-cert-head p { margin: 2px 0 0; font-size: 13px; color: var(--mute); }
-.mk-cert-ar .mk-cert-head p { text-align: right; }
-.mk-cert-prev { display: block; border-radius: 10px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(18,33,47,.10); transition: transform .2s ease, box-shadow .2s ease; }
-.mk-cert-prev:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(18,33,47,.14); }
-.mk-cert-prev img { display: block; width: 100%; height: auto; }
-.mk-cert-text { margin: 0; font-size: 15px; line-height: 1.8; color: var(--ink); }
-.mk-cert-text b { font-weight: 700; }
-.mk-cert-btns { display: flex; gap: 10px; flex-wrap: wrap; }
-.mk-cert-btns .mk-pill { flex: 1 1 140px; justify-content: center; text-decoration: none; }
-.mk-cert-hidden { margin: 0; font-size: 13px; color: var(--mute); background: var(--acc-soft); border-radius: 8px; padding: 6px 10px; }
+.mk-cert { --cert-navy: #16233f; --cert-gold: #b8954a; border-radius: 16px; overflow: hidden; background: var(--card); border: 1px solid var(--line); box-shadow: 0 1px 0 rgba(22,35,63,.04), 0 18px 40px -24px rgba(22,35,63,.45); }
+.mk-cert-mat { display: block; padding: 22px; background: var(--cert-navy); background-image: radial-gradient(120% 90% at 50% 0%, #22335a 0%, var(--cert-navy) 60%); }
+.mk-cert-mat img { display: block; width: 100%; height: auto; border-radius: 3px; outline: 1px solid var(--cert-gold); outline-offset: 5px; box-shadow: 0 14px 30px rgba(0,0,0,.35); animation: mk-cert-in .7s cubic-bezier(.2,.7,.2,1) both; }
+.mk-cert-mat:focus-visible { outline: 3px solid var(--cert-gold); outline-offset: -3px; }
+@keyframes mk-cert-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mk-cert-mat img { animation: none; } }
+.mk-cert-body { padding: 22px 24px 24px; display: grid; gap: 6px; }
+.mk-cert-body h3 { margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.2; color: var(--ink); }
+.mk-cert-ar .mk-cert-body h3 { font-family: 'Palestine', 'IBM Plex Sans Arabic', serif; font-weight: 400; font-size: 28px; }
+.mk-cert-kind { margin: 0; font-family: 'Fraunces', Georgia, serif; font-style: italic; font-size: 15px; color: var(--cert-gold); }
+.mk-cert-ar .mk-cert-kind { text-align: right; }
+.mk-cert-text { margin: 8px 0 0; font-size: 15px; line-height: 1.75; color: var(--mute); max-width: 60ch; }
+.mk-cert-text b { color: var(--ink); font-weight: 700; }
+.mk-cert-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.mk-cert-btn { flex: 1 1 150px; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 18px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; background: var(--cert-navy); color: #ffffff !important; border: 1.5px solid var(--cert-navy); transition: background .15s ease; }
+.mk-cert-btn:hover { background: #22335a; }
+.mk-cert-btn-2 { background: transparent; color: var(--ink) !important; border-color: var(--cert-gold); }
+.mk-cert-btn-2:hover { background: color-mix(in srgb, var(--cert-gold) 10%, transparent); }
+.mk-cert-btn:focus-visible { outline: 3px solid var(--cert-gold); outline-offset: 2px; }
+.mk-cert-hidden { margin: 0 0 6px; font-size: 13px; color: var(--mute); background: var(--acc-soft); border-radius: 8px; padding: 6px 10px; justify-self: start; }
+@media (max-width: 560px) { .mk-cert-mat { padding: 16px; } .mk-cert-body { padding: 18px 18px 20px; } }

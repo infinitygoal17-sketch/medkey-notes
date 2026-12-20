@@ -254,18 +254,20 @@ function CertCard({ c }: { c: Cert }) {
     const kind = c.kind === 'excellence' ? 'Certificate of Excellence' : 'Certificate of Appreciation';
     const exam = /pharma/i.test(c.slug) ? 'General Pharmacology Exam' : c.title;
     return <article className={'mk-cert' + (ar ? ' mk-cert-ar' : '')} dir={ar ? 'rtl' : 'ltr'} lang={ar ? 'ar' : 'en'}>
-        {c.hidden && <p className="mk-cert-hidden">{x('certHidden')}</p>}
-        <div className="mk-cert-head">
-            <h3>{ar ? 'شهادتك' : 'Your certificate'}</h3>
-            <p dir="ltr">{kind} · {exam}</p>
-        </div>
-        {c.preview && <a className="mk-cert-prev" href={c.url} target="_blank" rel="noopener noreferrer"><img src={c.preview} alt={kind + ' · ' + c.name} loading="lazy" /></a>}
-        <p className="mk-cert-text">{ar
-            ? <>مبروك يا <b dir="auto">{c.name}</b>، حصلت على <b><bdi>{c.score}</bdi> من <bdi>{c.max}</bdi></b>. شكرًا إنك دخلت الامتحان معانا.</>
-            : <>Congratulations, <b>{c.name}</b>. You scored <b>{c.score} out of {c.max}</b>. Thank you for taking the exam with us.</>}</p>
-        <div className="mk-cert-btns">
-            <a className="mk-pill mk-pill-on" href={c.url} target="_blank" rel="noopener noreferrer">{x('certView')}</a>
-            <a className="mk-pill mk-pill-ghost" href={c.download}>{x('certDl')}</a>
+        {c.preview && <a className="mk-cert-mat" href={c.url} target="_blank" rel="noopener noreferrer" aria-label={x('certView')}>
+            <img src={c.preview} alt={kind + ', ' + c.name} loading="lazy" />
+        </a>}
+        <div className="mk-cert-body">
+            {c.hidden && <p className="mk-cert-hidden">{x('certHidden')}</p>}
+            <h3>{ar ? 'شهادتك جاهزة' : 'Your certificate is ready'}</h3>
+            <p className="mk-cert-kind" dir="ltr">{kind}, {exam}</p>
+            <p className="mk-cert-text">{ar
+                ? <>مبروك يا <b dir="auto">{c.name}</b>، حصلت على <b><bdi>{c.score}</bdi> من <bdi>{c.max}</bdi></b>. شكرًا إنك دخلت الامتحان معانا.</>
+                : <>Well done, <b>{c.name}</b>. You scored <b>{c.score} out of {c.max}</b>. Thank you for taking the exam with us.</>}</p>
+            <div className="mk-cert-btns">
+                <a className="mk-cert-btn" href={c.url} target="_blank" rel="noopener noreferrer">{x('certView')}</a>
+                <a className="mk-cert-btn mk-cert-btn-2" href={c.download}>{x('certDl')}</a>
+            </div>
         </div>
     </article>;
 }
