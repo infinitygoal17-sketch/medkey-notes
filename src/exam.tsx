@@ -129,7 +129,7 @@ const countQ = (c: Record<Kind, number>) => (c.mcq || 0) + (c.complete || 0) + (
 
 /* ---------------- /exam ---------------- */
 type Profile = { name: string; year: number | null; college?: string | null };
-type Cert = { slug: string; title: string; name: string; score: number; max: number; kind: 'excellence' | 'appreciation'; url: string; download: string; hidden: boolean };
+type Cert = { slug: string; title: string; name: string; score: number; max: number; kind: 'excellence' | 'appreciation'; url: string; preview?: string | null; download: string; hidden: boolean };
 type MeData = { me: { email: string; google_name: string }; profile: Profile | null; exams: Pub[]; results: MyResult[]; certificates?: Cert[]; owner: boolean; now: number };
 type RItem = { n: number; type: Kind; text: string; your: string | null; got: number; max: number; state: 'right' | 'half' | 'wrong'; options?: { id: string; text: string }[]; answer?: string; why?: string | null; model?: string | null; missed?: string[] };
 type MyResult = { slug: string; title: string; year: number | null; status: string; score: number | null; max: number | null; end_reason: string | null; submitted_at: string; review_at?: string | null; held?: boolean; review?: RItem[] | null };
@@ -250,26 +250,49 @@ function Review({ items }: { items: RItem[] }) {
 
 function CertCard({ c }: { c: Cert }) {
     const { x } = useT();
-    return <article className="mk-cert">
-        <div className="mk-cert-seal" aria-hidden="true">★</div>
-        <div className="mk-cert-body">
-            <p className="mk-cert-kind" dir="ltr">{c.kind === 'excellence' ? x('certExc') : x('certApp')}</p>
-            <h3 dir="ltr">{c.name}</h3>
-            <p className="mk-cert-meta"><span>{c.title}</span><b dir="ltr">{c.score} / {c.max}</b></p>
-            {c.hidden && <p className="mk-cert-hidden">{x('certHidden')}</p>}
-            <div className="mk-cert-btns">
-                <a className="mk-btn mk-btn-note" href={c.url} target="_blank" rel="noopener noreferrer">{x('certView')}</a>
-                <a className="mk-pill mk-pill-ghost" href={c.download}>{x('certDl')}</a>
+    const kind = c.kind === 'excellence' ? 'Certificate of Excellence' : 'Certificate of Appreciation';
+    const exam = /pharma/i.test(c.slug) ? 'General Pharmacology Exam' : c.title;
+    return <article className="mk-cert" dir="ltr" lang="en">
+        <header className="mk-cert-top">
+            <span className="mk-cert-brand">Medkey</span>
+            <h3>Congratulations</h3>
+            <i className="mk-cert-rule" aria-hidden="true" />
+        </header>
+        <div className="mk-cert-in">
+            {c.hidden && <p className="mk-cert-hidden" dir="rtl" lang="ar">{x('certHidden')}</p>}
+            <p>Dear <b>{c.name}</b>,</p>
+            <p>{c.score === c.max ? <>You achieved a full mark of <b>{c.score} out of {c.max}</b> in our {exam}.</> : <>You scored <b>{c.score} out of {c.max}</b> in our {exam}.</>}</p>
+            <p>Thank you for taking the exam with us. Your effort and dedication truly paid off, and we are proud of you.</p>
+            {c.preview && <a className="mk-cert-prev" href={c.url} target="_blank" rel="noopener noreferrer"><img src={c.preview} alt={kind + ' for ' + c.name} loading="lazy" /></a>}
+            <div className="mk-cert-box">
+                <small>Your certificate</small>
+                <b>{kind}</b>
+                <i>{exam}</i>
+                <div className="mk-cert-btns">
+                    <a className="mk-cert-btn" href={c.url} target="_blank" rel="noopener noreferrer">{x('certView')}</a>
+                    <a className="mk-cert-btn mk-cert-btn-ghost" href={c.download}>{x('certDl')}</a>
+                </div>
             </div>
-            <p className="mk-cert-from">{x('certFrom')}</p>
+            <p className="mk-cert-motto">Keep learning, keep growing.</p>
+            <p className="mk-cert-sign">With warm regards,<br /><span>Medkey team</span></p>
         </div>
+        <footer className="mk-cert-foot" aria-hidden="true" />
     </article>;
 }
 
-function MyResultRow({ r }: { r: MyResult }) {
+/* Temporary preview of the certificates corner with a sample certificate (branch preview only, removed before merge). */
+export function CertDemo() {
+    const { x } = useT();
+    const c: Cert = { slug: 'pharma-1', title: 'General Pharmacology Exam', name: 'Sample Student', score: 38, max: 40, kind: 'appreciation', url: '/cert-demo-sample.jpg', preview: '/cert-demo-sample.jpg', download: '/cert-demo-sample.jpg', hidden: false };
+    const r: MyResult = { slug: 'pharma-1', title: 'امتحان الفارما · General Pharmacology Exam', year: 1, status: 'submitted', score: 38, max: 40, end_reason: 'submit', submitted_at: '2026-12-18T21:00:00Z', held: true, review: null };
+    return <section className="mk-me"><h2 className="mk-me-h">{x('myResults')}</h2><div className="mk-me-results"><MyResultRow r={r} cert={c} /></div></section>;
+}
+
+function MyResultRow({ r, cert }: { r: MyResult; cert?: Cert }) {
     const { x, lang } = useT();
     const [open, setOpen] = useState(false);
     return <div className="mk-me-res-w">
+        {cert && <div className="mk-cert-wrap"><p className="mk-cert-label">{x('certCorner')}</p><CertCard c={cert} /></div>}
         <div className="mk-me-res">
             <span><b>{r.title}</b><small>{new Date(r.submitted_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>
             <span className="mk-me-res-s" dir="ltr">{r.score === null ? '—' : `${r.score} / ${r.max}`}</span>
@@ -350,15 +373,11 @@ export function StudentHome({ email, ready }: { email: string | null; ready: boo
                 <h2 className="mk-me-h">{x('soonTitle')}</h2>
                 <div className="mk-exam-list">{soon.map(e => <ExamRow key={e.slug} e={e} owner={me.owner} />)}</div>
             </>}
-            {(me.certificates || []).length > 0 && <>
-                <h2 className="mk-me-h">{x('certCorner')}</h2>
-                <p className="mk-exam-sub mk-cert-sub">{x('certSub')}</p>
-                <div className="mk-certs">{me.certificates!.map(c => <CertCard key={c.slug} c={c} />)}</div>
-            </>}
             <h2 className="mk-me-h">{x('myResults')}</h2>
             {results.length ? <div className="mk-me-results">
-                {results.map(r => <MyResultRow key={r.slug} r={r} />)}
+                {results.map(r => <MyResultRow key={r.slug} r={r} cert={(me.certificates || []).find(c => c.slug === r.slug)} />)}
             </div> : <p className="mk-empty mk-me-empty">{x('noResults')}</p>}
+            {(me.certificates || []).filter(c => !results.some(r => r.slug === c.slug)).map(c => <CertCard key={c.slug} c={c} />)}
             <p className="mk-me-more"><Link to="/exam">{x('allExams')}</Link></p>
         </>}
     </section>;

@@ -222,11 +222,15 @@ async function certsOf(email, exams, owner) {
         const ex = bySlug.get(c.exam_slug);
         const shown = !!(ex && ex.settings && ex.settings.certificates === 'show');
         if (!shown && !owner) continue;
-        const r = await fetch(`${SB}/storage/v1/object/sign/certificates/${c.path}`, { method: 'POST', headers: H, body: JSON.stringify({ expiresIn: 3600 }), signal: AbortSignal.timeout(8000) });
-        if (!r.ok) continue;
-        const j = await r.json();
-        const url = `${SB}/storage/v1${j.signedURL || j.signedUrl}`;
-        out.push({ slug: c.exam_slug, title: ex ? ex.title : c.exam_slug, name: c.name, score: Number(c.score), max: 40, kind: c.kind, url, download: url + '&download=' + encodeURIComponent(c.file_name), hidden: !shown });
+        const sign = async p => {
+            const r = await fetch(`${SB}/storage/v1/object/sign/certificates/${p}`, { method: 'POST', headers: H, body: JSON.stringify({ expiresIn: 3600 }), signal: AbortSignal.timeout(8000) });
+            if (!r.ok) return null;
+            const j = await r.json();
+            return `${SB}/storage/v1${j.signedURL || j.signedUrl}`;
+        };
+        const [url, preview] = await Promise.all([sign(c.path), sign(c.path.replace(/\.pdf$/, '.jpg'))]);
+        if (!url) continue;
+        out.push({ slug: c.exam_slug, title: ex ? ex.title : c.exam_slug, name: c.name, score: Number(c.score), max: 40, kind: c.kind, url, preview, download: url + '&download=' + encodeURIComponent(c.file_name), hidden: !shown });
     }
     return out;
 }
