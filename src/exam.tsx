@@ -293,7 +293,7 @@ function CertCard({ c }: { c: Cert }) {
     </article>;
 }
 
-function MyResultRow({ r, cert }: { r: MyResult; cert?: Cert }) {
+export function MyResultRow({ r, cert }: { r: MyResult; cert?: Cert }) {
     const { x, lang } = useT();
     const [open, setOpen] = useState(false);
     return <div className="mk-me-res-w">

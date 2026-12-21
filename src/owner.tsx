@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { sb } from './sb';
 import { fmtSize, kindOf, itemsOf, type Mod, type FileRow, type Addition, type Subject, type UpdateKind, type UpdateItem } from './lib';
 import { KIND_ORDER, KIND_LABEL, KIND_DESC, KindIcon, kindStyle } from './kinds';
@@ -342,6 +342,10 @@ export function Owner({ c }: { c: C }) {
     return <section className="mk-owner">
         <h1>{t('dashTitle')}</h1>
         <p className="mk-auth-s">{t('dashSub')}</p>
+        <Link to="/owner/students" className="mk-stu-dashlink">
+            <span><b>{t('stTitle')}</b><small>{t('stSub')}</small></span>
+            <span className="mk-arw" aria-hidden="true" />
+        </Link>
         <GlassStats caption={t('statCaption')} items={[
             { key: 'subjects', value: num(c.subjects.length), label: t('statSubjects'), chip: pctChip(c.subjects.filter(s => c.adds.some(a => a.subject_id === s.id)).length, c.subjects.length, 'statWithAdds') },
             { key: 'modules', value: num(c.mods.length), label: t('statModules'), chip: pctChip(c.mods.filter(m => c.files.some(f => f.year === m.year && f.module === m.slug)).length, c.mods.length, 'statWithNotes') },

@@ -686,6 +686,8 @@ const ExamHub = React.lazy(() => import('./exam').then(m => ({ default: m.ExamHu
 const ExamPage = React.lazy(() => import('./exam').then(m => ({ default: m.ExamPage })));
 const StudentHome = React.lazy(() => import('./exam').then(m => ({ default: m.StudentHome })));
 const ExamAdmin = React.lazy(() => import('./exam').then(m => ({ default: m.ExamAdmin })));
+const StudentsAdmin = React.lazy(() => import('./students').then(m => ({ default: m.StudentsAdmin })));
+const StudentPage = React.lazy(() => import('./students').then(m => ({ default: m.StudentPage })));
 
 function ModuleRoute({ c, bar, view }: { c: Ctx; bar: (x?: { to?: string; label: string }[]) => React.ReactNode; view?: 'list' | 'item' | 'subject' | 'note' | 'subjects' }) {
     const { t, d } = useI18n();
@@ -725,6 +727,9 @@ function Shell() {
             <Route path="/me" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('myPage') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><StudentHome email={c.email} ready={c.ready} /></React.Suspense></>} />
             <Route path="/exam/:slug" element={<>{bar([{ to: '/', label: t('crumbHome') }, { to: '/exam', label: t('examBlock') }, { label: t('examOne') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><ExamPage email={c.email} ready={c.ready} /></React.Suspense></>} />
             <Route path="/owner/exam/:slug" element={<>{bar([{ to: '/', label: t('crumbHome') }, { to: '/owner', label: t('dashboard') }, { label: t('examBlock') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><ExamAdmin /></React.Suspense></>} />
+
+            <Route path="/owner/students" element={<>{bar([{ to: '/', label: t('crumbHome') }, { to: '/owner', label: t('dashboard') }, { label: t('stTitle') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><StudentsAdmin c={c} /></React.Suspense></>} />
+            <Route path="/owner/student/:id" element={<>{bar([{ to: '/', label: t('crumbHome') }, { to: '/owner', label: t('dashboard') }, { to: '/owner/students', label: t('stTitle') }, { label: t('stName') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><StudentPage c={c} /></React.Suspense></>} />
             <Route path="/why-print" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('whyLink') }])}<WhyPrint /></>} />
             <Route path="/rights" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('rightsLink') }])}<RightsPage /></>} />
             <Route path="/year/:y/:slug" element={<ModuleRoute c={c} bar={bar} />} />

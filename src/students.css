@@ -1,0 +1,106 @@
+/* Owner student directory. Same tokens as style.css: --bg --card --ink --mute --line --acc. */
+
+.mk-stu { display: grid; gap: 14px; }
+.mk-stu-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mk-stu-head h1 { margin: 0; font-size: clamp(26px, 5.6vw, 34px); letter-spacing: -.02em; }
+html[lang='ar'] .mk-stu-head h1 { font-weight: 400; letter-spacing: 0; }
+.mk-stu-counts { margin: 0; color: var(--mute); font-size: 14px; }
+.mk-stu-h2 { margin: 10px 0 0; font-size: 19px; }
+.mk-stu-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.mk-stu-search {
+    flex: 1 1 240px; min-height: 44px; padding: 0 14px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 15px;
+}
+.mk-stu-search:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+.mk-stu-table { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.mk-stu-row {
+    display: grid; align-items: center; gap: 10px; padding: 12px 16px;
+    grid-template-columns: minmax(160px, 1.4fr) .75fr .85fr 1.1fr .45fr 1.1fr auto;
+    border-top: 1px solid var(--line);
+}
+.mk-stu-row:first-child { border-top: 0; }
+.mk-stu-row.is-head {
+    background: color-mix(in srgb, var(--line) 35%, transparent);
+    font-size: 12px; font-weight: 700; letter-spacing: .03em; color: var(--mute); text-transform: uppercase;
+}
+.mk-stu-who { display: grid; gap: 2px; min-width: 0; }
+.mk-stu-who b { font-size: 15px; font-weight: 600; }
+.mk-stu-who small { color: var(--mute); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+.mk-stu-cell { display: flex; flex-direction: column; gap: 2px; font-size: 14px; min-width: 0; }
+.mk-stu-cell .mk-stu-tiny { color: var(--mute); font-size: 12px; }
+.mk-stu-lbl { display: none; color: var(--mute); font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.mk-stu-none { color: var(--mute); font-size: 13px; }
+.mk-stu-go { display: flex; justify-content: flex-end; }
+.mk-stu-go .mk-btn { white-space: nowrap; }
+.mk-stu-score { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mk-stu-score small { font-size: 12px; font-weight: 500; color: var(--mute); }
+
+.mk-stu-chip {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 10px;
+    border-radius: 999px; font-size: 12px; font-weight: 700; width: max-content;
+}
+.mk-stu-chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.mk-stu-chip.is-year { color: var(--mute); background: color-mix(in srgb, var(--line) 60%, transparent); }
+.mk-stu-chip.is-year::before { display: none; }
+.mk-stu-chip.is-account { color: #0b5a7a; background: #e4f1f7; }
+.mk-stu-chip.is-guest { color: var(--mute); background: color-mix(in srgb, var(--line) 60%, transparent); }
+.mk-stu-chip.is-live { color: #8a6410; background: #fbf1d9; }
+html[data-theme='dark'] .mk-stu-chip.is-account { color: #8ed2ee; background: #102a35; }
+html[data-theme='dark'] .mk-stu-chip.is-live { color: #f0cf83; background: #2f2a18; }
+
+/* one student */
+.mk-stu-back { margin: 0; font-size: 14px; }
+.mk-stu-back a { display: inline-flex; align-items: center; gap: 8px; color: var(--mute); text-decoration: none; }
+.mk-stu-back a:hover { color: var(--ink); }
+.mk-stu-facts { display: flex; flex-wrap: wrap; gap: 18px; margin: 0; }
+.mk-stu-facts div { display: grid; gap: 2px; }
+.mk-stu-facts dt { color: var(--mute); font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.mk-stu-facts dd { margin: 0; font-size: 14px; }
+.mk-stu-active { display: grid; gap: 8px; }
+.mk-stu-active-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px;
+}
+.mk-stu-active-row span:first-child { display: grid; gap: 2px; }
+.mk-stu-active-row b { font-size: 15px; }
+.mk-stu-active-row small { color: var(--mute); font-size: 13px; }
+.mk-stu-note { margin: 8px 0 0; }
+
+@media (max-width: 820px) {
+    .mk-stu-row { grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 14px 14px 16px; }
+    .mk-stu-row.is-head { display: none; }
+    .mk-stu-who { grid-column: 1 / -1; }
+    .mk-stu-lbl { display: block; }
+    .mk-stu-go { grid-column: 1 / -1; justify-content: stretch; }
+    .mk-stu-go .mk-btn { width: 100%; justify-content: center; }
+}
+
+/* link card on the owner dashboard */
+.mk-stu-dashlink {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px; margin: 6px 0 4px; text-decoration: none; color: var(--ink);
+}
+.mk-stu-dashlink:hover { border-color: var(--acc); }
+.mk-stu-dashlink span:first-child { display: grid; gap: 2px; }
+.mk-stu-dashlink b { font-size: 16px; }
+.mk-stu-dashlink small { color: var(--mute); font-size: 13px; line-height: 1.5; }
+
+/* certificates */
+.mk-stu-cert { display: grid; gap: 2px; }
+.mk-stu-cert b { font-size: 14px; font-weight: 600; }
+.mk-stu-cert small { color: var(--mute); font-size: 12px; }
+.mk-stu-chip.is-hidden { color: #8a6410; background: #fbf1d9; margin-top: 2px; }
+html[data-theme='dark'] .mk-stu-chip.is-hidden { color: #f0cf83; background: #2f2a18; }
+.mk-stu-certs { display: grid; gap: 10px; }
+.mk-stu-cert-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px;
+}
+.mk-stu-cert-main { display: grid; gap: 2px; }
+.mk-stu-cert-main b { font-size: 16px; }
+.mk-stu-cert-main small { color: var(--mute); font-size: 13px; }
+.mk-stu-cert-facts { display: flex; gap: 18px; flex-wrap: wrap; }
+.mk-stu-cert-facts > span { display: grid; gap: 2px; font-size: 14px; }
+.mk-stu-cert-facts small { color: var(--mute); font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
