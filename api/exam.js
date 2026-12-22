@@ -11,9 +11,10 @@
    POST {a:'override', slug, attempt, qid, marks}   owner
    POST {a:'reset',    slug, attempt}               owner: let the student sit again
 
-   Rules: one attempt per Google account. Each page load carries a random key k; a
-   start from another page load (reload, second device, back after leaving) ends the
-   running attempt with what it saved. Time is the server's. */
+   Rules: one attempt per Google account. Each page load carries a random key k. Leaving,
+   reloading or opening the exam on another device never ends the attempt: the newest
+   page carries on with the saved answers, and an older page is told to stop saving.
+   Time is the server's. */
 import crypto from 'node:crypto';
 import { gradeOne, gradeAll } from './_lib/grade.js';
 
@@ -21,7 +22,8 @@ const SB = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE;
 const ANON = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: 'application/json', 'Content-Type': 'application/json' };
-const GRACE_MS = 90_000;
+/* Answers that reach us up to 3 minutes after the clock (a slow network at the last moment) still count. */
+const GRACE_MS = 180_000;
 
 async function rest(path, init = {}) {
     const r = await fetch(`${SB}/rest/v1/${path}`, { ...init, headers: { ...H, ...(init.headers || {}) }, signal: AbortSignal.timeout(8000) });
@@ -42,8 +44,48 @@ async function memo(key, ms, fn) {
     return p;
 }
 
+/* Signed-in check without a call to Supabase Auth: the session token is signed with the
+   project's key, so we check the signature here. During a big exam this saves one Auth
+   call per student per server instance (Auth limits those calls). Tokens we can't check
+   this way (older signing secret) fall back to asking Auth. */
+let JWKS = { at: 0, keys: null };
+async function jwks() {
+    if (JWKS.keys && Date.now() - JWKS.at < 600_000) return JWKS.keys;
+    try {
+        const r = await fetch(`${SB}/auth/v1/.well-known/jwks.json`, { signal: AbortSignal.timeout(5000) });
+        const j = r.ok ? await r.json() : null;
+        JWKS = { at: Date.now(), keys: (j && Array.isArray(j.keys)) ? j.keys : [] };
+    } catch { JWKS = { at: Date.now() - 540_000, keys: JWKS.keys || [] }; }
+    return JWKS.keys;
+}
+const b64json = s => JSON.parse(Buffer.from(s, 'base64url').toString());
+/* undefined: can't tell here, ask Auth. null: not signed in. */
+async function userFromJwt(token) {
+    const parts = String(token).split('.');
+    if (parts.length !== 3) return undefined;
+    let h, p;
+    try { h = b64json(parts[0]); p = b64json(parts[1]); } catch { return null; }
+    if (h.alg !== 'ES256' && h.alg !== 'RS256') return undefined;
+    const jwk = (await jwks()).find(k => k.kid === h.kid);
+    if (!jwk) return undefined;
+    let ok = false;
+    try {
+        const key = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+        const data = Buffer.from(parts[0] + '.' + parts[1]);
+        const sig = Buffer.from(parts[2], 'base64url');
+        ok = h.alg === 'ES256' ? crypto.verify('sha256', data, { key, dsaEncoding: 'ieee-p1363' }, sig) : crypto.verify('sha256', data, key, sig);
+    } catch { return undefined; }
+    if (!ok) return null;
+    if (!p.sub || p.role !== 'authenticated' || !(Number(p.exp) > Date.now() / 1000)) return null;
+    if (p.iss && SB && p.iss !== `${SB.replace(/\/+$/, '')}/auth/v1`) return null;
+    if (!p.email) return undefined;
+    const md = p.user_metadata || {};
+    return { id: p.sub, email: String(p.email).toLowerCase(), name: String(md.full_name || md.name || '').slice(0, 80) };
+}
 async function userOf(token) {
     if (!token) return null;
+    const local = await userFromJwt(token).catch(() => undefined);
+    if (local !== undefined) return local;
     const u = await memo('u:' + token, 120_000, () => userOfLive(token));
     if (!u) MEMO.delete('u:' + token);
     return u;
@@ -77,6 +119,11 @@ async function saveProfile(user, name, year, college) {
     if (!had) { row.name = row.name || user.name || user.email; await rest('students', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(row) }); }
     else await rest(`students?user_id=eq.${user.id}`, { method: 'PATCH', body: JSON.stringify(row) });
     return profileOf(user.id);
+}
+/* The times the student left the page and came back, sent along with the next save (no extra request). */
+function cleanLeaves(v) {
+    if (!Array.isArray(v)) return null;
+    return v.slice(-50).map(l => ({ at: new Date(Date.parse(l && l.at) || Date.now()).toISOString(), s: Math.max(0, Math.min(36000, Math.round(Number(l && l.s) || 0))) }));
 }
 const cleanName = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 80);
 /* A real full name: at least two words of letters (Arabic or Latin), nothing else. */
@@ -359,7 +406,10 @@ export default async function handler(req, res) {
             const allIds = (exam.questions || []).map(q => q.id);
             const answers = cleanAnswers(exam, allIds, body.answers);
             const cut = new Date(now - GRACE_MS).toISOString();
-            const up = await rest(`exam_attempts?exam_id=eq.${exam.id}&user_id=eq.${user.id}&status=eq.active&page_key=eq.${encodeURIComponent(k)}&deadline=gte.${encodeURIComponent(cut)}&select=id`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ answers, saved_at: new Date(now).toISOString() }) });
+            const patch = { answers, saved_at: new Date(now).toISOString() };
+            const lv = cleanLeaves(body.leaves);
+            if (lv) patch.leaves = lv;
+            const up = await rest(`exam_attempts?exam_id=eq.${exam.id}&user_id=eq.${user.id}&status=eq.active&page_key=eq.${encodeURIComponent(k)}&deadline=gte.${encodeURIComponent(cut)}&select=id`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(patch) });
             if (Array.isArray(up) && up.length === 1) { res.status(200).json({ ok: true, now }); return; }
         }
         let att = await attemptOf(exam.id, user.id);
@@ -369,17 +419,17 @@ export default async function handler(req, res) {
             if (att && att.status !== 'active') { res.status(200).json({ attempt: result(exam, att) }); return; }
             if (att && att.status === 'active') {
                 if (att.page_key === k && now <= Date.parse(att.deadline)) {
-                    res.status(200).json({ attempt: { status: 'active', id: att.id, deadline: att.deadline, name: att.name, email: att.email, code: att.id.slice(0, 6).toUpperCase(), answers: att.answers || {} }, questions: forStudent(exam, att.qids, att.id), now });
+                    res.status(200).json({ attempt: { status: 'active', id: att.id, deadline: att.deadline, name: att.name, email: att.email, code: att.id.slice(0, 6).toUpperCase(), answers: att.answers || {}, leaves: Array.isArray(att.leaves) ? att.leaves : [] }, questions: forStudent(exam, att.qids, att.id), now });
                     return;
                 }
-                /* Resume mode (after an outage): a student who comes back carries on where they were. */
-                if (exam.settings && exam.settings.resume && now <= Date.parse(att.deadline)) {
+                /* A student who comes back (reload, closed browser, phone killed the tab, another device) carries on where they were. */
+                if (now <= Date.parse(att.deadline)) {
                     if (k.startsWith('reopen-')) { res.status(200).json({ attempt: { status: 'active', resume: true }, now }); return; }
                     await rest(`exam_attempts?id=eq.${att.id}&status=eq.active`, { method: 'PATCH', body: JSON.stringify({ page_key: k }) });
-                    res.status(200).json({ attempt: { status: 'active', id: att.id, deadline: att.deadline, name: att.name, email: att.email, code: att.id.slice(0, 6).toUpperCase(), answers: att.answers || {} }, questions: forStudent(exam, att.qids, att.id), now });
+                    res.status(200).json({ attempt: { status: 'active', id: att.id, deadline: att.deadline, name: att.name, email: att.email, code: att.id.slice(0, 6).toUpperCase(), answers: att.answers || {}, leaves: Array.isArray(att.leaves) ? att.leaves : [] }, questions: forStudent(exam, att.qids, att.id), now });
                     return;
                 }
-                att = await finalize(exam, att, now > Date.parse(att.deadline) ? 'timeout' : 'reload');
+                att = await finalize(exam, att, 'timeout');
                 res.status(200).json({ attempt: result(exam, att) });
                 return;
             }
@@ -388,6 +438,7 @@ export default async function handler(req, res) {
             if (st !== 'open' && !ownerTry) { res.status(403).json({ error: st, exam: pub(exam, now) }); return; }
             /* One account per device: the browser keeps a random id, and a second
                Google account on the same device can't start this exam. */
+            if (!nameOk(body.name)) { res.status(400).json({ error: 'name' }); return; }
             const dev = /^[a-z0-9-]{8,64}$/i.test(String(body.dev || '')) ? String(body.dev) : null;
             if (dev && !ownerTry && !(await isOwner(user.email))) {
                 const same = await rest(`exam_attempts?select=id&exam_id=eq.${exam.id}&device_id=eq.${encodeURIComponent(dev)}&user_id=neq.${user.id}&limit=1`);
@@ -397,10 +448,12 @@ export default async function handler(req, res) {
             const id = crypto.randomUUID();
             const dur = (Number(exam.duration_min) || 120) * 60_000;
             const end = exam.closes_at && !ownerTry ? Math.min(now + dur, Date.parse(exam.closes_at)) : now + dur;
-            if (!nameOk(body.name)) { res.status(400).json({ error: 'name' }); return; }
             const name = cleanName(body.name);
+            /* One read, and a write only when something changed. */
             const prof = await profileOf(user.id);
-            await saveProfile(user, name, prof && prof.year ? null : (exam.year || null));
+            const stamp = new Date(now).toISOString();
+            if (!prof) await rest('students', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ user_id: user.id, email: user.email, name, year: exam.year || null, updated_at: stamp }) });
+            else if (prof.name !== name || (!prof.year && exam.year)) await rest(`students?user_id=eq.${user.id}`, { method: 'PATCH', body: JSON.stringify({ name, year: prof.year || exam.year || null, updated_at: stamp }) });
             const qids = chooseQuestions(exam, id);
             try {
                 const rows = await rest('exam_attempts', {
@@ -419,13 +472,16 @@ export default async function handler(req, res) {
 
         if (!att) { res.status(404).json({ error: 'no attempt' }); return; }
         if (att.status !== 'active') { res.status(200).json({ attempt: result(exam, att) }); return; }
-        if (att.page_key !== k) { att = await finalize(exam, att, 'reload'); res.status(200).json({ attempt: result(exam, att) }); return; }
-
         const late = now > Date.parse(att.deadline) + GRACE_MS;
+        /* The exam was opened again on another page or device: this older page stops saving, nothing ends. */
+        if (att.page_key !== k && !late && a !== 'submit') { res.status(200).json({ ok: false, moved: true, now }); return; }
         if (a === 'save') {
             if (late) { att = await finalize(exam, att, 'timeout'); res.status(200).json({ attempt: result(exam, att) }); return; }
             const answers = { ...(att.answers || {}), ...cleanAnswers(exam, att.qids, body.answers) };
-            await rest(`exam_attempts?id=eq.${att.id}&status=eq.active`, { method: 'PATCH', body: JSON.stringify({ answers, saved_at: new Date(now).toISOString() }) });
+            const patch = { answers, saved_at: new Date(now).toISOString() };
+            const lv = cleanLeaves(body.leaves);
+            if (lv) patch.leaves = lv;
+            await rest(`exam_attempts?id=eq.${att.id}&status=eq.active`, { method: 'PATCH', body: JSON.stringify(patch) });
             res.status(200).json({ ok: true, now });
             return;
         }
@@ -441,9 +497,9 @@ export default async function handler(req, res) {
             const reasons = ['submit', 'left', 'timeout', 'fullscreen', 'screenshot'];
             const reason = reasons.includes(body.reason) ? body.reason : 'submit';
             const answers = late ? (att.answers || {}) : { ...(att.answers || {}), ...cleanAnswers(exam, att.qids, body.answers) };
-            /* Resume mode: a page whose old timer ran out doesn't end an attempt that still has time. */
+            /* Leaving never ends an exam, and a page whose timer ran out early doesn't end an attempt that still has time. */
             const goOn = (reason === 'timeout' && now < Date.parse(att.deadline) - 60_000) || reason === 'left' || reason === 'fullscreen';
-            if (exam.settings && exam.settings.resume && !late && goOn) {
+            if (!late && goOn) {
                 const patch = { answers, saved_at: new Date(now).toISOString() };
                 if (reason !== 'timeout') patch.leaves = [...(Array.isArray(att.leaves) ? att.leaves : []), { at: new Date(now).toISOString(), s: 0, r: reason }].slice(-50);
                 await rest(`exam_attempts?id=eq.${att.id}&status=eq.active`, { method: 'PATCH', body: JSON.stringify(patch) });

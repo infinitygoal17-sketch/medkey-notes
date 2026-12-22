@@ -73,6 +73,26 @@ async function signFile(path) {
     return j.signedURL ? `${SB}/storage/v1${j.signedURL}` : null;
 }
 
+/* The catalog changes rarely, so each server instance keeps it for 30 seconds: a crowd
+   opening the site at once (an exam) costs a handful of reads instead of four per visitor.
+   A manual reload (?r=) always reads fresh. */
+const DURABLE_AFTER = 40;
+const CAT = new Map();
+function catalog(withAdds, fresh) {
+    const k = withAdds ? 'a' : 'n';
+    const c = CAT.get(k);
+    if (!fresh && c && c.until > Date.now()) return c.p;
+    const p = Promise.all([
+        sbGet('modules?select=*&order=year.asc,position.asc'),
+        sbGet('files?select=*&kind=eq.note&order=created_at.desc'),
+        withAdds ? sbGet('additions?select=*&order=position.asc,created_at.desc') : Promise.resolve([]),
+        sbGet('subjects?select=*&order=position.asc,created_at.asc'),
+    ]).then(r => ({ ok: true, r }), e => ({ ok: false, e }));
+    p.then(v => { if (!v.ok) CAT.delete(k); });
+    CAT.set(k, { until: Date.now() + 30_000, p });
+    return p;
+}
+
 export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     const key = keyOf(ipOf(req));
@@ -82,15 +102,13 @@ export default async function handler(req, res) {
     /* The reads and the limit counter start together, so a cold call costs one
        round trip to Supabase instead of two. A failed read is caught here and
        rethrown below, so it can never surface as an unhandled rejection. */
-    const dataP = file ? null : Promise.all([
-        sbGet('modules?select=*&order=year.asc,position.asc'),
-        sbGet('files?select=*&kind=eq.note&order=created_at.desc'),
-        want ? sbGet('additions?select=*&order=position.asc,created_at.desc') : Promise.resolve([]),
-        sbGet('subjects?select=*&order=position.asc,created_at.asc'),
-    ]).then(r => ({ ok: true, r }), e => ({ ok: false, e }));
+    const dataP = file ? null : catalog(!!want, url.searchParams.has('r'));
 
-    const count = await durableHit(key);
-    const gate = count === null ? hit(key) : { ok: count <= PER_MIN, left: Math.max(0, PER_MIN - count) };
+    /* The shared counter in the database is only consulted once an address is already busy
+       in this instance, so a normal visit costs no database write. */
+    const local = hit(key);
+    const count = local.ok && PER_MIN - local.left <= DURABLE_AFTER ? null : await durableHit(key);
+    const gate = count === null ? local : { ok: count <= PER_MIN, left: Math.max(0, PER_MIN - count) };
     res.setHeader('X-RateLimit-Limit', String(PER_MIN));
     res.setHeader('X-RateLimit-Remaining', String(gate.left));
     if (!gate.ok) { res.status(429).json({ error: 'too many requests' }); return; }
