@@ -173,7 +173,7 @@ function forStudent(exam, qids, seed) {
 }
 
 function windowState(exam, now) {
-    if (!exam.published) return 'hidden';
+    if (!exam.published && !(exam.settings && exam.settings.loadtest)) return 'hidden';
     if (exam.opens_at && now < Date.parse(exam.opens_at)) return 'soon';
     if (exam.closes_at && now >= Date.parse(exam.closes_at)) return 'closed';
     return 'open';
