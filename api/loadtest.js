@@ -39,6 +39,7 @@ function call(handler, method, url, { token, body, ip } = {}) {
 export default async function handler(req, res) {
     const url = new URL(req.url, 'http://x');
     if (crypto.createHash('sha256').update(String(url.searchParams.get('key') || '')).digest('hex') !== GATE) { res.status(404).end(); return; }
+    if (url.searchParams.get('jwks')) { const r = await fetch(`${SB}/auth/v1/.well-known/jwks.json`); const j = await r.json().catch(() => ({})); res.status(200).json({ status: r.status, keys: (j.keys || []).map(k => ({ alg: k.alg, kty: k.kty, use: k.use })) }); return; }
     const N = Math.min(Number(url.searchParams.get('n')) || 500, 1000);
     const spread = (Number(url.searchParams.get('spread')) || 45) * 1000;   // starts spread over
     const every = (Number(url.searchParams.get('every')) || 15) * 1000;     // save interval per student
