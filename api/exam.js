@@ -59,12 +59,12 @@ async function jwks() {
     return JWKS.keys;
 }
 const b64json = s => JSON.parse(Buffer.from(s, 'base64url').toString());
-/* undefined: can't tell here, ask Auth. null: not signed in. */
+/* Returns the user only when everything checks out; anything else (undefined) asks Supabase Auth as before. */
 async function userFromJwt(token) {
     const parts = String(token).split('.');
     if (parts.length !== 3) return undefined;
     let h, p;
-    try { h = b64json(parts[0]); p = b64json(parts[1]); } catch { return null; }
+    try { h = b64json(parts[0]); p = b64json(parts[1]); } catch { return undefined; }
     if (h.alg !== 'ES256' && h.alg !== 'RS256') return undefined;
     const jwk = (await jwks()).find(k => k.kid === h.kid);
     if (!jwk) return undefined;
@@ -75,10 +75,8 @@ async function userFromJwt(token) {
         const sig = Buffer.from(parts[2], 'base64url');
         ok = h.alg === 'ES256' ? crypto.verify('sha256', data, { key, dsaEncoding: 'ieee-p1363' }, sig) : crypto.verify('sha256', data, key, sig);
     } catch { return undefined; }
-    if (!ok) return null;
-    if (!p.sub || p.role !== 'authenticated' || !(Number(p.exp) > Date.now() / 1000)) return null;
-    if (p.iss && SB && p.iss !== `${SB.replace(/\/+$/, '')}/auth/v1`) return null;
-    if (!p.email) return undefined;
+    if (!ok || !p.sub || !p.email || p.role !== 'authenticated' || !(Number(p.exp) > Date.now() / 1000 + 5)) return undefined;
+    if (p.iss && SB && p.iss !== `${SB.replace(/\/+$/, '')}/auth/v1`) return undefined;
     const md = p.user_metadata || {};
     return { id: p.sub, email: String(p.email).toLowerCase(), name: String(md.full_name || md.name || '').slice(0, 80) };
 }
