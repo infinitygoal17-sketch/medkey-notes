@@ -13,7 +13,8 @@ type Kind = 'mcq' | 'complete' | 'define' | 'reason';
 type Q = { id: string; type: Kind; text: string; marks: number; options?: { id: string; text: string }[] };
 type Pub = { slug: string; title: string; subtitle?: string; duration_min: number; opens_at?: string | null; closes_at?: string | null; state: 'open' | 'soon' | 'closed' | 'hidden'; counts: Record<Kind, number>; max: number; now: number; year?: number | null; ownerTry?: boolean };
 type Result = { status: 'submitted'; end_reason: string | null; score: number | null; max: number; submitted_at: string; review_at?: string | null; held?: boolean };
-type Active = { status: 'active'; id: string; deadline: string; name: string; email: string; code: string; answers: Record<string, string> };
+type Leave = { at: string; s: number };
+type Active = { status: 'active'; id: string; deadline: string; name: string; email: string; code: string; answers: Record<string, string>; leaves?: Leave[] };
 
 const T = {
     ar: {
@@ -28,7 +29,10 @@ const T = {
         rRing: 'إشعار جالك أو مكالمة بترن ورجعت للامتحان على طول؟ عادي، امتحانك مكمّل. بس كل مرة بتخرج فيها بتتسجل.',
         r3: 'قبل ما تبدأ: اشحن الموبايل، وحطه على وضع عدم الإزعاج، واتأكد إن النت كويس، وخلي مدة قفل الشاشة أطول حاجة في الإعدادات. الموقع بيمنع الشاشة تطفي لوحدها، بس متعتمدش على ده.',
         r4: 'إجاباتك بتتحفظ أول بأول. الأسئلة المكتوبة بتتصحح بالمعنى، مش لازم نفس كلام الكتاب.',
-        r5: 'متعملش ريفريش للصفحة: ده بيقفل الامتحان.',
+        r5: 'لو الصفحة عملت ريفريش أو النت فصل، امتحانك مش بيتقفل. إجاباتك محفوظة على موبايلك، افتح اللينك تاني وكمّل.',
+        resumeBtn: 'كمّل الامتحان', resumeNote: 'امتحانك لسه شغال. دوس كمّل وهترجع لإجاباتك.',
+        movedTitle: 'الامتحان مفتوح في صفحة تانية', movedSub: 'فتحت الامتحان في صفحة أو جهاز تاني، فالصفحة دي وقفت حفظ عشان الإجابات متتلخبطش. كمّل من هناك، أو دوس كمّل هنا.', movedBtn: 'كمّل هنا',
+        stuckTitle: 'لسه بنسلّم إجاباتك', stuckSub: 'النت ضعيف ومقدرناش نوصل. إجاباتك محفوظة على موبايلك، متقفلش الصفحة ودوس جرّب تاني.', sending: 'بنسلّم إجاباتك…',
         once: 'عندك محاولة واحدة بس.',
         rName: 'اكتب اسمك الحقيقي كامل زي ما عايزه يظهر في الشهادة. الاسم ده هو اللي بيتسجل، ومش هتقدر تغيّره بعد ما تبدأ.',
         nameHint: 'اسمك الحقيقي كامل، كلمتين على الأقل، بالعربي أو بالإنجليزي.',
@@ -70,7 +74,10 @@ const T = {
         rRing: 'A notification or a ringing call and you came straight back? That is fine, your exam goes on. Each time you leave is recorded.',
         r3: 'Before you start: charge your phone, turn on Do Not Disturb, check your internet, and set the screen timeout to the longest. The site keeps the screen on, but do not rely on it.',
         r4: 'Your answers save as you go. Written answers are marked by meaning, not word for word.',
-        r5: 'Do not refresh the page: that ends the exam.',
+        r5: 'If the page reloads or the internet drops, your exam does not end. Your answers are kept on your phone: open the link again and carry on.',
+        resumeBtn: 'Continue the exam', resumeNote: 'Your exam is still running. Press Continue to get back to your answers.',
+        movedTitle: 'The exam is open on another page', movedSub: 'You opened the exam on another page or device, so this page stopped saving to keep your answers in order. Carry on there, or press Continue here.', movedBtn: 'Continue here',
+        stuckTitle: 'Still handing in your answers', stuckSub: 'The connection is weak and we could not get through. Your answers are kept on your phone: keep this page open and press Try again.', sending: 'Handing in your answers…',
         once: 'You have one attempt only.',
         rName: 'Write your real full name exactly as you want it on your certificate. This name is recorded and cannot be changed after you start.',
         nameHint: 'Your real full name, at least two words, in Arabic or English.',
@@ -406,11 +413,7 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
             setInfo(j);
             if (j.me) setName(n => n || j.me.name || '');
             if (j.attempt && j.attempt.status === 'submitted') setRes(j.attempt);
-            /* An attempt still running here means the student left or reloaded: close it. */
-            if (j.attempt && j.attempt.status === 'active') {
-                const s = await api('POST', '', { a: 'start', slug, k: 'reopen-' + Math.random().toString(36).slice(2) });
-                if (s.attempt && s.attempt.status === 'submitted') setRes(s.attempt);
-            }
+            /* An attempt still running means the student left or reloaded: the Continue button picks it up again. */
         } catch (e: any) { setErr(e.status === 404 ? 'none' : 'net'); }
     }, [slug]);
     useEffect(() => { if (ready) load(); }, [ready, email, load]);
@@ -480,7 +483,8 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
                 <input value={name} onChange={ev => setName(ev.target.value)} maxLength={80} autoComplete="name" dir="auto" aria-describedby="mk-name-hint" />
                 <small id="mk-name-hint" className={name.trim() && !nameOk(name) ? 'is-bad' : ''}>{name.trim() && !nameOk(name) ? x('nameBad') : x('nameHint')}</small>
             </label>
-            <button type="button" className="mk-btn mk-btn-note mk-exam-go" onClick={start} disabled={busy || !nameOk(name)}>{busy ? x('starting') : x('start')}</button>
+            {info.attempt && info.attempt.status === 'active' && <p className="mk-exam-note">{x('resumeNote')}</p>}
+            <button type="button" className="mk-btn mk-btn-note mk-exam-go" onClick={start} disabled={busy || !nameOk(name)}>{busy ? x('starting') : info.attempt && info.attempt.status === 'active' ? x('resumeBtn') : x('start')}</button>
         </>}
         {err === 'net' && <p className="mk-err" role="alert">{x('err')}</p>}
         {err === 'name' && <p className="mk-err" role="alert">{x('nameBad')}</p>}
@@ -490,7 +494,6 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
 
 export function nameOk(v: string) { const n = v.replace(/\s+/g, ' ').trim(); const w = n.split(' '); return /^[\p{L}\p{M} .'\u2019-]+$/u.test(n) && w.filter(x => x.replace(/[.'\u2019-]/g, '').length >= 2).length >= 2; }
 
-const AWAY_MS = 30_000;
 
 function leaveFull() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* nothing to leave */ } }
 
@@ -528,30 +531,56 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
     const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'off'>('idle');
     const [confirm, setConfirm] = useState(false);
     const [grid, setGrid] = useState(false);
+    const [moved, setMoved] = useState(false);
+    const [stuck, setStuck] = useState(false);
+    const [sending, setSending] = useState(false);
     const ended = useRef(false);
     const ansRef = useRef(ans); ansRef.current = ans;
     const dirty = useRef(true);
+    /* Times away from the page, kept here and sent along with the next save. */
+    const leavesKey = `mk_lv_${slug}_${att.id}`;
+    const leaves = useRef<Leave[]>((() => {
+        let local: Leave[] = [];
+        try { local = JSON.parse(localStorage.getItem(leavesKey) || '[]') || []; } catch { /* none */ }
+        return local.length >= (att.leaves || []).length ? local : (att.leaves || []);
+    })());
     const wasFull = useRef(!!document.fullscreenElement);
 
+    /* Hand in. When the clock runs out everyone's page would send at the same second, so each
+       waits a random few seconds first (the server still counts answers up to 3 minutes late).
+       A failed send is tried again for about two minutes; the answers stay on the phone meanwhile. */
+    const lastReason = useRef('submit');
+    const holdUntil = useRef(0);
     const end = useCallback(async (reason: string) => {
-        if (ended.current) return;
-        ended.current = true;
-        const body = { a: 'submit', slug, k, answers: ansRef.current, reason };
-        for (let i = 0; i < 4; i++) {
-            try { const j = await api('POST', '', body, true); onDone(j.attempt); return; }
-            catch { await new Promise(r => setTimeout(r, 2000 * 2 ** i + Math.random() * 1000)); }
+        if (ended.current || Date.now() < holdUntil.current) return;
+        ended.current = true; lastReason.current = reason; setStuck(false); setSending(true);
+        if (reason === 'timeout') await new Promise(r => setTimeout(r, Math.random() * 20_000));
+        const body = { a: 'submit', slug, k, answers: ansRef.current, reason, leaves: leaves.current };
+        const until = Date.now() + 120_000;
+        for (let i = 0; Date.now() < until; i++) {
+            try {
+                const j = await api('POST', '', body, true);
+                if (j.attempt && j.attempt.status === 'submitted') { onDone(j.attempt); return; }
+                if (j.attempt && j.attempt.status === 'active') { holdUntil.current = Date.now() + 30_000; ended.current = false; setSending(false); return; }
+            } catch { /* try again */ }
+            await new Promise(r => setTimeout(r, Math.min(20_000, 2000 * 2 ** i) + Math.random() * 2000));
         }
-        { onDone({ status: 'submitted', end_reason: reason, score: null, max: 0, submitted_at: new Date().toISOString() }); }
+        ended.current = false; setSending(false); setStuck(true);
     }, [slug, k, onDone]);
 
     /* Backup to the server every 2 minutes while anything is new, and when the page is hidden. */
-    const flush = useCallback(async () => {
+    const flush = useCallback(async (keep = false) => {
         if (!dirty.current || ended.current) return;
         dirty.current = false; setSave('saving');
-        try { const j = await api('POST', '', { a: 'save', slug, k, answers: ansRef.current }); if (j.attempt) { ended.current = true; onDone(j.attempt); return; } setSave('saved'); }
+        try {
+            const j = await api('POST', '', { a: 'save', slug, k, answers: ansRef.current, leaves: leaves.current }, keep);
+            if (j.attempt) { ended.current = true; onDone(j.attempt); return; }
+            if (j.moved) { ended.current = true; setMoved(true); return; }
+            setSave('saved');
+        }
         catch { dirty.current = true; setSave('off'); }
     }, [slug, k, onDone]);
-    useEffect(() => { const t = setInterval(flush, 120_000); return () => clearInterval(t); }, [flush]);
+    useEffect(() => { const t = setInterval(() => flush(), 120_000); return () => clearInterval(t); }, [flush]);
 
     /* The clock is the server's. */
     useEffect(() => {
@@ -563,21 +592,19 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
         return () => clearInterval(t);
     }, [att.deadline, skew, end]);
 
-    /* The locks. Leaving the page in any way ends the attempt. */
+    /* The locks. Leaving the page never ends the exam: the time away is noted, and the answers are saved on the way out. */
     useEffect(() => {
         const fine = window.matchMedia('(pointer: fine)').matches;
         let blurT = 0;
-        /* A ringing call or a notification can hide the page for a moment. Away for
-           up to AWAY_MS and back: the exam goes on and the time away is logged.
-           Away longer: the exam is submitted the moment the page shows again. */
         let awayAt = 0;
         const onVis = () => {
-            if (document.visibilityState === 'hidden') { if (!awayAt) awayAt = Date.now(); flush(); return; }
+            if (document.visibilityState === 'hidden') { if (!awayAt) awayAt = Date.now(); flush(true); return; }
             if (!awayAt) return;
             const ms = Date.now() - awayAt; awayAt = 0;
-            api('POST', '', { a: 'away', slug, k, ms }).catch(() => { /* logged next time */ });
+            leaves.current = [...leaves.current, { at: new Date(Date.now() - ms).toISOString(), s: Math.round(ms / 1000) }].slice(-50);
+            try { localStorage.setItem(leavesKey, JSON.stringify(leaves.current)); } catch { /* storage full */ }
         };
-        const onHide = () => { dirty.current = true; flush(); };
+        const onHide = () => flush(true);
         const onBlur = () => { if (!fine) return; blurT = 0; };
         const onFocus = () => clearTimeout(blurT);
         const onFull = () => { if (document.fullscreenElement) wasFull.current = true; };
@@ -617,10 +644,10 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
             window.removeEventListener('keyup', onUp, true);
             document.documentElement.classList.remove('mk-exam-on');
             clearTimeout(blurT);
-            /* Navigating away inside the site counts as leaving too. */
-            if (!ended.current) end('left');
+            /* Leaving the exam screen inside the site: save, the exam goes on. */
+            flush(true);
         };
-    }, [end, flush, slug, k]);
+    }, [end, flush, slug, k, leavesKey]);
 
     const set = (id: string, v: string) => {
         dirty.current = true;
@@ -675,6 +702,17 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
                     <button type="button" className="mk-btn mk-btn-note" onClick={() => end('submit')}>{x('yes')}</button>
                     <button type="button" className="mk-btn mk-btn-add" onClick={() => setConfirm(false)}>{x('back')}</button>
                 </div>
+            </div>
+        </div>}
+        {(moved || stuck || sending) && <div className="mk-run-modal" role="dialog" aria-modal="true">
+            <div>
+                <h2>{moved ? x('movedTitle') : stuck ? x('stuckTitle') : x('sending')}</h2>
+                {moved && <p>{x('movedSub')}</p>}
+                {stuck && <p>{x('stuckSub')}</p>}
+                {(moved || stuck) && <div className="mk-run-modal-b">
+                    {moved ? <button type="button" className="mk-btn mk-btn-note" onClick={() => location.reload()}>{x('movedBtn')}</button>
+                        : <button type="button" className="mk-btn mk-btn-note" onClick={() => end(lastReason.current)}>{x('retry')}</button>}
+                </div>}
             </div>
         </div>}
         <div className="mk-run-wm" style={{ backgroundImage: mark }} aria-hidden="true" />
