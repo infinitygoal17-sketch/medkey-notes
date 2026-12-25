@@ -60,7 +60,7 @@ async function jwks() {
 }
 const b64json = s => JSON.parse(Buffer.from(s, 'base64url').toString());
 /* Returns the user only when everything checks out; anything else (undefined) asks Supabase Auth as before. */
-async function userFromJwt(token) {
+async function userFromJwt(token, stale = false) {
     const parts = String(token).split('.');
     if (parts.length !== 3) return undefined;
     let h, p;
@@ -75,14 +75,18 @@ async function userFromJwt(token) {
         const sig = Buffer.from(parts[2], 'base64url');
         ok = h.alg === 'ES256' ? crypto.verify('sha256', data, { key, dsaEncoding: 'ieee-p1363' }, sig) : crypto.verify('sha256', data, key, sig);
     } catch { return undefined; }
-    if (!ok || !p.sub || !p.email || p.role !== 'authenticated' || !(Number(p.exp) > Date.now() / 1000 + 5)) return undefined;
+    /* During an exam a phone may fail to renew its hour-long sign-in (weak network, the sign-in service busy).
+       For saving and handing in, a token with a valid signature that ran out in the last 4 hours still proves who it is. */
+    const fresh = Number(p.exp) > Date.now() / 1000 + 5;
+    const recent = stale && Number(p.exp) > Date.now() / 1000 - 4 * 3600;
+    if (!ok || !p.sub || !p.email || p.role !== 'authenticated' || !(fresh || recent)) return undefined;
     if (p.iss && SB && p.iss !== `${SB.replace(/\/+$/, '')}/auth/v1`) return undefined;
     const md = p.user_metadata || {};
     return { id: p.sub, email: String(p.email).toLowerCase(), name: String(md.full_name || md.name || '').slice(0, 80) };
 }
-async function userOf(token) {
+async function userOf(token, stale = false) {
     if (!token) return null;
-    const local = await userFromJwt(token).catch(() => undefined);
+    const local = await userFromJwt(token, stale).catch(() => undefined);
     if (local !== undefined) return local;
     const u = await memo('u:' + token, 120_000, () => userOfLive(token));
     if (!u) MEMO.delete('u:' + token);
@@ -375,7 +379,7 @@ export default async function handler(req, res) {
         const exam = slug ? await examBySlug(slug) : null;
         if (!exam) { res.status(404).json({ error: 'no exam' }); return; }
 
-        const user = await userOf(token);
+        const user = await userOf(token, req.method === 'POST' && ['start', 'save', 'submit'].includes(String(body.a || '')));
 
         if (req.method === 'GET' && url.searchParams.get('admin')) {
             if (!user || !(await isOwner(user.email))) { res.status(403).json({ error: 'owner only' }); return; }

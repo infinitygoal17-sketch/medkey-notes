@@ -119,14 +119,24 @@ function useT() {
     return { lang, x: (k: Key, v?: Record<string, string | number>) => String(d[k]).replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? '')) };
 }
 
+/* The last sign-in token we had: if renewing it fails mid-exam (weak network), the server still
+   accepts it for saving and handing in. Never waits more than 8 seconds for the renewal. */
+let lastTok = '';
 async function token() {
-    const { data } = await (await getSb()).auth.getSession();
-    return data.session?.access_token || '';
+    try {
+        const t = await Promise.race([
+            (async () => { const { data } = await (await getSb()).auth.getSession(); return data.session?.access_token || ''; })(),
+            new Promise<string>(r => setTimeout(() => r(''), 8000)),
+        ]);
+        if (t) lastTok = t;
+    } catch { /* keep the last one */ }
+    return lastTok;
 }
 async function api(method: 'GET' | 'POST', q: string, body?: unknown, keepalive = false) {
     const tok = await token();
+    /* A weak network can leave a request hanging forever: give up after 20 seconds so the caller tries again. */
     const r = await fetch('/api/exam' + q, {
-        method, keepalive, cache: 'no-store',
+        method, keepalive, cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(20_000) : undefined,
         headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
     });
