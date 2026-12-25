@@ -29,6 +29,8 @@ const T = {
         rRing: 'إشعار جالك أو مكالمة بترن ورجعت للامتحان على طول؟ عادي، امتحانك مكمّل. بس كل مرة بتخرج فيها بتتسجل.',
         r3: 'قبل ما تبدأ: اشحن الموبايل، وحطه على وضع عدم الإزعاج، واتأكد إن النت كويس، وخلي مدة قفل الشاشة أطول حاجة في الإعدادات. الموقع بيمنع الشاشة تطفي لوحدها، بس متعتمدش على ده.',
         r4: 'إجاباتك بتتحفظ أول بأول. الأسئلة المكتوبة بتتصحح بالمعنى، مش لازم نفس كلام الكتاب.',
+        r4mcq: 'إجاباتك بتتحفظ أول بأول على موبايلك وعلى الموقع.',
+        rClose: 'الامتحان بيقفل {t}. لو بدأت متأخر، وقتك بيخلص مع قفل الامتحان وإجاباتك بتتسلّم لوحدها.',
         r5: 'لو الصفحة عملت ريفريش أو النت فصل، امتحانك مش بيتقفل. إجاباتك محفوظة على موبايلك، افتح اللينك تاني وكمّل.',
         resumeBtn: 'كمّل الامتحان', resumeNote: 'امتحانك لسه شغال. دوس كمّل وهترجع لإجاباتك.',
         movedTitle: 'الامتحان مفتوح في صفحة تانية', movedSub: 'فتحت الامتحان في صفحة أو جهاز تاني، فالصفحة دي وقفت حفظ عشان الإجابات متتلخبطش. كمّل من هناك، أو دوس كمّل هنا.', movedBtn: 'كمّل هنا',
@@ -74,6 +76,8 @@ const T = {
         rRing: 'A notification or a ringing call and you came straight back? That is fine, your exam goes on. Each time you leave is recorded.',
         r3: 'Before you start: charge your phone, turn on Do Not Disturb, check your internet, and set the screen timeout to the longest. The site keeps the screen on, but do not rely on it.',
         r4: 'Your answers save as you go. Written answers are marked by meaning, not word for word.',
+        r4mcq: 'Your answers save as you go, on your phone and on the site.',
+        rClose: 'The exam closes {t}. If you start late, your time ends when the exam closes and your answers are handed in automatically.',
         r5: 'If the page reloads or the internet drops, your exam does not end. Your answers are kept on your phone: open the link again and carry on.',
         resumeBtn: 'Continue the exam', resumeNote: 'Your exam is still running. Press Continue to get back to your answers.',
         movedTitle: 'The exam is open on another page', movedSub: 'You opened the exam on another page or device, so this page stopped saving to keep your answers in order. Carry on there, or press Continue here.', movedBtn: 'Continue here',
@@ -421,8 +425,7 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
     const start = async () => {
         setBusy(true); setErr('');
         const k = crypto.getRandomValues(new Uint32Array(4)).join('-');
-        /* Full screen needs the click itself, so ask before the network call. */
-        try { const el: any = document.documentElement; if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' }); } catch { /* iPhone has none: the other locks still hold */ }
+        /* No full screen and no lock: the exam opens like any page, and leaving it never ends it. */
         try {
             let dev = '';
             try { dev = localStorage.getItem('mk_dev') || ''; if (!dev) { dev = crypto.getRandomValues(new Uint32Array(4)).join('-'); localStorage.setItem('mk_dev', dev); } } catch { /* private mode: no device id */ }
@@ -473,7 +476,8 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
                     <li>{x('rRing')}</li>
                     <li>{x('r3')}</li>
                     <li>{x('r5')}</li>
-                    <li>{x('r4')}</li>
+                    <li>{x(e.counts.complete || e.counts.define || e.counts.reason ? 'r4' : 'r4mcq')}</li>
+                    {e.closes_at && <li><b>{x('rClose', { t: fmtWhen(e.closes_at, lang) })}</b></li>}
                     <li><b>{x('rName')}</b></li>
                 </ol>
                 <p className="mk-exam-once">{x('once')}</p>
@@ -611,11 +615,9 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
         const inField = (e: Event) => !!(e.target as Element | null)?.closest?.('textarea, input');
         const stop = (e: Event) => { if (e.type === 'paste' || !inField(e)) e.preventDefault(); };
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'PrintScreen' || (e.metaKey && e.shiftKey && ['3', '4', '5', 's', 'S'].includes(e.key))) { e.preventDefault(); end('screenshot'); return; }
             const mod = e.ctrlKey || e.metaKey;
             if (e.key === 'F12' || (mod && ['p', 's', 'u', 'c', 'x'].includes(e.key.toLowerCase()) && !inField(e)) || (mod && e.key.toLowerCase() === 'v') || (mod && e.shiftKey && ['i', 'j', 'c'].includes(e.key.toLowerCase()))) e.preventDefault();
         };
-        const onUp = (e: KeyboardEvent) => { if (e.key === 'PrintScreen') end('screenshot'); };
         const onPop = () => { history.pushState({ mkExam: 1 }, ''); };
         /* Keep the screen on, so it never times out and locks mid-exam. */
         let lock: any = null;
@@ -629,7 +631,6 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
         window.addEventListener('popstate', onPop);
         ['contextmenu', 'copy', 'cut', 'paste', 'dragstart', 'selectstart'].forEach(t => document.addEventListener(t, stop));
         window.addEventListener('keydown', onKey, true);
-        window.addEventListener('keyup', onUp, true);
         document.documentElement.classList.add('mk-exam-on');
         return () => {
             try { lock?.release(); } catch { /* already gone */ }
@@ -641,7 +642,6 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
             window.removeEventListener('popstate', onPop);
             ['contextmenu', 'copy', 'cut', 'paste', 'dragstart', 'selectstart'].forEach(t => document.removeEventListener(t, stop));
             window.removeEventListener('keydown', onKey, true);
-            window.removeEventListener('keyup', onUp, true);
             document.documentElement.classList.remove('mk-exam-on');
             clearTimeout(blurT);
             /* Leaving the exam screen inside the site: save, the exam goes on. */
