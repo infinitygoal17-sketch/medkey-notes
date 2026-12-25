@@ -105,7 +105,7 @@ export default async function handler(req, res) {
             if (leaver && !left && now > run / 2) {
                 left = true;
                 const oldK = k; k = 'k' + n + '-back-' + Math.random().toString(36).slice(2);
-                const back = await timed('resume', () => call(examHandler, 'POST', '/api/exam', { token: tok, ip, body: { a: 'start', slug, k, name: 'Load Test Student' } }));
+                const back = await timed('resume', () => call(examHandler, 'POST', '/api/exam', { token: tok, ip, body: { a: 'start', slug, k, name: 'Load Test Student', again: true } }));
                 if (!back.body || !back.body.questions) problems.push({ n, step: 'resume', r: back.status, b: back.body });
                 const stale = await timed('stale-save', () => call(examHandler, 'POST', '/api/exam', { token: tok, ip, body: { a: 'save', slug, k: oldK, answers: mine } }));
                 if (!stale.body || !stale.body.moved) problems.push({ n, step: 'stale', b: stale.body });
