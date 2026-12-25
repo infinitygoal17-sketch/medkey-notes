@@ -12,7 +12,7 @@ import { xlsxBlob, type Cell } from './xlsx';
 type Kind = 'mcq' | 'complete' | 'define' | 'reason';
 type Q = { id: string; type: Kind; text: string; marks: number; options?: { id: string; text: string }[] };
 type Pub = { slug: string; title: string; subtitle?: string; duration_min: number; opens_at?: string | null; closes_at?: string | null; state: 'open' | 'soon' | 'closed' | 'hidden'; counts: Record<Kind, number>; max: number; now: number; year?: number | null; ownerTry?: boolean };
-type Result = { status: 'submitted'; end_reason: string | null; score: number | null; max: number; submitted_at: string; review_at?: string | null; held?: boolean };
+type Result = { status: 'submitted'; end_reason: string | null; score: number | null; max: number; submitted_at: string; review_at?: string | null; held?: boolean; review?: RItem[] };
 type Leave = { at: string; s: number };
 type Active = { status: 'active'; id: string; deadline: string; name: string; email: string; code: string; answers: Record<string, string>; leaves?: Leave[] };
 
@@ -513,6 +513,7 @@ function ResultView({ r, title }: { r: Result; title?: string }) {
         <p className="mk-exam-note">{x(why in T.ar ? why : 'why_submit')}</p>
         {!r.held && <p className="mk-exam-sub">{x('after')}</p>}
         <p className="mk-exam-note mk-rv-note">{r.held && r.score !== null ? x('scoreOut') : r.held ? x('heldNote') : r.review_at && Date.parse(r.review_at) > Date.now() ? x('reviewWaitExam', { t: atTime(r.review_at, lang) }) : x('reviewHere')}</p>
+        {r.review && r.review.length > 0 && <div className="mk-exam-review-now"><Review items={r.review} /></div>}
         <div className="mk-exam-actions">
             <Link className="mk-btn mk-btn-note" to="/me">{x('myPage')}</Link>
             <Link className="mk-btn mk-btn-add" to="/">{x('home')}</Link>

@@ -224,11 +224,17 @@ async function finalize(exam, att, reason, answers) {
     return attemptOf(att.exam_id, att.user_id);
 }
 
-const result = (exam, att) => ({
-    status: att.status, end_reason: att.end_reason || null,
-    score: exam.settings && exam.settings.hide_score ? null : att.score, max: att.max_score,
-    submitted_at: att.submitted_at, review_at: reviewHeld(exam) ? null : exam.closes_at || null, held: reviewHeld(exam),
-});
+/* With settings.review 'submit' the student sees the review the moment they hand in: it is built
+   from the attempt already in hand, so it costs no extra database call. */
+const result = (exam, att) => {
+    const now = (exam.settings && exam.settings.review === 'submit') && att.status === 'submitted';
+    return {
+        status: att.status, end_reason: att.end_reason || null,
+        score: exam.settings && exam.settings.hide_score ? null : att.score, max: att.max_score,
+        submitted_at: att.submitted_at, review_at: reviewHeld(exam) || now ? null : exam.closes_at || null, held: reviewHeld(exam),
+        review: now && !reviewHeld(exam) ? reviewOf(exam, att) : undefined,
+    };
+};
 
 /* The review: every question with the student's answer, right or wrong, and why.
    Students get it only once the exam has closed (or at once, if the exam says so); the owner always. */
