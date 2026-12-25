@@ -429,7 +429,7 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
         try {
             let dev = '';
             try { dev = localStorage.getItem('mk_dev') || ''; if (!dev) { dev = crypto.getRandomValues(new Uint32Array(4)).join('-'); localStorage.setItem('mk_dev', dev); } } catch { /* private mode: no device id */ }
-            const j = await api('POST', '', { a: 'start', slug, k, name: name.trim(), dev });
+            const j = await api('POST', '', { a: 'start', slug, k, name: name.trim(), dev, again: !!(info && info.attempt && info.attempt.status === 'active') });
             if (j.attempt.status === 'submitted') { setRes(j.attempt); leaveFull(); }
             else setRun({ att: j.attempt, qs: j.questions, skew: (j.now || Date.now()) - Date.now(), k });
         } catch (e: any) {

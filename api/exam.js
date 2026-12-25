@@ -96,12 +96,10 @@ async function userOfLive(token) {
     const md = u.user_metadata || {};
     return { id: u.id, email: String(u.email).toLowerCase(), name: String(md.full_name || md.name || '').slice(0, 80) };
 }
+/* The owners list is a handful of rows: each server instance reads it once every 2 minutes, not once per student. */
 async function isOwner(email) {
-    return memo('o:' + email, 120_000, () => isOwnerLive(email));
-}
-async function isOwnerLive(email) {
-    const o = await rest(`owners?select=email&email=eq.${encodeURIComponent(email)}`);
-    return Array.isArray(o) && o.length > 0;
+    const o = await memo('owners', 120_000, () => rest('owners?select=email'));
+    return Array.isArray(o) && o.some(r => String(r.email || '').toLowerCase() === String(email || '').toLowerCase());
 }
 
 async function profileOf(userId) {
@@ -113,10 +111,13 @@ async function saveProfile(user, name, year, college) {
     if (name) row.name = name;
     if (year) row.year = year;
     if (college !== undefined) row.college = college || null;
-    const had = await profileOf(user.id);
-    if (!had) { row.name = row.name || user.name || user.email; await rest('students', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(row) }); }
-    else await rest(`students?user_id=eq.${user.id}`, { method: 'PATCH', body: JSON.stringify(row) });
-    return profileOf(user.id);
+    /* Update in one call; only a student with no profile yet needs a second one. */
+    const sel = 'select=name,year,college,email';
+    const up = await rest(`students?user_id=eq.${user.id}&${sel}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) });
+    if (Array.isArray(up) && up[0]) return up[0];
+    row.name = row.name || user.name || user.email;
+    const made = await rest(`students?${sel}`, { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body: JSON.stringify(row) });
+    return made && made[0] ? made[0] : profileOf(user.id);
 }
 /* The times the student left the page and came back, sent along with the next save (no extra request). */
 function cleanLeaves(v) {
@@ -443,7 +444,7 @@ export default async function handler(req, res) {
         /* A first start while the exam is open tries to create the attempt straight away: two
            database calls (the attempt, then the name) instead of four or five. Someone who
            already has an attempt gets a conflict back and takes the full path below. */
-        if (a === 'start' && k && windowState(exam, now) === 'open' && nameOk(body.name) && !(exam.settings && exam.settings.device_lock)) {
+        if (a === 'start' && k && !body.again && windowState(exam, now) === 'open' && nameOk(body.name) && !(exam.settings && exam.settings.device_lock)) {
             const made = await createAttempt(exam, user, body, k, now, false, req);
             if (made) { res.status(200).json(made); return; }
         }
