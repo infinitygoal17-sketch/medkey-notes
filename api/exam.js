@@ -82,6 +82,8 @@ async function userFromJwt(token) {
 }
 async function userOf(token) {
     if (!token) return null;
+    /* LOAD TEST BRANCH ONLY: fake students for /api/loadtest. Never merged. */
+    if (globalThis.__LT && String(token).startsWith('lt:')) { const n = String(token).slice(3); const h = crypto.createHash('sha256').update('lt' + globalThis.__LT + n).digest('hex'); return { id: `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`, email: `lt${n}@test.invalid`, name: '' }; }
     const local = await userFromJwt(token).catch(() => undefined);
     if (local !== undefined) return local;
     const u = await memo('u:' + token, 120_000, () => userOfLive(token));
@@ -170,7 +172,7 @@ function forStudent(exam, qids, seed) {
 }
 
 function windowState(exam, now) {
-    if (!exam.published) return 'hidden';
+    if (!exam.published && !(exam.settings && exam.settings.loadtest)) return 'hidden';
     if (exam.opens_at && now < Date.parse(exam.opens_at)) return 'soon';
     if (exam.closes_at && now >= Date.parse(exam.closes_at)) return 'closed';
     return 'open';
@@ -405,7 +407,7 @@ export default async function handler(req, res) {
                 if (att && att.status === 'active' && now > Date.parse(att.deadline) + GRACE_MS) att = await finalize(exam, att, 'timeout');
                 if (att) out.attempt = att.status === 'active' ? { status: 'active' } : result(exam, att);
             }
-            if (exam.published === false && !out.owner) { res.status(404).json({ error: 'no exam' }); return; }
+            if ((exam.published === false && !(exam.settings && exam.settings.loadtest)) && !out.owner) { res.status(404).json({ error: 'no exam' }); return; }
             res.status(200).json(out);
             return;
         }
@@ -435,7 +437,7 @@ export default async function handler(req, res) {
             return;
         }
 
-        if (exam.published === false && !(await isOwner(user.email))) { res.status(404).json({ error: 'no exam' }); return; }
+        if ((exam.published === false && !(exam.settings && exam.settings.loadtest)) && !(await isOwner(user.email))) { res.status(404).json({ error: 'no exam' }); return; }
         /* Autosave in one write: only an active attempt from this same page, still inside its time. Anything else takes the full path below. */
         if (a === 'save' && k) {
             const allIds = (exam.questions || []).map(q => q.id);
