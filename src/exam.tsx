@@ -46,7 +46,7 @@ const T = {
         why_submit: 'سلّمت الامتحان بنفسك.', why_timeout: 'الوقت خلص واتسلّم لوحده.', why_left: 'اتسلّم لأنك خرجت من صفحة الامتحان.',
         why_fullscreen: 'اتسلّم لأنك قفلت الشاشة الكاملة.', why_screenshot: 'اتسلّم لأنك حاولت تاخد سكرين شوت.', why_reload: 'اتسلّم لأن الصفحة اتفتحت من جديد أو من جهاز تاني.',
         soonAt: 'الامتحان يفتح {t}', closedNow: 'الامتحان ده اتقفل.', err: 'حصلت مشكلة في الاتصال. جرّب تاني.', retry: 'جرّب تاني', loading: 'بيحمّل…', home: 'الرئيسية',
-        left: 'متبقي',
+        left: 'متبقي', showTime: 'اعرض الوقت',
         yearN: 'سنة {y}', taken: 'اتحلّ', yourMark: 'درجتك', seeResult: 'شوف نتيجتك', noneYear: 'مفيش امتحانات للسنة دي لسه.',
         welcomeTitle: 'أهلاً بيك في امتحانات MedKey', welcomeSub: 'قبل ما تبدأ عرّفنا بنفسك. البيانات دي بتظبط صفحتك وبتوريك امتحانات سنتك، وتقدر تعدّلها بعدين.',
         fullName: 'اسمك الكامل', fullNameHint: 'اكتبه زي ما عايزه يظهر في الشهادة والنتيجة، كلمتين على الأقل بالعربي أو بالإنجليزي.',
@@ -93,7 +93,7 @@ const T = {
         why_submit: 'You submitted it yourself.', why_timeout: 'Time ran out and it was submitted automatically.', why_left: 'It was submitted because you left the exam page.',
         why_fullscreen: 'It was submitted because you exited full screen.', why_screenshot: 'It was submitted because a screenshot was attempted.', why_reload: 'It was submitted because the page was opened again or on another device.',
         soonAt: 'The exam opens {t}', closedNow: 'This exam is closed.', err: 'Connection problem. Please try again.', retry: 'Try again', loading: 'Loading…', home: 'Home',
-        left: 'Left',
+        left: 'Left', showTime: 'Show time',
         yearN: 'Year {y}', taken: 'Done', yourMark: 'your mark', seeResult: 'See your result', noneYear: 'No exams for this year yet.',
         welcomeTitle: 'Welcome to MedKey exams', welcomeSub: 'Tell us about yourself first. This sets up your page and shows your year\'s exams, and you can change it later.',
         fullName: 'Your full name', fullNameHint: 'Write it as you want it on your certificate and result, at least two words.',
@@ -544,6 +544,18 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
     });
     const [left, setLeft] = useState(() => Date.parse(att.deadline) - (Date.now() + skew));
     const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'off'>('idle');
+    /* The clock stays hidden so nobody watches it tick: shown for a few seconds at the start (so they know it's there),
+       on a tap, and by itself every 30 minutes as a reminder. Nothing here talks to the server. */
+    const [peek, setPeek] = useState(true);
+    const peekT = useRef(0);
+    const showClock = useCallback((ms: number) => { setPeek(true); clearTimeout(peekT.current); peekT.current = window.setTimeout(() => setPeek(false), ms); }, []);
+    const hideClock = useCallback(() => { clearTimeout(peekT.current); setPeek(false); }, []);
+    useEffect(() => {
+        const t0 = Date.now(); let shown = 0;
+        showClock(10_000);
+        const t = setInterval(() => { const n = Math.floor((Date.now() - t0) / 1_800_000); if (n > shown) { shown = n; showClock(15_000); } }, 5000);
+        return () => { clearInterval(t); clearTimeout(peekT.current); };
+    }, [showClock]);
     const [confirm, setConfirm] = useState(false);
     const [grid, setGrid] = useState(false);
     const [moved, setMoved] = useState(false);
@@ -677,7 +689,9 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
 
     return createPortal(<div className="mk-run" dir="rtl">
         <header className="mk-run-top">
-            <div className={`mk-run-clock${left < 5 * 60000 ? ' is-low' : ''}`} aria-live="off"><span>{x('left')}</span><b dir="ltr">{clock}</b></div>
+            <button type="button" className={`mk-run-clock${peek && left < 5 * 60000 ? ' is-low' : ''}${peek ? '' : ' is-hidden'}`} aria-live="off" onClick={() => peek ? hideClock() : showClock(8000)}>
+                {peek ? <><span>{x('left')}</span><b dir="ltr">{clock}</b></> : <span>{x('showTime')}</span>}
+            </button>
             <button type="button" className="mk-run-count" onClick={() => setGrid(g => !g)} aria-expanded={grid}>{x('answered', { n: done, t: qs.length })}</button>
             <span className={`mk-run-save is-${save}`}>{save === 'saving' ? x('saving') : save === 'saved' ? x('saved') : save === 'off' ? x('offline') : ''}</span>
         </header>
