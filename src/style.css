@@ -1644,3 +1644,8 @@ html[lang='ar'] .mk-me-h { font-weight: 600; }
 .mk-skel .mk-skel-b { height: 46px; width: 140px; border-radius: 12px; }
 @keyframes mk-skel { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .mk-skel i { animation: none; } }
+
+/* Three small steps under the sign-in title */
+.mk-steps { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 10px; }
+.mk-steps li { display: flex; align-items: center; gap: 12px; color: var(--ink); font-size: 15px; }
+.mk-steps i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; font-weight: 600; background: var(--acc-soft); color: var(--acc-text); font-family: 'Inter', system-ui, sans-serif; }

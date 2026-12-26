@@ -47,6 +47,7 @@ const T = {
         why_fullscreen: 'اتسلّم لأنك قفلت الشاشة الكاملة.', why_screenshot: 'اتسلّم لأنك حاولت تاخد سكرين شوت.', why_reload: 'اتسلّم لأن الصفحة اتفتحت من جديد أو من جهاز تاني.',
         soonAt: 'الامتحان يفتح {t}', closedNow: 'الامتحان ده اتقفل.', err: 'حصلت مشكلة في الاتصال. جرّب تاني.', retry: 'جرّب تاني', loading: 'بيحمّل…', home: 'الرئيسية',
         left: 'متبقي', showTime: 'اعرض الوقت',
+        howTitle: 'إزاي تدخل', how1: 'ادخل بحساب جوجل', how2: 'اكتب اسمك زي ما عايزه في الشهادة', how3: 'ابدأ، ودرجتك تظهر أول ما تسلّم',
         yearN: 'سنة {y}', taken: 'اتحلّ', yourMark: 'درجتك', seeResult: 'شوف نتيجتك', noneYear: 'مفيش امتحانات للسنة دي لسه.',
         welcomeTitle: 'أهلاً بيك في امتحانات MedKey', welcomeSub: 'قبل ما تبدأ عرّفنا بنفسك. البيانات دي بتظبط صفحتك وبتوريك امتحانات سنتك، وتقدر تعدّلها بعدين.',
         fullName: 'اسمك الكامل', fullNameHint: 'اكتبه زي ما عايزه يظهر في الشهادة والنتيجة، كلمتين على الأقل بالعربي أو بالإنجليزي.',
@@ -94,6 +95,7 @@ const T = {
         why_fullscreen: 'It was submitted because you exited full screen.', why_screenshot: 'It was submitted because a screenshot was attempted.', why_reload: 'It was submitted because the page was opened again or on another device.',
         soonAt: 'The exam opens {t}', closedNow: 'This exam is closed.', err: 'Connection problem. Please try again.', retry: 'Try again', loading: 'Loading…', home: 'Home',
         left: 'Left', showTime: 'Show time',
+        howTitle: 'How it works', how1: 'Sign in with Google', how2: 'Type your name as it should appear on the certificate', how3: 'Start, and see your mark as soon as you hand in',
         yearN: 'Year {y}', taken: 'Done', yourMark: 'your mark', seeResult: 'See your result', noneYear: 'No exams for this year yet.',
         welcomeTitle: 'Welcome to MedKey exams', welcomeSub: 'Tell us about yourself first. This sets up your page and shows your year\'s exams, and you can change it later.',
         fullName: 'Your full name', fullNameHint: 'Write it as you want it on your certificate and result, at least two words.',
@@ -484,6 +486,11 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
             </ul>
         </div>}
         <h1>{x('signTitle')}</h1><p className="mk-auth-s">{x('signSub')}</p>
+        <ol className="mk-steps" aria-label={x('howTitle')}>
+            <li><i>1</i><span>{x('how1')}</span></li>
+            <li><i>2</i><span>{x('how2')}</span></li>
+            <li><i>3</i><span>{x('how3')}</span></li>
+        </ol>
         <Link className="mk-btn mk-btn-note" to={`/account?next=${encodeURIComponent('/exam/' + slug)}`}>{x('signBtn')}</Link>
     </section>;
     if (info.me && !info.me.year) return <Welcome init={{ name: info.me.name || '', year: null }}
