@@ -171,11 +171,30 @@ function YearTabsX({ y, setY }: { y: number; setY: (n: number) => void }) {
     </div>;
 }
 
+
+/* "امتحان الباثولوجي · General Pathology Exam": the main title in the page's language, the other as a small line under it. */
+function TitleParts({ t, as: H = 'h2' }: { t: string; as?: 'h1' | 'h2' }) {
+    const { lang } = useT();
+    const parts = String(t || '').split(/\s+·\s+/);
+    if (parts.length < 2) return <H>{t}</H>;
+    const isAr = (z: string) => /[\u0600-\u06FF]/.test(z);
+    const main = parts.find(z => (lang === 'en') !== isAr(z)) || parts[0];
+    const rest = parts.filter(z => z !== main).join(' · ');
+    return <div className="mk-title-pair"><H>{main}</H><small dir="auto">{rest}</small></div>;
+}
+
+/* Cards that look like the exams while they load, so the page never looks empty. */
+function ExamSkeleton({ n = 2 }: { n?: number }) {
+    return <div className="mk-exam-list" aria-busy="true" aria-label="loading">{Array.from({ length: n }, (_, i) => <div key={i} className="mk-exam-item mk-skel">
+        <i className="mk-skel-l is-t" /><i className="mk-skel-l is-s" /><div className="mk-skel-row"><i /><i /><i /></div><i className="mk-skel-b" />
+    </div>)}</div>;
+}
+
 function ExamRow({ e, done, owner }: { e: Pub; done?: MyResult; owner: boolean }) {
     const { x, lang } = useT();
     return <div className="mk-exam-item">
         <div className="mk-exam-item-h">
-            <h2>{e.title}</h2>
+            <TitleParts t={e.title} />
             {done ? <span className="mk-exam-state is-done">{x('taken')}</span>
                 : <span className={`mk-exam-state is-${e.state}`}>{e.state === 'open' ? x('open') : e.state === 'soon' ? x('soon') : x('closed')}</span>}
         </div>
@@ -348,7 +367,7 @@ export function ExamHub({ owner, email, ready }: { owner: boolean; email: string
         {email && <Link to="/me" className="mk-exam-mine">{x('myPage')}<span className="mk-arw" aria-hidden="true" /></Link>}
         <YearTabsX y={year} setY={setY} />
         {err && <p className="mk-empty" role="alert">{x('err')} <button type="button" className="mk-linkbtn" onClick={load}>{x('retry')}</button></p>}
-        {!list && !err && <p className="mk-empty">{x('loading')}</p>}
+        {!list && !err && <ExamSkeleton />}
         {list && !shown.length && <p className="mk-empty">{x('noneYear')}</p>}
         <div className="mk-exam-list">{shown.map(e => <ExamRow key={e.slug} e={e} done={doneBy.get(e.slug)} owner={owner} />)}</div>
     </>;
@@ -451,11 +470,19 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
         } finally { setBusy(false); }
     };
 
-    if (!ready || (!info && !err)) return <p className="mk-empty">{x('loading')}</p>;
+    if (!ready || (!info && !err)) return <ExamSkeleton n={1} />;
     if (err === 'none') return <p className="mk-empty">{x('none')}</p>;
     if (run) return <Runner slug={slug} att={run.att} qs={run.qs} skew={run.skew} k={run.k} onDone={r => { setRun(null); setRes(r); leaveFull(); }} />;
     if (res) return <ResultView r={res} title={info?.exam?.title} />;
     if (!email || !info?.signed) return <section className="mk-auth mk-exam-intro">
+        {info?.exam && <div className="mk-exam-item mk-exam-peek">
+            <div className="mk-exam-item-h"><TitleParts t={info.exam.title} /><span className={`mk-exam-state is-${info.exam.state}`}>{info.exam.state === 'open' ? x('open') : info.exam.state === 'soon' ? x('soon') : x('closed')}</span></div>
+            <ul className="mk-exam-facts">
+                <li><b>{info.exam.duration_min}</b> {x('min')}</li>
+                <li><b>{countQ(info.exam.counts)}</b> {x('q')}</li>
+                <li><b>{info.exam.max}</b> {x('marks')}</li>
+            </ul>
+        </div>}
         <h1>{x('signTitle')}</h1><p className="mk-auth-s">{x('signSub')}</p>
         <Link className="mk-btn mk-btn-note" to={`/account?next=${encodeURIComponent('/exam/' + slug)}`}>{x('signBtn')}</Link>
     </section>;
@@ -464,7 +491,7 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
     const e: Pub = info.exam;
     return <section className="mk-exam-intro">
         <p className="mk-kick">{x('block')}</p>
-        <h1>{e.title}</h1>
+        <TitleParts t={e.title} as="h1" />
         {e.subtitle && <p className="mk-exam-sub" dir="auto">{e.subtitle}</p>}
         <ul className="mk-exam-facts">
             <li><b>{e.duration_min}</b> {x('min')}</li>

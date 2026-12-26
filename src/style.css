@@ -1510,7 +1510,9 @@ html[dir='rtl'] .mk-run-bar i, .mk-run[dir='rtl'] .mk-run-bar i { margin-inline-
 .mk-exam-mcq { margin: 0; color: var(--mute); }
 
 /* years and the student's own page */
-.mk-exam-years { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+.mk-exam-years { display: flex; flex-wrap: nowrap; gap: 8px; margin: 6px -16px 14px; padding: 2px 16px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.mk-exam-years::-webkit-scrollbar { display: none; }
+.mk-exam-years button { flex: none; scroll-snap-align: start; }
 .mk-exam-years button { font: inherit; font-size: 15px; min-height: 42px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .mk-exam-years button:hover { border-color: var(--ink); }
 .mk-exam-years button.is-on { background: var(--acc-btn); border-color: var(--acc-btn); color: var(--acc-btn-ink); }
@@ -1626,3 +1628,19 @@ html[lang='ar'] .mk-me-h { font-weight: 600; }
 .mk-cert-btn:focus-visible { outline: 3px solid var(--cert-gold); outline-offset: 2px; }
 .mk-cert-hidden { margin: 0 0 6px; font-size: 13px; color: var(--mute); background: var(--acc-soft); border-radius: 8px; padding: 6px 10px; justify-self: start; }
 @media (max-width: 560px) { .mk-cert-mat { padding: 16px; } .mk-cert-body { padding: 18px 18px 20px; } }
+
+/* Exam titles: main line + the other language small under it */
+.mk-title-pair { display: grid; gap: 2px; min-width: 0; }
+.mk-title-pair small { font-size: 14px; color: var(--mute); font-family: 'Inter', system-ui, sans-serif; line-height: 1.4; }
+/* Exam card shown above the sign-in button */
+.mk-exam-peek { margin: 0 0 24px; }
+/* Loading cards */
+.mk-skel { pointer-events: none; }
+.mk-skel i { display: block; border-radius: 10px; background: linear-gradient(90deg, var(--line) 0%, var(--card) 50%, var(--line) 100%); background-size: 200% 100%; animation: mk-skel 1.2s ease-in-out infinite; }
+.mk-skel .mk-skel-l.is-t { height: 26px; width: 62%; }
+.mk-skel .mk-skel-l.is-s { height: 14px; width: 38%; }
+.mk-skel .mk-skel-row { display: flex; gap: 8px; }
+.mk-skel .mk-skel-row i { height: 38px; width: 76px; border-radius: 999px; }
+.mk-skel .mk-skel-b { height: 46px; width: 140px; border-radius: 12px; }
+@keyframes mk-skel { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .mk-skel i { animation: none; } }
