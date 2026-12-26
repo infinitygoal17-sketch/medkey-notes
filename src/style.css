@@ -1416,10 +1416,14 @@ html.mk-exam-on, html.mk-exam-on body { overflow: hidden; }
     display: grid; grid-template-rows: auto auto 1fr auto; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .mk-run-top { display: flex; align-items: center; gap: 12px; padding: 12px max(16px, calc((100vw - 760px) / 2)); border-bottom: 1px solid var(--line); }
-.mk-run-clock { display: flex; align-items: baseline; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font: inherit; color: inherit; cursor: pointer; }
-.mk-run-clock.is-hidden span { font-size: 13px; color: var(--acc-text); }
-.mk-run-clock span { font-size: 13px; color: var(--mute); }
-.mk-run-clock b { font-size: 19px; font-variant-numeric: tabular-nums; font-family: 'Inter', system-ui, sans-serif; }
+.mk-run-clock { display: inline-flex; align-items: center; gap: 0; height: 40px; min-width: 40px; padding: 0 9px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font: inherit; color: var(--acc-text); cursor: pointer; transition: gap .35s ease, padding .35s ease, background .35s ease, border-color .35s ease; -webkit-tap-highlight-color: transparent; }
+.mk-run-clock:active { transform: scale(.96); }
+.mk-run-clock-ic { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mk-run-clock-t { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; transition: max-width .35s ease, opacity .25s ease; }
+.mk-run-clock.is-open { gap: 8px; padding: 0 14px 0 12px; background: var(--acc-soft); border-color: transparent; }
+.mk-run-clock.is-open .mk-run-clock-t { max-width: 120px; opacity: 1; }
+.mk-run-clock b { font-size: 18px; color: var(--ink, inherit); font-variant-numeric: tabular-nums; font-family: 'Inter', system-ui, sans-serif; }
+@media (prefers-reduced-motion: reduce) { .mk-run-clock, .mk-run-clock-t { transition: none; } }
 .mk-run-clock.is-low { border-color: var(--danger); }
 .mk-run-clock.is-low b { color: var(--danger); }
 .mk-run-count { font: inherit; font-size: 14px; color: var(--acc-text); background: var(--acc-soft); border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; }

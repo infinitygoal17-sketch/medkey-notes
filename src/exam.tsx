@@ -689,8 +689,9 @@ function Runner({ slug, att, qs, skew, k, onDone }: { slug: string; att: Active;
 
     return createPortal(<div className="mk-run" dir="rtl">
         <header className="mk-run-top">
-            <button type="button" className={`mk-run-clock${peek && left < 5 * 60000 ? ' is-low' : ''}${peek ? '' : ' is-hidden'}`} aria-live="off" onClick={() => peek ? hideClock() : showClock(8000)}>
-                {peek ? <><span>{x('left')}</span><b dir="ltr">{clock}</b></> : <span>{x('showTime')}</span>}
+            <button type="button" className={`mk-run-clock${peek ? ' is-open' : ''}${peek && left < 5 * 60000 ? ' is-low' : ''}`} aria-live="off" aria-expanded={peek} aria-label={peek ? `${x('left')} ${clock}` : x('showTime')} title={x('showTime')} onClick={() => peek ? hideClock() : showClock(8000)}>
+                <svg className="mk-run-clock-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9.5 2.5h5" /></svg>
+                <span className="mk-run-clock-t" aria-hidden={!peek}><b dir="ltr">{clock}</b></span>
             </button>
             <button type="button" className="mk-run-count" onClick={() => setGrid(g => !g)} aria-expanded={grid}>{x('answered', { n: done, t: qs.length })}</button>
             <span className={`mk-run-save is-${save}`}>{save === 'saving' ? x('saving') : save === 'saved' ? x('saved') : save === 'off' ? x('offline') : ''}</span>
