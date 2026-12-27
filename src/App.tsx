@@ -2,8 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams, Navigate } from 'react-router-dom';
 import { motion, MotionConfig, useScroll } from 'framer-motion';
 import logo from './photos/logo.png';
-import PulseShelf from './components/pulse-shelf';
-import TextAnimation from './components/ui/staggerText';
+import EcgHero from './components/ecg-hero';
 import { sb, useSession, useCatalog, publicUrl, openAttachment, fmtSize, type Mod, type FileRow, type Addition } from './lib';
 import { Prose } from './prose';
 import { LangProvider, useI18n, fmtDate } from './i18n';
@@ -47,38 +46,6 @@ function ThemeMenu() {
     </div>;
 }
 
-function Marquee() {
-    const { d } = useI18n();
-    const trackRef = React.useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        const t = trackRef.current;
-        if (!t || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        let raf = 0; let x = 0; let last = performance.now();
-        const SPEED = 0.11; // px per ms
-        const step = (now: number) => {
-            const half = t.scrollWidth / 2;
-            if (half > 0) {
-                x = (x + (now - last) * SPEED) % half;
-                // transform, not marginInlineStart (an inline-start margin never moved the
-                // track in RTL). Direction: Arabic runs right to left, English left to right.
-                // The track overflows to the right in LTR and to the left in RTL, so each
-                // case is offset by one half-width to keep the strip filled while it wraps.
-                const rtl = !!t.parentElement && getComputedStyle(t.parentElement).direction === 'rtl';
-                t.style.transform = `translate3d(${rtl ? half - x : x - half}px, 0, 0)`;
-            }
-            last = now;
-            raf = requestAnimationFrame(step);
-        };
-        raf = requestAnimationFrame(step);
-        return () => cancelAnimationFrame(raf);
-        // runs once: the loop reads the live track width every frame, so a language
-        // switch no longer cancels and restarts it (which reset the strip to x=0)
-    }, []);
-    const half = [...d.marqueeItems, ...d.marqueeItems, ...d.marqueeItems, ...d.marqueeItems, ...d.marqueeItems];
-    const items = [...half, ...half];
-    return <div className="mk-marq" aria-hidden="true"><div className="mk-marq-track" ref={trackRef}>{items.map((x, i) => <span key={i}>{x}</span>)}</div></div>;
-}
-
 function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx }) {
     const { t, d, lang, setLang } = useI18n();
     const nav = useNavigate();
@@ -96,48 +63,65 @@ function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx 
     </header>;
 }
 
-function ModuleCard({ m, i, c }: { m: Mod; i: number; c: Ctx }) {
+function ModuleRow({ m, i, c }: { m: Mod; i: number; c: Ctx }) {
     const { t } = useI18n();
     const note = latest(c.files, m.year, m.slug, 'note')[0];
-    return <motion.article className="mk-mod" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.07, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
-        <Link to={`/year/${m.year}/${m.slug}`} className="mk-mod-main">
-            <span className="mk-mod-n">{pad(i + 1)}</span>
-            <span className="mk-mod-t">{m.name}</span>
+    return <motion.li className="mk-row" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 + i * 0.05, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+        <Link to={`/year/${m.year}/${m.slug}`} className="mk-row-main">
+            <span className="mk-row-n">{pad(i + 1)}</span>
+            <span className="mk-row-t"><span className="mk-hl">{m.name}</span></span>
+            <span className="mk-row-dots" aria-hidden="true" />
         </Link>
-        <div className="mk-mod-actions">
+        <div className="mk-row-act">
             {note
                 ? <a className="mk-btn mk-btn-note" href={publicUrl(note.path)} target="_blank" rel="noreferrer">{t('note')}</a>
                 : <Link className="mk-btn mk-btn-note" to={`/year/${m.year}/${m.slug}`}>{t('note')}</Link>}
             <Link className="mk-btn mk-btn-add" to={`/year/${m.year}/${m.slug}/additions`}>{t('additions')}</Link>
         </div>
-    </motion.article>;
+    </motion.li>;
 }
 
 function Flatline() {
     return <svg className="mk-flat" viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H24 L28 10 L31 6 L34 14 L37 10 H60" fill="none" /></svg>;
 }
 
+/** The year's modules, laid out like the contents page of a book. */
 function List({ n, c }: { n: number; c: Ctx }) {
-    const { t, lang } = useI18n();
+    const { t, d } = useI18n();
     const ms = c.mods.filter(m => m.year === n);
-    return <motion.div className="mk-list" key={n} initial={{ opacity: 0, x: lang === 'ar' ? 30 : -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
+    return <section className="mk-index" id="mk-index" aria-labelledby="mk-index-h">
+        <header className="mk-index-head">
+            <h2 id="mk-index-h">{t('indexTitle', { y: d.yearName[n] })}</h2>
+            <span>{c.loading ? t('loading') : ms.length ? t('modulesCount', { n: ms.length }) : t('comingSoon')}</span>
+        </header>
         {!c.loading && ms.length === 0 && <p className="mk-empty"><Flatline />{t('emptyYear')}</p>}
-        {ms.map((m, i) => <ModuleCard key={m.id} m={m} i={i} c={c} />)}
-    </motion.div>;
+        {ms.length > 0 && <ol className="mk-rows" key={n}>{ms.map((m, i) => <ModuleRow key={m.id} m={m} i={i} c={c} />)}</ol>}
+    </section>;
 }
 
-function YearTabs({ n, setN }: { n: number; setN: (v: number) => void }) {
-    const { d } = useI18n();
-    return <div className="mk-tabs" role="tablist" aria-label={d.yearWord}>
-        {YEARS.map(v => <button key={v} type="button" role="tab" aria-selected={v === n} className={`mk-tab${v === n ? ' is-on' : ''}`} onClick={() => setN(v)}>
-            {v === n && <motion.span layoutId="mkTabLine" className="mk-tab-line" transition={{ type: 'spring', stiffness: 500, damping: 45 }} />}
-            <b>{pad(v)}</b><small>{d.yearWord}</small>
-        </button>)}
+const VOL_H = [0, 76, 86, 100, 92, 82];
+
+/** The five years as five bound volumes on a shelf: the year picker. */
+function Volumes({ n, setN, c, onPick }: { n: number; setN: (v: number) => void; c: Ctx; onPick: () => void }) {
+    const { t, d } = useI18n();
+    return <div className="mk-vols" role="tablist" aria-label={d.yearWord}>
+        {YEARS.map(v => {
+            const k = c.mods.filter(m => m.year === v).length;
+            return <button key={v} type="button" role="tab" aria-selected={v === n} aria-controls="mk-index"
+                className={`mk-vol mk-vol-${v}${v === n ? ' is-on' : ''}`} style={{ ['--h' as any]: VOL_H[v] + '%' }}
+                onClick={() => { setN(v); onPick(); }}>
+                <span className="mk-vol-band" aria-hidden="true" />
+                <b className="mk-vol-num">{v}</b>
+                <span className="mk-vol-t"><span>{d.yearName[v]}</span></span>
+                <small className="mk-vol-k">{k ? t('modulesCount', { n: k }) : t('comingSoon')}</small>
+                <span className="mk-vol-band" aria-hidden="true" />
+            </button>;
+        })}
     </div>;
 }
 
 function Home({ c }: { c: Ctx }) {
-    const { t, d } = useI18n();
+    const { t, lang } = useI18n();
     const [n, setN] = useState(1);
     useEffect(() => {
         const on = (e: KeyboardEvent) => {
@@ -149,21 +133,26 @@ function Home({ c }: { c: Ctx }) {
         window.addEventListener('keydown', on);
         return () => window.removeEventListener('keydown', on);
     }, []);
-    const count = c.mods.filter(m => m.year === n).length;
+    // bring the contents page into view when it sits below the fold
+    const pick = () => requestAnimationFrame(() => {
+        const el = document.getElementById('mk-index');
+        if (!el || el.getBoundingClientRect().top < window.innerHeight * 0.72) return;
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    });
+    const noted = new Set(c.files.map(f => `${f.year}/${f.module}`)).size;
+    const strip = <>
+        <span className="mk-strip-cal"><span>25 mm/s</span><span>10 mm/mV</span></span>
+        <span className="mk-strip-vitals">
+            {c.mods.length > 0 && <span><b>{c.mods.length}</b>{t('vitalModules')}</span>}
+            {noted > 0 && <span><b>{noted}</b>{t('vitalNotes')}</span>}
+            <span><b>{YEARS.length}</b>{t('vitalYears')}</span>
+        </span>
+    </>;
     return <>
-        <section className="mk-hero mk-hero-v2" onMouseMove={e => { const el = e.currentTarget; const r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`); }}>
-            <PulseShelf />
-            <div className="mk-spot" aria-hidden="true" />
-            <motion.p className="mk-kick" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: 'easeOut' }}><svg className="mk-kick-ecg" viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H16 L22 10 L27 3 L32 17 L37 10 H60" fill="none" /></svg>{d.heroKicker}</motion.p>
-            <h1><TextAnimation divideBy="word" delay={0.1}>{t('heroTitle')}</TextAnimation></h1>
-            <motion.p className="mk-hero-sub" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.5, ease: 'easeOut' }}>{t('heroSub')}</motion.p>
-        </section>
-        <Marquee />
-        <YearTabs n={n} setN={setN} />
-        <div className="mk-head">
-            <h2>{t('yearTitle', { y: d.yearName[n] })}</h2>
-            <span>{count ? t('modulesCount', { n: count }) : t('comingSoon')}</span>
-        </div>
+        <EcgHero title={t('heroTitle')} sub={t('heroSub')} rtl={lang === 'ar'} strip={strip}>
+            <Volumes n={n} setN={setN} c={c} onPick={pick} />
+        </EcgHero>
         <List n={n} c={c} />
         <p className="mk-legend">{t('legend')}</p>
     </>;
