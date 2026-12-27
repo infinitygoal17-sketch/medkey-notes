@@ -8,10 +8,12 @@ import logoPurple from './photos/logo-purple.webp';
 import logoDark from './photos/logo-dark.webp';
 import logoSandDark from './photos/logo-sand-dark.webp';
 import logoWhitePurple from './photos/logo-white-purple.webp';
-import { YearShelf, plural } from './components/year-shelf';
 import { Book3D } from './components/book3d';
-import { ArrowLeft, ArrowRight, BookOpen, ClipboardCheck, Clock, Dna, FlaskConical, HeartPulse, Brain, Bone, Pill, Microscope, Stethoscope, Baby, Eye, Ear, Droplets, Wind, ShieldPlus, Activity, PersonStanding, Users, Scale, Syringe, BrainCircuit, MapPin, RefreshCw, Lock, Check, X, Navigation, UserRound, LayoutDashboard, LogOut, type LucideIcon } from 'lucide-react';
-import TextAnimation from './components/ui/staggerText';
+import { BookOpen, ClipboardCheck, Clock, MapPin, RefreshCw, Lock, Check, X, Navigation, UserRound, LayoutDashboard, LogOut } from 'lucide-react';
+import { Arw, Flatline, LAST_KEY, MAPS_URL, ModIcon, SHOP_PIN, TG_GROUP, TG_TEAM, TelegramIcon, WhatsAppIcon, YEARS, YEAR_KEY, pad, subjectsLabel } from './ui';
+import { Home } from './home';
+import { YearPage } from './year';
+import { Write } from './ink';
 import { getSb, useSession, useCatalog, openAttachment, fmtSize, kindOf, itemsOf, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { UpdatesList, KindBadge, ReasonBlock, QList } from './updates';
 import { KIND_ORDER, KIND_LABEL, KindIcon, kindStyle } from './kinds';
@@ -39,9 +41,7 @@ function CubeBand() {
 import { ExamNotice } from './notify';
 import { LangProvider, useI18n, fmtDate } from './i18n';
 
-const pad = (n: number) => String(n).padStart(2, '0');
 type Ctx = { mods: Mod[]; files: FileRow[]; adds: Addition[]; subjects: Subject[]; loading: boolean; error: boolean; reload: () => void; email: string | null; ready: boolean; owner: boolean };
-const YEARS = [1, 2, 3, 4, 5];
 
 
 const THEME_V2 = 'medkey-theme.v2';
@@ -71,13 +71,6 @@ function readChoice(): { mode: Mode; accent: Accent } {
         if (v1) { const mapped = LEGACY_TO_CHOICE[v1]; if (mapped) { const [m, a] = mapped.split(':'); return { mode: m as Mode, accent: a as Accent }; } }
     } catch {}
     return { mode: 'light', accent: 'teal' };
-}
-
-function WhatsAppIcon({ size = 17 }: { size?: number }) {
-    return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>;
-}
-function TelegramIcon({ size = 17 }: { size?: number }) {
-    return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>;
 }
 
 function SunIcon({ size = 18 }: { size?: number }) {
@@ -266,25 +259,6 @@ function ThemeMenu() {
     </>;
 }
 
-/* One glyph per module, picked from its name, so a list of English module names reads at a glance. */
-const MOD_ICONS: [RegExp, LucideIcon][] = [
-    [/cardio|heart|cvs/i, HeartPulse], [/gene|dna/i, Dna], [/bio|chem|medical/i, FlaskConical],
-    [/neuro|brain|cns|nerv/i, Brain], [/psych/i, BrainCircuit], [/musc|locom|bone|skelet|ortho/i, Bone],
-    [/pharm|drug/i, Pill], [/disease|patho|princip|micro/i, Microscope], [/resp|lung|chest/i, Wind],
-    [/renal|kidney|urin|uro/i, Droplets], [/blood|hema|haem/i, Droplets], [/immun/i, ShieldPlus],
-    [/endo|hormon|metab/i, Activity], [/repro|obst|gyn|pedia|child/i, Baby], [/eye|ophth/i, Eye],
-    [/\bent\b|ear|otol/i, Ear], [/surg/i, Syringe], [/community|public|family/i, Users],
-    [/forens|tox|legal/i, Scale], [/body|anat|human/i, PersonStanding],
-];
-export function ModIcon({ name, size = 22 }: { name: string; size?: number }) {
-    const I = MOD_ICONS.find(([re]) => re.test(name))?.[1] || Stethoscope;
-    return <I size={size} strokeWidth={1.7} />;
-}
-function Arw({ size = 18 }: { size?: number }) {
-    const { lang } = useI18n();
-    return lang === 'ar' ? <ArrowLeft size={size} strokeWidth={1.8} aria-hidden="true" /> : <ArrowRight size={size} strokeWidth={1.8} aria-hidden="true" />;
-}
-
 function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx }) {
     const { t, d, lang, setLang } = useI18n();
     const nav = useNavigate();
@@ -317,205 +291,6 @@ function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx 
     </>;
 }
 
-function subjectsLabel(lang: string, t: ReturnType<typeof useI18n>['t'], n: number) {
-    return plural(lang, n, t('subjects1'), t('subjects2'), t('subjectsN', { n }), t('subjectsMany', { n }));
-}
-
-
-function ModuleCard({ m, i, c }: { m: Mod; i: number; c: Ctx }) {
-    const { t, lang } = useI18n();
-    const subs = c.subjects.filter(x => x.year === m.year && x.module === m.slug).length;
-    return <motion.article className="mk-row" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 + i * 0.06, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
-        <Link to={`/year/${m.year}/${m.slug}`} className="mk-row-main" aria-label={`${m.name}, ${t('openModule')}`}>
-            <span className="mk-row-n" aria-hidden="true">{pad(i + 1)}</span>
-            <span className="mk-row-ic" aria-hidden="true"><ModIcon name={m.name} size={24} /></span>
-            <span className="mk-row-tx">
-                <span className="mk-row-t" dir="auto">{m.name}</span>
-                {subs > 0 && <small className="mk-row-s">{subjectsLabel(lang, t, subs)}</small>}
-            </span>
-        </Link>
-        <div className="mk-row-actions">
-            <Link className="mk-btn mk-btn-note" to={`/year/${m.year}/${m.slug}/note`}><BookOpen size={17} strokeWidth={1.8} aria-hidden="true" />{t('note')}</Link>
-            <Link className="mk-btn mk-btn-add" to={`/year/${m.year}/${m.slug}/subjects`}><RefreshCw size={16} strokeWidth={1.8} aria-hidden="true" />{t('subjectsBtn')}</Link>
-        </div>
-    </motion.article>;
-}
-
-function Marquee() {
-    const { d } = useI18n();
-    const trackRef = React.useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        const t = trackRef.current;
-        if (!t || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        let raf = 0; let x = 0; let last = performance.now();
-        const SPEED = 0.11; // px per ms
-        const step = (now: number) => {
-            const half = t.scrollWidth / 2;
-            if (half > 0) {
-                x = (x + (now - last) * SPEED) % half;
-                // transform, not marginInlineStart (an inline-start margin never moved the
-                // track in RTL). Direction: Arabic runs right to left, English left to right.
-                // The track overflows to the right in LTR and to the left in RTL, so each
-                // case is offset by one half-width to keep the strip filled while it wraps.
-                const rtl = !!t.parentElement && getComputedStyle(t.parentElement).direction === 'rtl';
-                t.style.transform = `translate3d(${rtl ? half - x : x - half}px, 0, 0)`;
-            }
-            last = now;
-            raf = requestAnimationFrame(step);
-        };
-        raf = requestAnimationFrame(step);
-        return () => cancelAnimationFrame(raf);
-        // runs once: the loop reads the live track width every frame, so a language
-        // switch no longer cancels and restarts it (which reset the strip to x=0)
-    }, []);
-    const half = [...d.marqueeItems, ...d.marqueeItems, ...d.marqueeItems, ...d.marqueeItems, ...d.marqueeItems];
-    const items = [...half, ...half];
-    return <div className="mk-marq" aria-hidden="true"><div className="mk-marq-track" ref={trackRef}>{items.map((x, i) => <span key={i}>{x}</span>)}</div></div>;
-}
-
-function Flatline() {
-    return <svg className="mk-flat" viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H24 L28 10 L31 6 L34 14 L37 10 H60" fill="none" /></svg>;
-}
-
-const TG_GROUP = 'https://t.me/+HAA-hAt3U4NkYjBk';
-
-function List({ n, c }: { n: number; c: Ctx }) {
-    const { t } = useI18n();
-    const ms = c.mods.filter(m => m.year === n);
-    return <motion.div id="mk-mods" role="tabpanel" aria-labelledby={`mk-yt-${n}`} className={c.loading ? 'mk-list is-loading' : 'mk-list'} key={n} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
-        {c.loading && ms.length === 0 && [0, 1, 2, 3].map(k => <div key={k} className="mk-row mk-row-skel" aria-hidden="true"><span /><span /></div>)}
-        {!c.loading && ms.length === 0 && <div className="mk-empty mk-empty-year">
-            <Flatline />
-            <p>{t('emptyYear')}</p>
-            <a className="mk-btn mk-btn-add" href={TG_GROUP} target="_blank" rel="noreferrer"><TelegramIcon size={16} />{t('tgFollow')}</a>
-        </div>}
-        {ms.map((m, i) => <ModuleCard key={m.id} m={m} i={i} c={c} />)}
-    </motion.div>;
-}
-
-/* One feature on the heartbeat thread: the thread spikes beside its heading when it scrolls in. */
-function Feat({ cls, children, vis }: { cls: string; children: React.ReactNode; vis: React.ReactNode }) {
-    const [on, setOn] = useState(false);
-    return <motion.article className={`mk-feat ${cls}${on ? ' is-in' : ''}`} onViewportEnter={() => setOn(true)} viewport={{ once: true, amount: 0.45 }}>
-        <svg className="mk-feat-blip" viewBox="0 0 48 64" aria-hidden="true" focusable="false"><path d="M24 0 V18 L19 24 L33 32 L13 41 L24 47 V64" pathLength={1} /></svg>
-        <div className="mk-feat-tx">{children}</div>
-        <div className="mk-feat-vis" aria-hidden="true">{vis}</div>
-    </motion.article>;
-}
-
-function Also() {
-    const { t } = useI18n();
-    return <>
-        <section className="mk-also" aria-labelledby="mk-also-h">
-            <h2 id="mk-also-h" className="mk-sec-h">{t('alsoTitle')}</h2>
-            <div className="mk-feats">
-                <Feat cls="mk-feat-exam" vis={<span className="mk-mock">
-                    <span className="mk-mock-top"><span>{t('mockQ')}</span><Clock size={15} strokeWidth={1.8} /></span>
-                    <span className="mk-mock-q"><i /><i /></span>
-                    <span className="mk-mock-o"><u /><i /></span>
-                    <span className="mk-mock-o is-on"><u><Check size={12} strokeWidth={3} /></u><i /></span>
-                    <span className="mk-mock-o"><u /><i /></span>
-                </span>}>
-                    <h3><ClipboardCheck size={26} strokeWidth={1.6} aria-hidden="true" />{t('examBlock')}</h3>
-                    <p>{t('examBlockSub')}</p>
-                    <Link to="/exam" className="mk-go">{t('examGo')}<Arw size={18} /></Link>
-                </Feat>
-                <Feat cls="mk-feat-upd" vis={<span className="mk-feed">{KIND_ORDER.map(k => <span key={k} className="mk-feed-row">
-                    <span className="mk-kchip" style={kindStyle(k)}><KindIcon kind={k} size={15} />{t(KIND_LABEL[k])}</span><i /></span>)}</span>}>
-                    <h3><RefreshCw size={25} strokeWidth={1.6} aria-hidden="true" />{t('updTitle')}</h3>
-                    <p>{t('legend')}</p>
-                </Feat>
-                <Feat cls="mk-feat-shop" vis={<span className="mk-mapart"><i className="mk-pin" /></span>}>
-                    <h3><MapPin size={26} strokeWidth={1.6} aria-hidden="true" />{t('bookshopName')}</h3>
-                    <p>{t('shopKick')}: {t('bookshopAddr')}</p>
-                    <a href={MAPS_URL} target="_blank" rel="noreferrer" className="mk-go">{t('openMaps')}<Navigation size={16} strokeWidth={1.8} aria-hidden="true" /></a>
-                </Feat>
-            </div>
-        </section>
-        <section className="mk-tgband" aria-labelledby="mk-tg-h">
-            <svg className="mk-tgband-ecg" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 H180 L190 40 L198 46 L210 8 L222 52 L230 40 H330 Q345 30 360 40 H600" /></svg>
-            <span className="mk-tgband-ic" aria-hidden="true"><TelegramIcon size={30} /></span>
-            <div className="mk-tgband-tx">
-                <h2 id="mk-tg-h">{t('tgGroup')}</h2>
-                <p>{t('tgTeamLead')} <a href="https://t.me/Medkey_team" target="_blank" rel="noreferrer"><span dir="ltr">@Medkey_team</span></a></p>
-            </div>
-            <a className="mk-btn mk-tgband-btn" href={TG_GROUP} target="_blank" rel="noreferrer">{t('tgJoin')}<Arw size={18} /></a>
-        </section>
-    </>;
-}
-
-const YEAR_KEY = 'medkey-year.v1';
-const LAST_KEY = 'medkey-last.v1';
-function readYear() {
-    try { const v = Number(localStorage.getItem(YEAR_KEY)); return YEARS.includes(v) ? v : 1; } catch { return 1; }
-}
-function useLastModule(c: Ctx) {
-    return React.useMemo(() => {
-        try {
-            const j = JSON.parse(localStorage.getItem(LAST_KEY) || 'null');
-            return c.mods.find(m => m.year === j?.y && m.slug === j?.s) || null;
-        } catch { return null; }
-    }, [c.mods]);
-}
-
-function Home({ c }: { c: Ctx }) {
-    const { t, d, lang } = useI18n();
-    const [n, setN] = useState(readYear);
-    useEffect(() => { try { localStorage.setItem(YEAR_KEY, String(n)); } catch { /* private mode */ } }, [n]);
-    useEffect(() => {
-        const on = (e: KeyboardEvent) => {
-            const el = e.target as HTMLElement | null;
-            if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
-            const v = Number(e.key);
-            if (YEARS.includes(v)) setN(v);
-        };
-        window.addEventListener('keydown', on);
-        return () => window.removeEventListener('keydown', on);
-    }, []);
-    const last = useLastModule(c);
-    const counts = [0, ...YEARS.map(v => c.mods.filter(m => m.year === v).length)];
-    const count = counts[n];
-    /* On a phone the module list sits below the shelf: after a pick, bring its heading into view. */
-    const onPick = () => {
-        const el = document.getElementById('mk-step2');
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        if (r.top > window.innerHeight * 0.72) window.scrollTo({ top: window.scrollY + r.top - 90, behavior: 'smooth' });
-    };
-    return <>
-        <section className="mk-hero mk-hero-v6">
-            <div className="mk-hero-copy">
-                <motion.p className="mk-kick" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: 'easeOut' }}><svg className="mk-kick-ecg" viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H16 L22 10 L27 3 L32 17 L37 10 H60" fill="none" /></svg>{d.heroKicker}</motion.p>
-                <h1><TextAnimation divideBy="word" delay={0.1}>{t('heroTitle')}</TextAnimation></h1>
-                <motion.p className="mk-hero-sub" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.5, ease: 'easeOut' }}>{t('heroSub')}</motion.p>
-                {last && <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6, duration: 0.45, ease: 'easeOut' }}>
-                    <Link to={`/year/${last.year}/${last.slug}`} className="mk-cont"><Clock size={16} strokeWidth={1.9} aria-hidden="true" /><span>{t('continueAt')}</span><b dir="auto">{last.name}</b><Arw size={16} /></Link>
-                </motion.div>}
-            </div>
-            <YearShelf n={n} setN={setN} counts={counts} onPick={onPick} />
-            <p className="mk-shelf-cap"><span className="mk-stp-n" aria-hidden="true">1</span>{t('pickYear')}<span className="mk-shelf-hint">{t('shelfHint')}</span></p>
-        </section>
-        <Marquee />
-        <section className="mk-mods-sec" aria-labelledby="mk-step2-h">
-            <div className="mk-head" id="mk-step2">
-                <p className="mk-stp"><span className="mk-stp-n" aria-hidden="true">2</span>{t('pickMod')}</p>
-                <h2 id="mk-step2-h" aria-live="polite">{t('yearTitle', { y: d.yearName[n] })}</h2>
-                <span className="mk-head-c">{count ? plural(lang, count, t('modules1'), t('modules2'), t('modulesCount', { n: count }), t('modulesMany', { n: count })) : t('comingSoon')}</span>
-            </div>
-            <List n={n} c={c} />
-        </section>
-        <Also />
-    </>;
-}
-
-function YearPage({ n, c }: { n: number; c: Ctx }) {
-    const { t, d } = useI18n();
-    return <>
-        <section className="mk-hero mk-hero-s"><p className="mk-kick">{t('pickMod')}</p><h1>{t('yearTitle', { y: d.yearName[n] })}</h1></section>
-        <List n={n} c={c} />
-    </>;
-}
-
 function Badge({ level }: { level: number }) {
     const { d } = useI18n();
     if (!level) return null;
@@ -541,11 +316,10 @@ function AdditionsPage({ m, c, sid }: { m: Mod; c: Ctx; sid?: string }) {
     const latest = items.reduce((max, a) => Math.max(max, +new Date(a.updated_at || a.created_at)), 0);
     if (sid && !subj) return <p className="mk-empty">{c.loading ? t('loading') : t('notFoundSubject')}</p>;
     return <>
-        <section className="mk-hero mk-hero-s">
-            <p className="mk-kick">{t('subjectKicker', { y: d.yearName[m.year], n: m.name })}</p>
-            <h1>{subj ? subj.name : t('generalSubject')}</h1>
-            <p className="mk-lede">{subj ? t('additionsLede') : t('generalSubjectSub')}</p>
-            {items.length > 0 && <p className="mk-ulatest">{t('updatedOn', { d: fmtDate(new Date(latest).toISOString(), lang) })}</p>}
+        <section className="mk-phead">
+            <Write as="h1" speed={1.3}>{subj ? subj.name : t('generalSubject')}</Write>
+            <p><span dir="auto">{m.name}</span>{items.length > 0 && <time dateTime={new Date(latest).toISOString()}>{t('updatedOn', { d: fmtDate(new Date(latest).toISOString(), lang) })}</time>}</p>
+            {!subj && <p>{t('generalSubjectSub')}</p>}
         </section>
         {!c.ready ? <p className="mk-empty">{t('loading')}</p> : !c.email ? <Gate next={here} /> :
             items.length === 0 ? <p className="mk-empty"><Flatline />{t('noneYet')}</p> :
@@ -620,10 +394,9 @@ function SubjectsPage({ m, c }: { m: Mod; c: Ctx }) {
     const general = adds.filter(a => !a.subject_id).length;
     const count = (id: string | null) => adds.filter(a => (a.subject_id ?? null) === id).length;
     return <>
-        <section className="mk-hero mk-hero-s">
-            <p className="mk-kick" dir="auto">{m.name}</p>
-            <h1>{t('subjectsTitle')}</h1>
-            <p className="mk-lede">{t('subjectsSub')}</p>
+        <section className="mk-phead">
+            <Write as="h1" speed={1.3}>{t('subjectsTitle')}</Write>
+            <p dir="auto">{m.name}</p>
         </section>
         <div className="mk-subjs">
             {subs.length === 0 && general === 0 && <p className="mk-empty"><Flatline />{t('noSubjects')}</p>}
@@ -667,11 +440,6 @@ function Account({ c }: { c: Ctx }) {
     </section>;
 }
 
-/* His own dropped pin for مكتبة أبشر, confirmed as the shop's address in Asyut
-   (5 Dec 2026). The map and the link land on that point, not on a street search;
-   the line under the name stays the directions he dictated. */
-const SHOP_PIN = '27.200435,31.170589';
-const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(SHOP_PIN);
 const mapsEmbed = (hl: string) => `https://www.google.com/maps?q=${encodeURIComponent(SHOP_PIN)}&hl=${hl}&z=16&output=embed`;
 
 function LazyMap() {
@@ -846,17 +614,17 @@ function Shell() {
     const c: Ctx = { ...cat, ...s };
     const bar = (crumbs?: { to?: string; label: string }[]) => <Bar crumbs={crumbs} c={c} />;
     const loc = useLocation();
-    return <MotionConfig reducedMotion="user"><div className="mk-root mk-v5 mk-v6">
+    return <MotionConfig reducedMotion="user"><div className={`mk-root mk-v5 mk-v6${loc.pathname === '/' ? ' is-home' : /^\/year\/\d$/.test(loc.pathname) ? ' is-year' : ''}`}>
         <ScrollReset />
         <ScrollProgress />
         <BackTop />
         <motion.div key={loc.pathname} className={/^\/(year\/|$)/.test(loc.pathname) && !/\/(additions|subjects\/)/.test(loc.pathname) ? 'mk-page is-wide' : 'mk-page'} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
         {c.error && <p className="mk-empty mk-loaderr" role="alert">{t('loadErr')}{' '}<button type="button" className="mk-linkbtn" onClick={c.reload}>{t('retry')}</button></p>}
         <Routes>
-            <Route path="/" element={<>{bar()}<Home c={c} /></>} />
+            <Route path="/" element={<>{bar()}<Home mods={c.mods} loading={c.loading} /></>} />
             <Route path="/account" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('account') }])}<Account c={c} /></>} />
             <Route path="/owner" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('dashboard') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><Owner c={c} /></React.Suspense></>} />
-            {YEARS.map(n => <Route key={n} path={`/year/${n}`} element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('yearTitle', { y: d.yearName[n] }) }])}<YearPage n={n} c={c} /></>} />)}
+            {YEARS.map(n => <Route key={n} path={`/year/${n}`} element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('yearTitle', { y: d.yearName[n] }) }])}<YearPage n={n} mods={c.mods} subjects={c.subjects} loading={c.loading} email={c.email} ready={c.ready} owner={c.owner} /></>} />)}
             <Route path="/exam" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('examBlock') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><ExamHub owner={c.owner} email={c.email} ready={c.ready} /></React.Suspense></>} />
             <Route path="/me" element={<>{bar([{ to: '/', label: t('crumbHome') }, { label: t('myPage') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><StudentHome email={c.email} ready={c.ready} /></React.Suspense></>} />
             <Route path="/exam/:slug" element={<>{bar([{ to: '/', label: t('crumbHome') }, { to: '/exam', label: t('examBlock') }, { label: t('examOne') }])}<React.Suspense fallback={<p className="mk-empty">{t('loading')}</p>}><ExamPage email={c.email} ready={c.ready} /></React.Suspense></>} />
@@ -878,7 +646,12 @@ function Shell() {
         <ExamNotice />
         <ContentGuard />
         <VisitBeacon />
-        <footer className="mk-foot">
+        {loc.pathname === '/' ? <footer className="mk-foot-min">
+            <a href={TG_GROUP} target="_blank" rel="noreferrer"><TelegramIcon size={15} />{t('tgGroup')}</a>
+            <Link to="/why-print">{t('heroShop')}</Link>
+            <Link to="/rights">{t('rightsLink')}</Link>
+            <span dir="ltr">𝓐𝓫𝓭𝓸 © {new Date().getFullYear()}</span>
+        </footer> : <footer className="mk-foot">
             <div className="mk-foot-top">
                 <div className="mk-foot-brand">
                     <Link to="/" className="mk-mark" aria-label="MedKey"><img className="mk-logo-c" src={logo} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-s" src={logoSand} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-p" src={logoPurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-d" src={logoDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-sd" src={logoSandDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-wp" src={logoWhitePurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /></Link>
@@ -905,7 +678,7 @@ function Shell() {
                     <a className="mk-foot-ic" href="https://t.me/+201508391728" target="_blank" rel="noreferrer" aria-label={t('contactTelegram')}><TelegramIcon /></a>
                 </span>
             </p>
-        </footer>
+        </footer>}
     </div></MotionConfig>;
 }
 

@@ -54,7 +54,7 @@ function useN() {
     return { x, lang };
 }
 const titleIn = (t: string, lang: string) => { const p = t.split(' · '); return lang === 'en' ? (p[1] || p[0]) : p[0]; };
-const whenIn = (iso: string, lang: string) => new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit' });
+const whenIn = (iso: string, lang: string) => new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', { weekday: 'long', hour: 'numeric', minute: '2-digit' });
 
 /* ---------------- this device's notifications ---------------- */
 

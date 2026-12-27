@@ -1,18 +1,19 @@
-import { NotifyButton } from './notify';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { getSb } from './lib';
 import { useI18n } from './i18n';
 import { xlsxBlob, type Cell } from './xlsx';
+import { ExamSheet, TitleParts, countQ, fmtWhen, type Kind, type Pub } from './exam-sheet';
+import { PulseRule, Write } from './ink';
+import { NotifyButton } from './notify';
+import { Arw } from './ui';
 
 /* بلوك الامتحان. The questions and the key stay on the server (/api/exam); this page
    only ever holds the questions the student is answering, in that student's order.
    The runner is calm on purpose: one question at a time, nothing else on screen. */
 
-type Kind = 'mcq' | 'complete' | 'define' | 'reason';
 type Q = { id: string; type: Kind; text: string; marks: number; options?: { id: string; text: string }[] };
-type Pub = { slug: string; title: string; subtitle?: string; duration_min: number; opens_at?: string | null; closes_at?: string | null; state: 'open' | 'soon' | 'closed' | 'hidden'; counts: Record<Kind, number>; max: number; now: number; year?: number | null; ownerTry?: boolean };
 type Result = { status: 'submitted'; end_reason: string | null; score: number | null; max: number; submitted_at: string; review_at?: string | null; held?: boolean; review?: RItem[] };
 type Leave = { at: string; s: number };
 type Active = { status: 'active'; id: string; deadline: string; name: string; email: string; code: string; answers: Record<string, string>; leaves?: Leave[] };
@@ -55,10 +56,11 @@ const T = {
         yourCollege: 'الكلية والجامعة (اختياري)', collegePh: 'مثلاً: طب قصر العيني', letsGo: 'يلا نبدأ',
         reviewShow: 'شوف التصحيح', reviewHide: 'اقفل التصحيح', reviewWait: 'التصحيح هيظهر هنا بعد ما الامتحان يقفل الساعة {t}.',
         reviewWaitExam: 'هتلاقي التصحيح كامل في صفحتك بعد ما الامتحان يقفل الساعة {t}.', reviewHere: 'التصحيح كامل موجود في صفحتك.',
-        yourAns: 'إجابتك', rightAns: 'الإجابة الصح', whyLbl: 'ليه', noAns: 'مجاوبتش', missed: 'النقط اللي فاتتك', modelAns: 'الإجابة النموذجية',
+        yourAns: 'إجابتك', rightAns: 'الإجابة الصح', whyLbl: 'ليه؟', noAns: 'مجاوبتش', missed: 'النقط اللي فاتتك', modelAns: 'الإجابة النموذجية',
         heldNote: 'النتيجة والتصحيح هيتعلنوا هنا بعد ما الدكتور يراجع الإجابات.',
         scoreOut: 'دي درجتك النهائية بعد مراجعة الدكتور.',
-        st_right: 'صح', st_wrong: 'غلط', st_half: 'نص درجة', onlyWrong: 'الغلط بس', showAll: 'الكل', rightN: '{n} صح', wrongN: '{n} غلط',
+        st_right: 'صح', st_wrong: 'غلط', st_half: 'نص درجة', onlyWrong: 'الغلط بس', showAll: 'الكل', rightN: '{n} صح', wrongN: '{n} غلط', qOf: 'سؤال {a} من {b}', mapLbl: 'خريطة الأسئلة', mineRight: 'إجابتك، وهي الصح', nextWrong: 'الغلط اللي بعده', endRv: 'خلصت المراجعة', again: 'من الأول',
+        m_top: 'شغل ممتاز، ورقتك تشرّف.', m_good: 'كويس جدًا، فاضلك حاجات بسيطة.', m_mid: 'عدّيت. راجع الغلط وهتثبّت الباقي.', m_low: 'الامتحان ده كان صعب عليك. ابدأ بالأسئلة الغلط، وكل سؤال معاه السبب.', m_low0: 'الامتحان ده كان صعب عليك. أول ما التصحيح ينزل ابدأ بالأسئلة الغلط.',
         myPage: 'صفحتي', signSubMe: 'صفحتك فيها امتحاناتك ونتايجك. ادخل بحساب جوجل.', editProfile: 'تعديل بياناتي',
         setupTitle: 'أهلاً بيك', setupSub: 'اكتب اسمك واختار سنتك، عشان نوريك امتحانات سنتك ونسجل نتايجك باسمك.', yourYear: 'سنتك الدراسية', saveProfile: 'حفظ',
         dueN: 'امتحانات عليك', takenN: 'امتحانات حليتها', avgN: 'متوسط درجاتك', dueTitle: 'عليك دلوقتي', dueNone: 'مفيش امتحانات مفتوحة عليك دلوقتي.',
@@ -103,10 +105,11 @@ const T = {
         yourCollege: 'Faculty and university (optional)', collegePh: 'e.g. Kasr Al Ainy Medicine', letsGo: 'Let\'s start',
         reviewShow: 'See the answers', reviewHide: 'Hide the answers', reviewWait: 'The answers show here once the exam closes at {t}.',
         reviewWaitExam: 'You\'ll find the full answers on your page once the exam closes at {t}.', reviewHere: 'The full answers are on your page.',
-        yourAns: 'Your answer', rightAns: 'Right answer', whyLbl: 'Why', noAns: 'Not answered', missed: 'Points you missed', modelAns: 'Model answer',
+        yourAns: 'Your answer', rightAns: 'Right answer', whyLbl: 'Why?', noAns: 'Not answered', missed: 'Points you missed', modelAns: 'Model answer',
         heldNote: 'Your result and the answers will be posted here once the doctor reviews them.',
         scoreOut: 'This is your final mark, checked by the doctor.',
-        st_right: 'Right', st_wrong: 'Wrong', st_half: 'Half mark', onlyWrong: 'Wrong only', showAll: 'All', rightN: '{n} right', wrongN: '{n} wrong',
+        st_right: 'Right', st_wrong: 'Wrong', st_half: 'Half mark', onlyWrong: 'Wrong only', showAll: 'All', rightN: '{n} right', wrongN: '{n} wrong', qOf: 'Question {a} of {b}', mapLbl: 'Question map', mineRight: 'Your answer, and it is right', nextWrong: 'Next wrong one', endRv: 'You reviewed them all', again: 'Start over',
+        m_top: 'Excellent work, a paper to be proud of.', m_good: 'Very good, only small gaps left.', m_mid: 'You passed. Go over the wrong ones to fix the rest.', m_low: 'This one was hard for you. Start with the wrong questions: each one shows the reason.', m_low0: 'This one was hard for you. Once the answers are out, start with the wrong questions.',
         myPage: 'My page', signSubMe: 'Your page holds your exams and results. Sign in with Google.', editProfile: 'Edit my details',
         setupTitle: 'Welcome', setupSub: 'Write your name and pick your year, so we show your year\'s exams and record results under your name.', yourYear: 'Your academic year', saveProfile: 'Save',
         dueN: 'exams due', takenN: 'exams taken', avgN: 'your average', dueTitle: 'Due now', dueNone: 'No open exams are due for you right now.',
@@ -148,9 +151,6 @@ async function api(method: 'GET' | 'POST', q: string, body?: unknown, keepalive 
     return j;
 }
 
-const fmtWhen = (iso: string, lang: string) => new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
-const countQ = (c: Record<Kind, number>) => (c.mcq || 0) + (c.complete || 0) + (c.define || 0) + (c.reason || 0);
-
 /* ---------------- /exam ---------------- */
 type Profile = { name: string; year: number | null; college?: string | null };
 type Cert = { slug: string; title: string; name: string; score: number; max: number; kind: 'excellence' | 'appreciation'; url: string; preview?: string | null; download: string | null; hidden: boolean; file?: string };
@@ -169,55 +169,20 @@ function useMe(email: string | null, ready: boolean) {
 function YearTabsX({ y, setY }: { y: number; setY: (n: number) => void }) {
     const { d } = useI18n();
     const { x } = useT();
-    return <div className="mk-exam-years" role="tablist">
-        {[1, 2, 3, 4, 5].map(n => <button key={n} type="button" role="tab" aria-selected={y === n} className={y === n ? 'is-on' : ''} onClick={() => setY(n)}>{x('yearN', { y: d.yearName[n] })}</button>)}
+    return <div className="mk-yrs" role="group" aria-label={x('yourYear')}>
+        {[1, 2, 3, 4, 5].map(n => <button key={n} type="button" aria-pressed={y === n} onClick={() => setY(n)}>{d.yearName[n]}</button>)}
     </div>;
 }
 
 
-/* "امتحان الباثولوجي · General Pathology Exam": the main title in the page's language, the other as a small line under it. */
-function TitleParts({ t, as: H = 'h2' }: { t: string; as?: 'h1' | 'h2' }) {
-    const { lang } = useT();
-    const parts = String(t || '').split(/\s+·\s+/);
-    if (parts.length < 2) return <H>{t}</H>;
-    const isAr = (z: string) => /[\u0600-\u06FF]/.test(z);
-    const main = parts.find(z => (lang === 'en') !== isAr(z)) || parts[0];
-    const rest = parts.filter(z => z !== main).join(' · ');
-    return <div className="mk-title-pair"><H>{main}</H><small dir="auto">{rest}</small></div>;
-}
-
-/* Cards that look like the exams while they load, so the page never looks empty. */
+/* A blank sheet while the exams load, so the page never looks empty. */
 function ExamSkeleton({ n = 2 }: { n?: number }) {
-    return <div className="mk-exam-list" aria-busy="true" aria-label="loading">{Array.from({ length: n }, (_, i) => <div key={i} className="mk-exam-item mk-skel">
-        <i className="mk-skel-l is-t" /><i className="mk-skel-l is-s" /><div className="mk-skel-row"><i /><i /><i /></div><i className="mk-skel-b" />
-    </div>)}</div>;
+    return <div aria-busy="true" aria-label="loading">{Array.from({ length: n }, (_, i) => <div key={i} className="mk-sheet mk-skel"><div className="mk-sheet-in"><div className="mk-sheet-bub" aria-hidden="true">{Array.from({ length: 9 }, (_, r) => <span key={r}><i /><i /><i /><i /></span>)}</div>
+        <div className="mk-sheet-tx"><i className="mk-skel-l is-t" /><i className="mk-skel-l is-s" /><i className="mk-skel-b" /></div></div></div>)}</div>;
 }
+const doneOf = (r?: MyResult) => (r ? { score: r.score, max: r.max || 0 } : undefined);
 
-function ExamRow({ e, done, owner }: { e: Pub; done?: MyResult; owner: boolean }) {
-    const { x, lang } = useT();
-    return <div className="mk-exam-item">
-        <div className="mk-exam-item-h">
-            <TitleParts t={e.title} />
-            {done ? <span className="mk-exam-state is-done">{x('taken')}</span>
-                : <span className={`mk-exam-state is-${e.state}`}>{e.state === 'open' ? x('open') : e.state === 'soon' ? x('soon') : x('closed')}</span>}
-        </div>
-        {e.subtitle && <p className="mk-exam-sub" dir="auto">{e.subtitle}</p>}
-        <ul className="mk-exam-facts">
-            <li><b>{e.duration_min}</b> {x('min')}</li>
-            <li><b>{countQ(e.counts)}</b> {x('q')}</li>
-            <li><b>{e.max}</b> {x('marks')}</li>
-            {done && done.score !== null && <li className="is-score"><b dir="ltr">{done.score} / {done.max}</b> {x('yourMark')}</li>}
-        </ul>
-        {e.state === 'soon' && e.opens_at && <p className="mk-exam-sub">{x('soonAt', { t: fmtWhen(e.opens_at, lang) })}</p>}
-        <div className="mk-exam-actions">
-            <Link className={`mk-btn ${done ? 'mk-btn-add' : 'mk-btn-note'}`} to={`/exam/${e.slug}`}>{done ? x('seeResult') : x('enter')}</Link>
-            {owner && <Link className="mk-btn mk-btn-add" to={`/owner/exam/${e.slug}`}>{x('results')}</Link>}
-        </div>
-    </div>;
-}
-
-
-const atTime = (iso: string | null | undefined, lang: string) => iso ? new Date(iso).toLocaleTimeString(lang === 'en' ? 'en-GB' : 'ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '';
+const atTime = (iso: string | null | undefined, lang: string) => iso ? new Date(iso).toLocaleTimeString(lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '';
 
 /* ---------------- first visit: who are you ---------------- */
 function Welcome({ init, onSaved, onCancel }: { init: { name: string; year: number | null; college?: string | null }; onSaved: (p: Profile) => void; onCancel?: () => void }) {
@@ -257,38 +222,67 @@ function Welcome({ init, onSaved, onCancel }: { init: { name: string; year: numb
 }
 
 /* ---------------- the review, on the student's page ---------------- */
+/* One question at a time, marked with a pen: a green circle round the right answer, a red cross
+   on a wrong one, the reason under it. The bubbles on top are the whole paper at a glance. */
+const Ring = () => <svg className="mk-pen is-ring" viewBox="0 0 44 44" aria-hidden="true"><path pathLength={1} d="M31 5 C18 -1 4 8 4 22 C4 36 16 42 27 40 C39 37 43 25 39 15 C35 5 24 2 14 6" /></svg>;
+const Cross = () => <svg className="mk-pen is-cross" viewBox="0 0 44 44" aria-hidden="true"><path pathLength={1} d="M8 9 L36 37" /><path pathLength={1} d="M37 7 L7 38" /></svg>;
+
 function Review({ items }: { items: RItem[] }) {
     const { x } = useT();
-    const [wrongOnly, setWrongOnly] = useState(false);
-    const right = items.filter(i => i.state === 'right').length;
-    const shown = wrongOnly ? items.filter(i => i.state !== 'right') : items;
+    const wrong = items.filter(i => i.state !== 'right').length;
+    const [wrongOnly, setWrongOnly] = useState(wrong > 0);
+    const [at, setAt] = useState(() => Math.max(0, items.findIndex(i => i.state !== 'right')));
+    const q = useRef<HTMLElement>(null);
+    const set = items.map((_, i) => i).filter(i => !wrongOnly || items[i].state !== 'right');
+    const pos = set.indexOf(at), it = items[at];
+    const go = (i: number) => {
+        setAt(i);
+        requestAnimationFrame(() => { const el = q.current; if (el && (el.getBoundingClientRect().top < 80 || el.getBoundingClientRect().top > innerHeight * .7)) el.scrollIntoView({ block: 'start' }); });
+    };
+    const filter = (w: boolean) => { setWrongOnly(w); if (w && it.state === 'right') setAt(items.findIndex(i => i.state !== 'right')); };
+    if (!it) return null;
     return <div className="mk-rv">
-        <div className="mk-rv-bar">
-            <span className="mk-rv-count"><i className="is-right">{x('rightN', { n: right })}</i><i className="is-wrong">{x('wrongN', { n: items.length - right })}</i></span>
-            <span className="mk-rv-filter">
-                <button type="button" className={!wrongOnly ? 'is-on' : ''} onClick={() => setWrongOnly(false)}>{x('showAll')}</button>
-                <button type="button" className={wrongOnly ? 'is-on' : ''} onClick={() => setWrongOnly(true)}>{x('onlyWrong')}</button>
-            </span>
+        <div className="mk-rv-filter" role="group">
+            {wrong > 0 && <button type="button" className="is-wrong" aria-pressed={wrongOnly} onClick={() => filter(true)}>{x('onlyWrong')} <small>{wrong}</small></button>}
+            <button type="button" aria-pressed={!wrongOnly} onClick={() => filter(false)}>{x('showAll')} <small>{items.length}</small></button>
         </div>
-        {shown.map(it => <article key={it.n} className={'mk-rv-q is-' + it.state}>
-            <header><b dir="ltr">{it.n}</b><span className="mk-rv-st">{x(('st_' + it.state) as Key)}</span><span className="mk-rv-m" dir="ltr">{it.got} / {it.max}</span></header>
-            <p className="mk-rv-text" dir="ltr">{it.text}</p>
+        <ol className="mk-rv-map" dir="ltr" aria-label={x('mapLbl')}>{items.map((r, i) => <li key={r.n}>
+            <button type="button" className={'is-' + r.state} aria-current={i === at ? 'true' : undefined} aria-label={`${r.n}, ${x(('st_' + r.state) as Key)}`} onClick={() => { if (wrongOnly && r.state === 'right') setWrongOnly(false); go(i); }}>{r.n}</button>
+        </li>)}</ol>
+        <div className="mk-rv-one"><article key={at} ref={q} className={'mk-rv-q is-' + it.state} aria-live="polite">
+            <header><b>{x('qOf', { a: it.n, b: items.length })}</b><span className="mk-rv-st">{x(('st_' + it.state) as Key)}</span><span className="mk-rv-m" dir="ltr">{it.got} / {it.max}</span></header>
+            <div dir={/[\u0600-\u06FF]/.test(it.text) ? 'rtl' : 'ltr'}>
+            <p className="mk-rv-text" dir="auto">{it.text}</p>
             {it.type === 'mcq' ? <>
-                <ul className="mk-rv-opts" dir="ltr">{(it.options || []).map(o => {
+                <ul className="mk-rv-opts">{(it.options || []).map(o => {
                     const isAns = o.id === it.answer, mine = o.id === it.your;
-                    return <li key={o.id} className={isAns ? 'is-ans' : mine ? 'is-mine' : ''}><span>{o.id})</span> {o.text}{mine && <em>{x('yourAns')}</em>}</li>;
+                    return <li key={o.id} className={isAns ? 'is-ans' : mine ? 'is-mine' : ''}>
+                        <span className="mk-rv-l">{o.id}{isAns ? <Ring /> : mine ? <Cross /> : null}</span>
+                        <span><bdi>{o.text}</bdi>{(isAns || mine) && <em>{isAns ? (mine ? x('mineRight') : x('rightAns')) : x('yourAns')}</em>}</span>
+                    </li>;
                 })}</ul>
                 {!it.your && <p className="mk-rv-none">{x('noAns')}</p>}
-                {it.state !== 'right' && it.why && <p className="mk-rv-why"><b>{x('whyLbl')}:</b> <span dir="ltr">{it.why}</span></p>}
-            </> : <>
-                <div className="mk-rv-your"><b>{x('yourAns')}:</b> {it.your ? <span dir="auto">{it.your}</span> : <span className="mk-rv-none">{x('noAns')}</span>}</div>
-                {it.state !== 'right' && <>
-                    {it.missed && it.missed.length > 0 && <div className="mk-rv-why"><b>{x('missed')}:</b><ul dir="ltr">{it.missed.map((m, j) => <li key={j}>{m}</li>)}</ul></div>}
-                    {it.model && <p className="mk-rv-model"><b>{it.type === 'complete' ? x('rightAns') : x('modelAns')}:</b> <span dir="ltr">{it.model}</span></p>}
-                </>}
-            </>}
-        </article>)}
+                {it.why && <p className="mk-fx-why"><b>{x('whyLbl')}</b><span dir="auto">{it.why}</span></p>}
+            </> : <div className="mk-rv-w">
+                <p className="mk-rv-your"><small>{x('yourAns')}</small>{it.your ? <span dir="auto">{it.your}</span> : <span className="mk-rv-none">{x('noAns')}</span>}</p>
+                {it.state !== 'right' && it.model && <p className="mk-rv-model"><small>{it.type === 'complete' ? x('rightAns') : x('modelAns')}</small><span dir="auto">{it.model}</span></p>}
+                {it.state !== 'right' && it.missed && it.missed.length > 0 && <div className="mk-rv-miss"><small>{x('missed')}</small><ul dir="auto">{it.missed.map((m, j) => <li key={j}>{m}</li>)}</ul></div>}
+            </div>}
+            </div>
+        </article>
+        <div className="mk-rv-nav">
+            <button type="button" className="mk-btn mk-btn-add" disabled={pos <= 0} onClick={() => go(set[pos - 1])}>{x('prev')}</button>
+            <span dir="ltr">{pos + 1} / {set.length}</span>
+            {pos < set.length - 1
+                ? <button type="button" className="mk-btn mk-btn-note" onClick={() => go(set[pos + 1])}>{wrongOnly ? x('nextWrong') : x('next')}</button>
+                : <button type="button" className="mk-btn mk-btn-add" disabled={set.length < 2} onClick={() => go(set[0])}>{x('again')}</button>}
+        </div></div>
     </div>;
+}
+
+/* The mark as a doctor leaves it on the paper: red pen, with a ring round it. */
+function PenMark({ score, max }: { score: number; max: number }) {
+    return <p className="mk-pm" dir="ltr"><b>{score}</b><i>{max}</i><svg viewBox="0 0 200 180" preserveAspectRatio="none" aria-hidden="true"><path pathLength={1} d="M150 20 C92 -8 14 26 12 92 C10 152 78 176 128 164 C182 150 202 96 180 54 C160 16 96 4 52 26" /></svg></p>;
 }
 
 /* Wraps a JPEG certificate in a one-page PDF in the browser, for certificates stored as a picture. */
@@ -339,16 +333,16 @@ function CertCard({ c }: { c: Cert }) {
 export function MyResultRow({ r, cert }: { r: MyResult; cert?: Cert }) {
     const { x, lang } = useT();
     const [open, setOpen] = useState(false);
-    return <div className="mk-me-res-w">
-        <div className="mk-me-res">
-            <span><b>{r.title}</b><small>{new Date(r.submitted_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>
-            <span className="mk-me-res-s" dir="ltr">{r.score === null ? '—' : `${r.score} / ${r.max}`}</span>
+    return <div className={`mk-res-row${open ? ' is-open' : ''}`}>
+        <div className="mk-res-h">
+            <div><TitleParts t={r.title} as="h3" /><time dateTime={r.submitted_at}>{new Date(r.submitted_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' })}</time></div>
+            {r.score !== null && r.max && <PenMark score={r.score} max={r.max} />}
         </div>
+        {r.review && r.review.length > 0
+            ? <button type="button" className={`mk-btn ${open ? 'mk-btn-add' : 'mk-btn-note'}`} onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? x('reviewHide') : x('reviewShow')}</button>
+            : <p className="mk-exam-sub">{r.held && r.score !== null ? x('scoreOut') : r.held || !r.review_at ? x('heldNote') : x('reviewWait', { t: atTime(r.review_at, lang) })}</p>}
+        {open && r.review && <Review items={r.review} />}
         {cert && <CertCard c={cert} />}
-        {r.review ? <>
-            <button type="button" className="mk-pill mk-pill-ghost mk-rv-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? x('reviewHide') : x('reviewShow')}</button>
-            {open && <Review items={r.review} />}
-        </> : <p className="mk-exam-sub mk-rv-wait">{r.held && r.score !== null ? x('scoreOut') : r.held || !r.review_at ? x('heldNote') : x('reviewWait', { t: atTime(r.review_at, lang) })}</p>}
     </div>;
 }
 
@@ -362,17 +356,22 @@ export function ExamHub({ owner, email, ready }: { owner: boolean; email: string
     useEffect(load, [load]);
     useEffect(() => { if (!y && me?.profile?.year) setY(me.profile.year); }, [me, y]);
     const year = y || 1;
-    const shown = (list || []).filter(e => !e.year || e.year === year);
+    const order = { open: 0, soon: 1, closed: 2, hidden: 3 };
+    const shown = (list || []).filter(e => !e.year || e.year === year).sort((a, b) => order[a.state] - order[b.state]);
     const doneBy = new Map((me?.results || []).filter(r => r.status === 'submitted').map(r => [r.slug, r]));
     if (me && !me.profile?.year) return <Welcome init={{ name: me.profile?.name || me.me.google_name || '', year: null }} onSaved={p => { setMe(m => m && { ...m, profile: p }); if (p.year) setY(p.year); }} />;
     return <>
-        <section className="mk-hero mk-hero-s"><h1>{x('block')}</h1><p>{x('blockSub')}</p><NotifyButton /></section>
-        {email && <Link to="/me" className="mk-exam-mine">{x('myPage')}<span className="mk-arw" aria-hidden="true" /></Link>}
+        <section className="mk-yhead is-hub">
+            <Write as="h1">{x('block')}</Write>
+            <PulseRule />
+            <p className="mk-exam-sub">{x('blockSub')}</p>
+            <div className="mk-ysec-acts"><NotifyButton />{email && <Link to="/me" className="mk-go">{x('myPage')}<Arw size={18} /></Link>}</div>
+        </section>
         <YearTabsX y={year} setY={setY} />
         {err && <p className="mk-empty" role="alert">{x('err')} <button type="button" className="mk-linkbtn" onClick={load}>{x('retry')}</button></p>}
         {!list && !err && <ExamSkeleton />}
         {list && !shown.length && <p className="mk-empty">{x('noneYear')}</p>}
-        <div className="mk-exam-list">{shown.map(e => <ExamRow key={e.slug} e={e} done={doneBy.get(e.slug)} owner={owner} />)}</div>
+        {shown.map(e => <ExamSheet key={e.slug} e={e} done={doneOf(doneBy.get(e.slug))} owner={owner} />)}
     </>;
 }
 
@@ -403,30 +402,29 @@ export function StudentHome({ email, ready }: { email: string | null; ready: boo
         <div className="mk-me-head">
             <span className="mk-me-av" aria-hidden="true">{(me.profile?.name || me.me.email).trim().charAt(0).toUpperCase()}</span>
             <div>
-                <p className="mk-kick">{x('myPage')}</p>
                 <h1>{me.profile?.name || me.me.google_name || me.me.email}</h1>
-                <p className="mk-exam-sub">{yr ? x('yearN', { y: d.yearName[yr] }) : ''}{me.profile?.college ? ' · ' + me.profile.college : ''}{yr ? ' · ' : ''}<span dir="ltr">{me.me.email}</span></p>
+                <p className="mk-exam-sub">{yr > 0 && <span>{x('yearN', { y: d.yearName[yr] })}</span>}{me.profile?.college && <bdi>{me.profile.college}</bdi>}<span dir="ltr">{me.me.email}</span></p>
             </div>
             {!setup && <button type="button" className="mk-pill mk-pill-ghost" onClick={() => setEdit(true)}>{x('editProfile')}</button>}
         </div>
         {!setup && <>
-            <div className="mk-exam-stats">
-                <div><b>{due.length}</b><span>{x('dueN')}</span></div>
-                <div><b>{results.length}</b><span>{x('takenN')}</span></div>
-                <div><b dir="ltr">{avg === null ? '—' : avg + '%'}</b><span>{x('avgN')}</span></div>
-            </div>
-            <h2 className="mk-me-h">{x('dueTitle')}</h2>
-            {due.length ? <div className="mk-exam-list">{due.map(e => <ExamRow key={e.slug} e={e} owner={me.owner} />)}</div> : <p className="mk-empty mk-me-empty">{x('dueNone')}</p>}
+            <dl className="mk-me-sum">
+                <div><dd>{due.length}</dd><dt>{x('dueN')}</dt></div>
+                <div><dd>{results.length}</dd><dt>{x('takenN')}</dt></div>
+                {avg !== null && <div><dd dir="ltr">{avg}%</dd><dt>{x('avgN')}</dt></div>}
+            </dl>
+            <Write as="h2">{x('dueTitle')}</Write>
+            {due.length ? due.map(e => <ExamSheet key={e.slug} e={e} owner={me.owner} as="h3" />) : <p className="mk-exam-sub">{x('dueNone')}</p>}
             {soon.length > 0 && <>
-                <h2 className="mk-me-h">{x('soonTitle')}</h2>
-                <div className="mk-exam-list">{soon.map(e => <ExamRow key={e.slug} e={e} owner={me.owner} />)}</div>
+                <Write as="h2">{x('soonTitle')}</Write>
+                {soon.map(e => <ExamSheet key={e.slug} e={e} owner={me.owner} as="h3" />)}
             </>}
-            <h2 className="mk-me-h">{x('myResults')}</h2>
+            <Write as="h2">{x('myResults')}</Write>
             {results.length ? <div className="mk-me-results">
                 {results.map(r => <MyResultRow key={r.slug} r={r} cert={(me.certificates || []).find(c => c.slug === r.slug)} />)}
-            </div> : <p className="mk-empty mk-me-empty">{x('noResults')}</p>}
+            </div> : <p className="mk-exam-sub">{x('noResults')}</p>}
             {(me.certificates || []).filter(c => !results.some(r => r.slug === c.slug)).map(c => <CertCard key={c.slug} c={c} />)}
-            <p className="mk-me-more"><Link to="/exam">{x('allExams')}</Link></p>
+            <p className="mk-ysec-acts"><Link className="mk-go" to="/exam">{x('allExams')}<Arw size={18} /></Link></p>
         </>}
     </section>;
 }
@@ -478,14 +476,7 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
     if (run) return <Runner slug={slug} att={run.att} qs={run.qs} skew={run.skew} k={run.k} onDone={r => { setRun(null); setRes(r); leaveFull(); }} />;
     if (res) return <ResultView r={res} title={info?.exam?.title} />;
     if (!email || !info?.signed) return <section className="mk-auth mk-exam-intro">
-        {info?.exam && <div className="mk-exam-item mk-exam-peek">
-            <div className="mk-exam-item-h"><TitleParts t={info.exam.title} /><span className={`mk-exam-state is-${info.exam.state}`}>{info.exam.state === 'open' ? x('open') : info.exam.state === 'soon' ? x('soon') : x('closed')}</span></div>
-            <ul className="mk-exam-facts">
-                <li><b>{info.exam.duration_min}</b> {x('min')}</li>
-                <li><b>{countQ(info.exam.counts)}</b> {x('q')}</li>
-                <li><b>{info.exam.max}</b> {x('marks')}</li>
-            </ul>
-        </div>}
+        {info?.exam && <ExamSheet e={info.exam} plain />}
         <h1>{x('signTitle')}</h1><p className="mk-auth-s">{x('signSub')}</p>
         <ol className="mk-steps" aria-label={x('howTitle')}>
             <li><i>1</i><span>{x('how1')}</span></li>
@@ -498,18 +489,10 @@ export function ExamPage({ email, ready }: { email: string | null; ready: boolea
         onSaved={p => { setInfo((i: any) => ({ ...i, me: { ...i.me, name: p.name, year: p.year } })); setName(p.name || ''); }} />;
     const e: Pub = info.exam;
     return <section className="mk-exam-intro">
-        <p className="mk-kick">{x('block')}</p>
-        <TitleParts t={e.title} as="h1" />
-        {e.subtitle && <p className="mk-exam-sub" dir="auto">{e.subtitle}</p>}
-        <ul className="mk-exam-facts">
-            <li><b>{e.duration_min}</b> {x('min')}</li>
-            <li><b>{countQ(e.counts)}</b> {x('q')}</li>
-            <li><b>{e.max}</b> {x('marks')}</li>
-        </ul>
+        <ExamSheet e={e} as="h1" plain />
         <div className="mk-exam-mix">
             {(['mcq', 'complete', 'define', 'reason'] as Kind[]).filter(k => e.counts[k]).map(k => <span key={k}>{x(k)} <b>{e.counts[k]}</b></span>)}
         </div>
-        {e.state === 'soon' && <p className="mk-exam-note">{e.opens_at ? x('soonAt', { t: fmtWhen(e.opens_at, lang) }) : x('soon')}</p>}
         {e.state === 'closed' && <p className="mk-exam-note">{x('closedNow')}</p>}
         {e.ownerTry && <p className="mk-exam-note">{lang === 'en' ? 'Owner preview: the exam is not open to students yet. Your try is timed like a student\'s, and you can clear it afterwards from the results page with "Allow another attempt".' : 'معاينة الأدمن: الامتحان لسه مش مفتوح للطلاب. تجربتك بتتحسب زي الطالب، وتقدر تمسحها بعدين من صفحة النتايج بزرار "السماح بدخول تاني".'}</p>}
         {e.state === 'open' && <>
@@ -546,19 +529,26 @@ export function nameOk(v: string) { const n = v.replace(/\s+/g, ' ').trim(); con
 
 function leaveFull() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* nothing to leave */ } }
 
+/* The paper handed back: title, the mark in red pen, one line on where to start, then the questions. */
 function ResultView({ r, title }: { r: Result; title?: string }) {
     const { x, lang } = useT();
     const why = ('why_' + (r.end_reason || 'submit')) as Key;
     const pct = r.score !== null && r.max ? Math.round((r.score / r.max) * 100) : null;
-    return <section className="mk-exam-intro mk-exam-done">
-        <span className="mk-exam-tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
-        <h1>{x('done')}</h1>
-        {title && <p className="mk-exam-sub">{title}</p>}
-        {r.score !== null && <div className="mk-exam-score"><span>{x('score')}</span><b dir="ltr">{r.score} / {r.max}</b>{pct !== null && <i dir="ltr">{pct}%</i>}</div>}
-        <p className="mk-exam-note">{x(why in T.ar ? why : 'why_submit')}</p>
-        {!r.held && <p className="mk-exam-sub">{x('after')}</p>}
-        <p className="mk-exam-note mk-rv-note">{r.held && r.score !== null ? x('scoreOut') : r.held ? x('heldNote') : r.review_at && Date.parse(r.review_at) > Date.now() ? x('reviewWaitExam', { t: atTime(r.review_at, lang) }) : x('reviewHere')}</p>
-        {r.review && r.review.length > 0 && <div className="mk-exam-review-now"><Review items={r.review} /></div>}
+    const rv = r.review && r.review.length > 0 ? r.review : null;
+    const msg = pct === null ? null : pct >= 85 ? 'm_top' : pct >= 65 ? 'm_good' : pct >= 50 ? 'm_mid' : rv ? 'm_low' : 'm_low0';
+    return <section className="mk-res">
+        <div className="mk-paper">
+            <header>
+                <div>
+                    {title ? <TitleParts t={title} as="h1" /> : <h1>{x('done')}</h1>}
+                    <p>{title && <><b>{x('done')}</b>. </>}{x(why in T.ar ? why : 'why_submit')}</p>
+                </div>
+                {r.score !== null && <><span className="mk-sr">{x('score')}</span><PenMark score={r.score} max={r.max} /></>}
+            </header>
+            {msg && <Write as="p" className="mk-res-msg" delay={.7} speed={1.4}>{x(msg)}</Write>}
+            <p className="mk-res-note">{r.held && r.score !== null ? x('scoreOut') : r.held ? x('heldNote') : rv ? x('after') : <>{r.review_at && Date.parse(r.review_at) > Date.now() ? x('reviewWaitExam', { t: atTime(r.review_at, lang) }) : x('reviewHere')} {x('after')}</>}</p>
+            {rv && <Review items={rv} />}
+        </div>
         <div className="mk-exam-actions">
             <Link className="mk-btn mk-btn-note" to="/me">{x('myPage')}</Link>
             <Link className="mk-btn mk-btn-add" to="/">{x('home')}</Link>

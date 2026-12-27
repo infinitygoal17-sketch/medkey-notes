@@ -1356,32 +1356,11 @@ html[lang='ar'] .mk-ord-kind { font-size: 12px; }
 }
 
 /* ---------- exam block ---------- */
-.mk-exam-card {
-    margin: 22px 0 0; display: flex; align-items: center; gap: 14px; padding: 18px 20px;
-    background: var(--acc-soft); border: 1px solid color-mix(in srgb, var(--acc) 22%, var(--line)); border-radius: var(--radius);
-    transition: transform .18s, box-shadow .18s;
-}
-.mk-exam-card:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -22px color-mix(in srgb, var(--acc) 60%, #000); }
 .mk-exam-ic { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--acc-btn); }
 .mk-exam-ic svg { width: 24px; height: 24px; fill: none; stroke: var(--acc-btn-ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.mk-exam-card-t { display: grid; gap: 3px; flex: 1; min-width: 0; }
-.mk-exam-card-t b { font-size: 19px; color: var(--ink); }
-.mk-exam-card-t small { color: var(--mute); font-size: 14px; line-height: 1.5; }
-html[lang='ar'] .mk-exam-card-t b { font-family: 'Palestine', 'IBM Plex Sans Arabic', sans-serif; font-weight: 400; font-size: 22px; }
-.mk-exam-card .mk-arw { color: var(--acc-text); }
-html[dir='rtl'] .mk-exam-card .mk-arw, [dir='rtl'] .mk-exam-card .mk-arw { transform: scaleX(-1); }
-
-.mk-exam-list { display: grid; gap: 14px; margin-top: 8px; }
-.mk-exam-item { padding: 22px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 10px; }
-.mk-exam-item-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.mk-exam-item h2, .mk-exam-intro h1, .mk-exam-admin h1 { margin: 0; font-size: 26px; line-height: 1.3; }
-html[lang='ar'] .mk-exam-item h2, html[lang='ar'] .mk-exam-intro h1, html[lang='ar'] .mk-exam-admin h1 { font-family: 'Palestine', 'IBM Plex Sans Arabic', sans-serif; font-weight: 400; font-size: 30px; }
-.mk-exam-state { font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--mute); white-space: nowrap; }
-.mk-exam-state.is-open { background: var(--acc-btn); color: var(--acc-btn-ink); border-color: transparent; }
+.mk-exam-intro h1, .mk-exam-admin h1 { margin: 0; font-size: 26px; line-height: 1.3; }
+html[lang='ar'] .mk-exam-intro h1, html[lang='ar'] .mk-exam-admin h1 { font-family: 'Palestine', 'IBM Plex Sans Arabic', sans-serif; font-weight: 400; font-size: 30px; }
 .mk-exam-sub { margin: 0; color: var(--mute); line-height: 1.7; }
-.mk-exam-facts { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.mk-exam-facts li { padding: 8px 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); color: var(--mute); font-size: 14px; }
-.mk-exam-facts b { color: var(--ink); font-size: 17px; margin-inline-end: 3px; }
 .mk-exam-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 
 .mk-exam-intro { max-width: 620px; margin: 26px auto 0; display: grid; gap: 14px; }
@@ -1400,14 +1379,6 @@ html[lang='ar'] .mk-exam-rules h2 { font-weight: 600; }
 .mk-exam-go { min-height: 56px; font-size: 18px; }
 .mk-exam-go:disabled { opacity: .55; cursor: default; }
 .mk-exam-note { margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--acc-soft); color: var(--ink); line-height: 1.7; }
-
-.mk-exam-done { justify-items: center; text-align: center; }
-.mk-exam-tick { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--acc-soft); }
-.mk-exam-tick svg { width: 36px; height: 36px; fill: none; stroke: var(--acc-text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.mk-exam-score { display: grid; gap: 4px; justify-items: center; padding: 18px 28px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
-.mk-exam-score span { color: var(--mute); font-size: 14px; }
-.mk-exam-score b { font-size: 40px; color: var(--ink); letter-spacing: -.02em; }
-.mk-exam-score i { font-style: normal; color: var(--acc-text); font-weight: 600; }
 
 /* The runner covers the whole site: quiet, one question at a time. */
 html.mk-exam-on, html.mk-exam-on body { overflow: hidden; }
@@ -1516,11 +1487,6 @@ html[dir='rtl'] .mk-run-bar i, .mk-run[dir='rtl'] .mk-run-bar i { margin-inline-
 .mk-exam-years button { font: inherit; font-size: 15px; min-height: 42px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .mk-exam-years button:hover { border-color: var(--ink); }
 .mk-exam-years button.is-on { background: var(--acc-btn); border-color: var(--acc-btn); color: var(--acc-btn-ink); }
-.mk-exam-state.is-done { background: var(--acc-soft); color: var(--acc-text); border-color: transparent; }
-.mk-exam-facts li.is-score { background: var(--acc-soft); border-color: transparent; color: var(--acc-text); }
-.mk-exam-facts li.is-score b { color: var(--acc-text); }
-.mk-exam-mine { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--acc-text); font-weight: 600; }
-[dir='rtl'] .mk-exam-mine .mk-arw, [dir='rtl'] .mk-me-more .mk-arw { transform: scaleX(-1); }
 .mk-me { display: grid; gap: 16px; margin-top: 24px; }
 .mk-me-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .mk-me-head > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
@@ -1529,17 +1495,10 @@ html[lang='ar'] .mk-me-head h1 { font-family: 'Palestine', 'IBM Plex Sans Arabic
 .mk-me-head .mk-kick { margin: 0; color: var(--acc-text); font-weight: 600; font-size: 14px; }
 .mk-me-av { flex: none; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--acc-btn); color: var(--acc-btn-ink); font-size: 26px; font-weight: 700; }
 .mk-me-form { display: grid; gap: 14px; }
-.mk-me-years { margin: 0; }
 .mk-me-h { margin: 10px 0 0; font-size: 20px; }
 html[lang='ar'] .mk-me-h { font-weight: 600; }
 .mk-me-empty { margin: 0; padding: 18px; border: 1px dashed var(--line); border-radius: var(--radius); text-align: center; }
 .mk-me-results { display: grid; gap: 8px; }
-.mk-me-res { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
-.mk-me-res > span:first-child { display: grid; flex: 1; min-width: 0; gap: 2px; }
-.mk-me-res small { color: var(--mute); font-size: 13px; }
-.mk-me-res-s { font-weight: 700; font-size: 18px; color: var(--acc-text); }
-.mk-me-more { margin: 4px 0 0; }
-.mk-me-more a { color: var(--acc-text); font-weight: 600; }
 @media (max-width: 560px) { .mk-exam-stats { grid-template-columns: 1fr 1fr 1fr; } .mk-exam-stats b { font-size: 20px; } }
 
 /* exams panel on the owner dashboard */
@@ -1568,43 +1527,6 @@ html[lang='ar'] .mk-me-h { font-weight: 600; }
 .mk-welcome { max-width: 620px; }
 .mk-welcome .mk-exam-name { display: grid; gap: 8px; }
 .mk-exam-err { color: var(--danger); margin: 0; }
-.mk-me-res-w { display: grid; gap: 10px; padding-bottom: 6px; }
-.mk-rv-toggle { justify-self: start; }
-.mk-rv-wait { margin: 0 4px; font-size: 14px; }
-.mk-rv-note { margin-top: 4px; }
-.mk-rv { display: grid; gap: 12px; min-width: 0; }
-.mk-rv-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
-.mk-rv-count { display: flex; gap: 8px; }
-.mk-rv-count i { font-style: normal; font-weight: 700; font-size: 14px; padding: 4px 12px; border-radius: 999px; }
-.mk-rv-count .is-right { background: color-mix(in srgb, #1f9d63 14%, transparent); color: #17814f; }
-.mk-rv-count .is-wrong { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
-.mk-rv-filter { display: flex; gap: 6px; }
-.mk-rv-filter button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer; }
-.mk-rv-filter button.is-on { background: var(--acc-soft); border-color: var(--acc); color: var(--acc-text); font-weight: 600; }
-.mk-rv-q { border: 1px solid var(--line); border-inline-start: 4px solid var(--line); border-radius: 14px; background: var(--card); padding: 14px 16px; display: grid; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
-.mk-rv-q.is-right { border-inline-start-color: #1f9d63; }
-.mk-rv-q.is-half { border-inline-start-color: #d39a1c; }
-.mk-rv-q.is-wrong { border-inline-start-color: var(--danger); }
-.mk-rv-q header { display: flex; align-items: center; gap: 10px; }
-.mk-rv-q header b { min-width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line); font-size: 13px; }
-.mk-rv-st { font-weight: 700; font-size: 14px; }
-.mk-rv-q.is-right .mk-rv-st { color: #17814f; }
-.mk-rv-q.is-half .mk-rv-st { color: #a87510; }
-.mk-rv-q.is-wrong .mk-rv-st { color: var(--danger); }
-.mk-rv-m { margin-inline-start: auto; color: var(--mute); font-size: 13px; }
-.mk-rv-text { margin: 0; font-weight: 600; text-align: left; }
-.mk-rv-opts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; text-align: left; }
-.mk-rv-opts li { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
-.mk-rv-opts li span { color: var(--mute); }
-.mk-rv-opts li em { font-style: normal; font-size: 12px; font-weight: 700; margin-left: auto; color: var(--mute); }
-.mk-rv-opts li.is-ans { border-color: #1f9d63; background: color-mix(in srgb, #1f9d63 10%, var(--bg)); }
-.mk-rv-opts li.is-mine { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--bg)); }
-.mk-rv-opts li.is-mine em { color: var(--danger); }
-.mk-rv-opts li.is-ans em { color: #17814f; }
-.mk-rv-why, .mk-rv-model, .mk-rv-your { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px dashed var(--line); line-height: 1.6; }
-.mk-rv-why ul { margin: 6px 0 0; padding-left: 20px; text-align: left; }
-.mk-rv-none { color: var(--mute); font-style: italic; margin: 0; }
-@media (max-width: 560px) { .mk-rv-q { padding: 12px; } .mk-rv-filter button { padding: 6px 10px; } }
 
 /* Certificates corner on the student's page: same look as the congratulation email */
 .mk-cert { --cert-navy: #16233f; --cert-gold: #b8954a; border-radius: 16px; overflow: hidden; background: var(--card); border: 1px solid var(--line); box-shadow: 0 1px 0 rgba(22,35,63,.04), 0 18px 40px -24px rgba(22,35,63,.45); }
@@ -1633,7 +1555,6 @@ html[lang='ar'] .mk-me-h { font-weight: 600; }
 .mk-title-pair { display: grid; gap: 2px; min-width: 0; }
 .mk-title-pair small { font-size: 14px; color: var(--mute); font-family: 'Inter', system-ui, sans-serif; line-height: 1.4; }
 /* Exam card shown above the sign-in button */
-.mk-exam-peek { margin: 0 0 24px; }
 /* Loading cards */
 .mk-skel { pointer-events: none; }
 .mk-skel i { display: block; border-radius: 10px; background-color: rgba(120, 130, 140, .16); background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, .45) 50%, transparent 100%); background-size: 200% 100%; background-repeat: no-repeat; animation: mk-skel 1.2s ease-in-out infinite; }

@@ -1,133 +1,123 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useCallback, useState } from 'react';
+import { FileText } from 'lucide-react';
 import { useI18n, fmtDate } from './i18n';
-import { openAttachment, fmtSize, kindOf, itemsOf, type Addition, type UpdateKind } from './lib';
-import { KIND_ORDER, KIND_LABEL, KIND_DESC, KindIcon, kindStyle, WhyIcon } from './kinds';
+import { openAttachment, fmtSize, kindOf, itemsOf, plain, type Addition, type UpdateItem, type UpdateKind } from './lib';
+import { useProgress } from './ink';
+import { KIND_ORDER, KIND_LABEL, KindIcon, kindStyle } from './kinds';
 import { Prose } from './prose';
+import { plural } from './ui';
 
-type Key = keyof ReturnType<typeof useI18n>['d'];
+/* An update is a job for a pen: "correct this", "cross this out", "add this to your copy".
+   Each one opens with that instruction, shows what to write without a tap, puts its file one tap
+   away, and can be ticked off once it is copied into the Book. */
+
+const T = {
+    ar: {
+        do: { questions: 'صلّح السؤال ده', correction: 'صحّح الجزء ده', removed: 'اشطب الجزء ده', new: 'زوّد ده في كتابك' } as Record<UpdateKind, string>,
+        doQ: ['صلّح السؤال ده', 'صلّح السؤالين دول', 'صلّح ال{n} أسئلة دول', 'صلّح ال{n} سؤال دول'],
+        copied: 'نقلته في كتابي', copy: 'علّم إنك نقلته', changed: 'اتعدّل بعد ما نقلته، بص عليه تاني.',
+        prog: 'نقلت {a} من {b} في كتابك', progAll: 'كتابك محدّث، نقلت كل التعديلات.', prog0: 'كل ما تنقل تعديل في كتابك علّم عليه، عشان تعرف وصلت فين.',
+        why: 'ليه؟', open: 'افتح الملف', pdf: 'ملف PDF', all: 'الكل', filter: 'نوع التعديل', more: 'اقرا الباقي', less: 'اقفل',
+        fresh: 'جديد', none: 'لسه مفيش محتوى.', q: 'سؤال',
+    },
+    en: {
+        do: { questions: 'Correct this question', correction: 'Correct this part', removed: 'Cross this part out', new: 'Add this to your copy' } as Record<UpdateKind, string>,
+        doQ: ['Correct this question', 'Correct these 2 questions', 'Correct these {n} questions', 'Correct these {n} questions'],
+        copied: 'Copied into my Book', copy: 'Tick when copied', changed: 'Changed since you copied it. Have another look.',
+        prog: '{a} of {b} copied into your Book', progAll: 'Your Book is up to date: every update is copied.', prog0: 'Tick each update once you copy it into your Book, so you know where you stopped.',
+        why: 'Why?', open: 'Open the file', pdf: 'PDF file', all: 'All', filter: 'Kind of update', more: 'Read the rest', less: 'Close',
+        fresh: 'New', none: 'No content yet.', q: 'Question',
+    },
+};
+const useX = () => { const { lang } = useI18n(); return { lang, x: T[lang] }; };
 
 const FRESH_MS = 14 * 24 * 60 * 60 * 1000;
 const isFresh = (a: Addition) => Date.now() - +new Date(a.updated_at || a.created_at) < FRESH_MS;
 
-function snippetOf(html: string) {
-    return (new DOMParser().parseFromString(html.replace(/<\/(p|h2|h3|li|blockquote|ul|ol)>|<br\s*\/?>|<hr\s*\/?>/gi, ' '), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
-}
+/* Ticks live on the student's device: { update id: the version they copied }. */
+const COPIED_KEY = 'medkey-copied.v1';
+const readCopied = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(COPIED_KEY) || '{}') || {}; } catch { return {}; } };
+const verOf = (a: Addition) => a.updated_at || a.created_at;
 
 export function ReasonBlock({ text }: { text: string }) {
-    const { t } = useI18n();
-    if (!text) return null;
-    return <div className="mk-reason">
-        <span className="mk-reason-ic"><WhyIcon size={16} /></span>
-        <b>{t('reasonWhy' as Key)}</b>
-        <p>{text}</p>
-    </div>;
+    const { x } = useX();
+    return text ? <p className="mk-fx-why"><b>{x.why}</b> <bdi>{text}</bdi></p> : null;
 }
 
-export function QList({ items }: { items: { q?: string; t?: string; r?: string }[] }) {
-    const { t } = useI18n();
+export function QList({ items }: { items: UpdateItem[] }) {
+    const { x } = useX();
     if (!items.length) return null;
-    return <ol className="mk-qlist">
-        {items.map((x, i) => <li className="mk-q" key={i}>
-            <span className="mk-qn">{x.q?.trim() || t('itemQ' as Key)}</span>
-            <div className="mk-qbody">
-                {x.t && <p className="mk-qt">{x.t}</p>}
-                {x.r && <p className="mk-qr"><WhyIcon size={14} /><span className="mk-ql">{t('itemWhy' as Key)}</span><span>{x.r}</span></p>}
-            </div>
-        </li>)}
-    </ol>;
+    return <ol className="mk-fx-qs">{items.map((q, i) => <li key={i}>
+        <span className="mk-fx-qn" dir="auto">{q.q?.trim() || `${x.q} ${i + 1}`}<svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength={1} d="M70 7 C38 -2 4 12 5 31 C6 52 40 58 64 54 C90 49 99 34 93 20 C86 4 58 2 36 8" /></svg></span>
+        <div>
+            {q.t && <p className="mk-fx-fix"><span><bdi>{q.t}</bdi></span></p>}
+            {q.r && <ReasonBlock text={q.r} />}
+        </div>
+    </li>)}</ol>;
 }
 
 export function KindBadge({ kind }: { kind: UpdateKind }) {
     const { t } = useI18n();
-    return <span className="mk-kbadge" style={kindStyle(kind)}>
-        <KindIcon kind={kind} size={14} />{t(KIND_LABEL[kind])}
-    </span>;
+    return <span className="mk-fx-kind" style={kindStyle(kind)}><KindIcon kind={kind} size={18} />{t(KIND_LABEL[kind])}</span>;
 }
 
-/* The strip at the top: one segment per kind that actually has something in it.
-   Empty kinds are not rendered at all, so the strip is always full. */
-function KindRail({ groups }: { groups: { kind: UpdateKind; items: Addition[] }[] }) {
-    const { t } = useI18n();
-    if (groups.length < 2) return null;
-    return <nav className="mk-krail" aria-label={t('updatesKinds' as Key)}>
-        {groups.map(g => <button key={g.kind} type="button" className="mk-krail-seg" style={kindStyle(g.kind)}
-            onClick={() => {
-                const el = document.getElementById(`k-${g.kind}`);
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }}>
-            <span className="mk-krail-ic"><KindIcon kind={g.kind} size={17} /></span>
-            <span className="mk-krail-l">{t(KIND_LABEL[g.kind])}</span>
-            <span className="mk-krail-n">{g.items.length}</span>
-        </button>)}
-    </nav>;
-}
-
-function UpdateRow({ a, i }: { a: Addition; i: number }) {
-    const { t, d, lang } = useI18n();
+/* The same view a student gets is what the owner sees while writing one (preview). */
+export function Fix({ a, copied, onCopy, preview = false }: { a: Addition; copied?: string; onCopy?: () => void; preview?: boolean }) {
+    const { d } = useI18n(); const { x, lang } = useX();
+    const ref = useProgress<HTMLLIElement>(.96, .62);
     const [open, setOpen] = useState(false);
-    const kind = kindOf(a);
-    const items = itemsOf(a);
-    const reason = (a.reason ?? '').trim();
-    const snippet = snippetOf(a.body_html).slice(0, 150);
-    const pid = `mk-u-${a.id}`;
-    return <motion.li className={`mk-urow${open ? ' is-open' : ''}`} style={kindStyle(kind)}
-        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: Math.min(0.32, 0.04 + i * 0.05), duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
-        <span className="mk-umark" aria-hidden="true" />
-        <button type="button" className="mk-ubtn" aria-expanded={open} aria-controls={pid}
-            onClick={e => {
-                const opening = !open;
-                setOpen(opening);
-                if (opening) requestAnimationFrame(() => {
-                    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                    if (r.top < 70 || r.top > window.innerHeight * 0.62) window.scrollTo({ top: window.scrollY + r.top - 84, behavior: 'smooth' });
-                });
-            }}>
-            <span className="mk-umeta">
+    const kind = kindOf(a), items = itemsOf(a), reason = (a.reason ?? '').trim();
+    const text = a.body_html ? plain(a.body_html) : '', long = text.length > 420;
+    const is = !!copied && copied === verOf(a), stale = !!copied && !is;
+    const verb = kind === 'questions' && items.length ? plural(lang, items.length, x.doQ[0], x.doQ[1], x.doQ[2], x.doQ[3]).replace('{n}', String(items.length)) : x.do[kind];
+    return <li ref={ref} className={`mk-fx is-${kind}${is ? ' is-copied' : ''}${preview ? ' is-preview' : ''}`} style={kindStyle(kind)}>
+        <div className="mk-fx-head">
+            <p className="mk-fx-do"><KindIcon kind={kind} size={22} /><b>{verb}</b></p>
+            <p className="mk-fx-meta">
+                {isFresh(a) && <span className="mk-fx-new">{x.fresh}</span>}
+                {a.importance > 0 && <span className={`mk-fx-imp is-${a.importance}`}>{d.imp[a.importance]}</span>}
                 <time dateTime={a.created_at}>{fmtDate(a.created_at, lang)}</time>
-                {isFresh(a) && <span className="mk-unew">{t('newBadge' as Key)}</span>}
-                {a.importance > 0 && <span className={`mk-imp mk-imp-${a.importance}`}><i>{[0, 1, 2].map(k => <u key={k} className={k < a.importance ? 'on' : ''} />)}</i>{d.imp[a.importance]}</span>}
-                {a.file_path && <span className="mk-clip">{t('pdfAttached' as Key)}</span>}
-                {items.length > 0 && <span className="mk-uq">{t('qCount' as Key, { n: items.length })}</span>}
-            </span>
-            <span className="mk-ut">{a.title}</span>
-            {snippet && !open && <span className="mk-us">{snippet}{snippet.length >= 150 ? '…' : ''}</span>}
-            <span className="mk-ugo" aria-hidden="true" />
-        </button>
-        {open && <div className="mk-upanel" id={pid} role="region" aria-label={a.title}>
-            {kind === 'questions' ? <>
-                <QList items={items} />
-                <ReasonBlock text={reason} />
-            </> : <ReasonBlock text={reason} />}
-            {a.file_path && <button type="button" className="mk-btn mk-btn-note mk-attach" onClick={() => openAttachment(a.file_path!)}>
-                {t('openFile' as Key)}{a.file_name ? ` · ${a.file_name}` : ''}{a.file_size ? ` · ${fmtSize(a.file_size)}` : ''}
+            </p>
+        </div>
+        <h2><span><bdi>{a.title}</bdi></span></h2>
+        {stale && <p className="mk-fx-stale">{x.changed}</p>}
+        <QList items={items} />
+        <ReasonBlock text={reason} />
+        {a.body_html && text && <div className={`mk-fx-body${long && !open ? ' is-cut' : ''}`}><Prose html={a.body_html} /></div>}
+        {long && <button type="button" className="mk-fx-more" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? x.less : x.more}</button>}
+        {!text && !items.length && !reason && !a.file_path && <p className="mk-fx-why">{x.none}</p>}
+        <div className="mk-fx-acts">
+            {a.file_path && <button type="button" className="mk-btn mk-btn-note" onClick={() => { if (!preview) openAttachment(a.file_path!); }}>
+                <FileText size={18} strokeWidth={1.8} aria-hidden="true" />{x.open}<small dir="ltr">{[/\.pdf$/i.test(a.file_name || a.file_path) ? 'PDF' : '', fmtSize(a.file_size)].filter(Boolean).join(' ')}</small>
             </button>}
-            {a.body_html ? <Prose html={a.body_html} /> : (!a.file_path && !items.length && !reason) && <p className="mk-empty">{t('noContent' as Key)}</p>}
-        </div>}
-    </motion.li>;
+            {onCopy && <button type="button" className="mk-fx-tick" aria-pressed={is} onClick={onCopy}>
+                <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" /><path pathLength={1} d="M8 17 l6 7 L27 5" /></svg>{is ? x.copied : x.copy}
+            </button>}
+        </div>
+    </li>;
 }
 
-function KindSection({ kind, items, index }: { kind: UpdateKind; items: Addition[]; index: number }) {
-    const { t } = useI18n();
-    return <section className="mk-ksec" id={`k-${kind}`} style={kindStyle(kind)}>
-        <header className="mk-khead">
-            <span className="mk-kmed"><KindIcon kind={kind} size={20} /></span>
-            <h2 className="mk-ktitle">{t(KIND_LABEL[kind])}</h2>
-            <span className="mk-kcount">{items.length}</span>
-        </header>
-        <p className="mk-kdesc">{t(KIND_DESC[kind])}</p>
-        <ol className="mk-ledger">{items.map((a, i) => <UpdateRow key={a.id} a={a} i={i + index * 2} />)}</ol>
-    </section>;
-}
-
-/* The whole public view: strip, then one section per kind that has content. */
 export function UpdatesList({ items }: { items: Addition[] }) {
-    const groups = KIND_ORDER
-        .map(kind => ({ kind, items: items.filter(a => kindOf(a) === kind) }))
-        .filter(g => g.items.length > 0);
-    return <>
-        <KindRail groups={groups} />
-        {groups.map((g, i) => <KindSection key={g.kind} kind={g.kind} items={g.items} index={i} />)}
-    </>;
+    const { t } = useI18n(); const { x } = useX();
+    const [copied, setCopied] = useState(readCopied);
+    const [only, setOnly] = useState<UpdateKind | null>(null);
+    const toggle = useCallback((a: Addition) => setCopied(c => {
+        const n = { ...c }; if (n[a.id] === verOf(a)) delete n[a.id]; else n[a.id] = verOf(a);
+        try { localStorage.setItem(COPIED_KEY, JSON.stringify(n)); } catch { /* private mode: the ticks last for this visit */ }
+        return n;
+    }), []);
+    const kinds = KIND_ORDER.filter(k => items.some(a => kindOf(a) === k));
+    const shown = only && kinds.includes(only) ? items.filter(a => kindOf(a) === only) : items;
+    const n = items.filter(a => copied[a.id] === verOf(a)).length;
+    return <div className="mk-fxs">
+        <div className="mk-fx-prog" role="status" style={{ ['--done' as string]: n / items.length }}>
+            <p>{n === 0 ? x.prog0 : n === items.length ? x.progAll : x.prog.replace('{a}', String(n)).replace('{b}', String(items.length))}</p>
+            <span aria-hidden="true"><i /></span>
+        </div>
+        {kinds.length > 1 && <div className="mk-fx-filter" role="group" aria-label={x.filter}>
+            <button type="button" aria-pressed={!only} onClick={() => setOnly(null)}>{x.all} <small>{items.length}</small></button>
+            {kinds.map(k => <button key={k} type="button" aria-pressed={only === k} style={kindStyle(k)} onClick={() => setOnly(k)}>{t(KIND_LABEL[k])} <small>{items.filter(a => kindOf(a) === k).length}</small></button>)}
+        </div>}
+        <ol className="mk-fx-list">{shown.map(a => <Fix key={a.id} a={a} copied={copied[a.id]} onCopy={() => toggle(a)} />)}</ol>
+    </div>;
 }

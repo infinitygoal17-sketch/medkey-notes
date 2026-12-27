@@ -14,15 +14,17 @@ type Props = {
     title: React.ReactNode;
     meta?: React.ReactNode;
     spine?: React.ReactNode;
+    emblem?: React.ReactNode;
     className?: string;
     style?: React.CSSProperties;
 };
 
-export function BookFaces({ title, meta, spine }: Omit<Props, 'className' | 'style'>) {
+export function BookFaces({ title, meta, spine, emblem }: Omit<Props, 'className' | 'style'>) {
     return <>
         <span className="mk-bk-face mk-bk-spine">{spine}</span>
         <span className="mk-bk-face mk-bk-cover">
             <span className="mk-cv-brand" dir="ltr">Med<b>Key</b></span>
+            {emblem && <span className="mk-cv-emb">{emblem}</span>}
             <span className="mk-cv-title">{title}</span>
             <CoverPulse />
             {meta && <span className="mk-cv-meta">{meta}</span>}
@@ -34,9 +36,9 @@ export function BookFaces({ title, meta, spine }: Omit<Props, 'className' | 'sty
 }
 
 /* A single book standing on its own, turned to show the cover. */
-export function Book3D({ title, meta, spine, className = '', style }: Props) {
+export function Book3D({ title, meta, spine, emblem, className = '', style }: Props) {
     return <span className={`mk-book3d ${className}`} style={style} aria-hidden="true">
-        <span className="mk-bk-body"><BookFaces title={title} meta={meta} spine={spine} /></span>
+        <span className="mk-bk-body"><BookFaces title={title} meta={meta} spine={spine} emblem={emblem} /></span>
         <span className="mk-book3d-shadow" />
     </span>;
 }
