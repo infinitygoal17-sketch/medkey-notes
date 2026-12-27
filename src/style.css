@@ -1140,3 +1140,10 @@ html[lang='en'] .mk-vol-t { font-size: 15px; }
 .mk-vol-t { font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif; font-weight: 600; font-size: 16px; color: color-mix(in srgb, var(--gold) 65%, #fff); letter-spacing: .01em; }
 html[lang='en'] .mk-vol-t { font-family: 'Fraunces', Georgia, serif; font-weight: 600; }
 @media (max-width: 560px) { .mk-vol-t { font-size: 14px; } }
+/* phones: every row reads the same way, name on top and its two buttons under it, aligned with the name */
+@media (max-width: 560px) {
+    .mk-row { gap: 10px; }
+    .mk-row-main { flex: 1 1 100%; }
+    .mk-row-act { width: auto; flex: 1 1 calc(100% - 40px); margin-inline-start: 40px; }
+    .mk-row-act .mk-btn { flex: 0 1 auto; }
+}
