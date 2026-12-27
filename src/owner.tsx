@@ -8,7 +8,7 @@ import { useI18n, fmtDate } from './i18n';
 import { GlassStats } from './components/glass-stats';
 import { OwnerExams } from './exam';
 import { OwnerPush } from './notify';
-import { BookOpen, ChevronDown, ClipboardCheck, Plus, RefreshCw, Trash2, Upload, Users } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Plus, RefreshCw, Trash2, Upload, Users } from 'lucide-react';
 
 type C = { mods: Mod[]; files: FileRow[]; adds: Addition[]; subjects: Subject[]; loading: boolean; reload: () => void; email: string | null; ready: boolean; owner: boolean };
 const YEARS = [1, 2, 3, 4, 5];
@@ -411,7 +411,7 @@ export function Owner({ c }: { c: C }) {
                 {(adding === 'sub' || (!c.loading && !subs.length && !hasGeneral)) && <div className="mk-inline"><input autoFocus={adding === 'sub'} value={newSub} onChange={e => setNewSub(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addSub(); }} placeholder={t('newSubject')} /><button type="button" className="mk-btn mk-btn-note" disabled={!newSub.trim()} onClick={addSub}>{t('addSubject')}</button></div>}
                 {sub && sub !== 'general' && !c.adds.some(a => a.subject_id === sub) && <button type="button" className="mk-own-del" onClick={() => delSub(subs.find(x => x.id === sub)!)}><Trash2 size={14} aria-hidden="true" />{t('deleteSubject')}</button>}
             </div>}
-            {(modName || subName) && <p className="mk-place-now">{t('placeNow')} <b dir="auto">{[modName, tab === 'add' ? subName : ''].filter(Boolean).join(' ← ')}</b></p>}
+            {modName && <p className="mk-place-now">{t('placeNow')} <b dir="auto">{modName}</b>{tab === 'add' && subName && <>{lang === 'en' ? <ChevronRight size={15} aria-hidden="true" /> : <ChevronLeft size={15} aria-hidden="true" />}<b dir="auto">{subName}</b></>}</p>}
         </div>}
         {msg && tab !== 'exams' && <p className="mk-msg" role="status">{msg}</p>}
 

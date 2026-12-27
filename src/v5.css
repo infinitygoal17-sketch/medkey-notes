@@ -863,3 +863,5 @@ html[lang='ar'] .mk-push-head h2 { font-family: 'Palestine', 'IBM Plex Sans Arab
     .mk-v5 .mk-bar .mk-pill-ic { width: 38px; padding: 0; justify-content: center; }
     .mk-pill-ic .mk-pill-tx { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+.mk-place-now { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.mk-place-now svg { color: var(--mute); flex: none; }
