@@ -10,7 +10,7 @@ import logoSandDark from './photos/logo-sand-dark.webp';
 import logoWhitePurple from './photos/logo-white-purple.webp';
 import { YearShelf, plural } from './components/year-shelf';
 import { Book3D } from './components/book3d';
-import { ArrowLeft, ArrowRight, BookOpen, ClipboardCheck, Clock, Dna, FlaskConical, HeartPulse, Brain, Bone, Pill, Microscope, Stethoscope, Baby, Eye, Ear, Droplets, Wind, ShieldPlus, Activity, PersonStanding, Users, Scale, Syringe, BrainCircuit, MapPin, RefreshCw, Lock, Check, X, Navigation, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, ClipboardCheck, Clock, Dna, FlaskConical, HeartPulse, Brain, Bone, Pill, Microscope, Stethoscope, Baby, Eye, Ear, Droplets, Wind, ShieldPlus, Activity, PersonStanding, Users, Scale, Syringe, BrainCircuit, MapPin, RefreshCw, Lock, Check, X, Navigation, UserRound, LayoutDashboard, LogOut, type LucideIcon } from 'lucide-react';
 import TextAnimation from './components/ui/staggerText';
 import { getSb, useSession, useCatalog, openAttachment, fmtSize, kindOf, itemsOf, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { UpdatesList, KindBadge, ReasonBlock, QList } from './updates';
@@ -36,6 +36,7 @@ function CubeBand() {
         {on && host ? <React.Suspense fallback={null}><CubeWord host={host} /></React.Suspense> : null}
     </div>;
 }
+import { ExamNotice } from './notify';
 import { LangProvider, useI18n, fmtDate } from './i18n';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -305,10 +306,10 @@ function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx 
                 <Link to="/exam" className="mk-bar-ic" aria-label={t('examBlock')} title={t('examBlock')}><ClipboardCheck size={18} strokeWidth={1.8} aria-hidden="true" /></Link>
                 <button type="button" className="mk-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label={d.langLabel} lang={lang === 'ar' ? 'en' : 'ar'}>{d.otherLang}</button>
                 <ThemeMenu />
-                {c.email && <Link to="/me" className="mk-pill mk-pill-ghost">{t('myPage')}</Link>}
-                {c.owner && <Link to="/owner" className="mk-pill mk-pill-ghost">{t('dashboard')}</Link>}
+                {c.email && <Link to="/me" className="mk-pill mk-pill-ghost mk-pill-ic" aria-label={t('myPage')}><UserRound size={17} strokeWidth={1.8} aria-hidden="true" /><span className="mk-pill-tx">{t('myPage')}</span></Link>}
+                {c.owner && <Link to="/owner" className="mk-pill mk-pill-ghost mk-pill-ic" aria-label={t('dashboard')}><LayoutDashboard size={17} strokeWidth={1.8} aria-hidden="true" /><span className="mk-pill-tx">{t('dashboard')}</span></Link>}
                 {c.email
-                    ? <button type="button" className="mk-pill mk-pill-ghost" onClick={async () => { await (await getSb()).auth.signOut(); nav('/'); }}>{t('signOut')}</button>
+                    ? <button type="button" className="mk-pill mk-pill-ghost mk-pill-ic" aria-label={t('signOut')} onClick={async () => { await (await getSb()).auth.signOut(); nav('/'); }}><LogOut size={17} strokeWidth={1.8} aria-hidden="true" /><span className="mk-pill-tx">{t('signOut')}</span></button>
                     : <Link to="/account" className="mk-pill mk-pill-on">{t('signIn')}</Link>}
             </div>
         </header>
@@ -874,6 +875,7 @@ function Shell() {
             <Route path="*" element={<>{bar([{ to: '/', label: t('crumbHome') }])}<p className="mk-empty">{t('notFoundModule')}</p></>} />
         </Routes>
         </motion.div>
+        <ExamNotice />
         <ContentGuard />
         <VisitBeacon />
         <footer className="mk-foot">

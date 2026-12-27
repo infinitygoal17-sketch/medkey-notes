@@ -62,3 +62,12 @@ To close the direct public door:
 Rollback, one line: `grant select on public.modules, public.files, public.subjects to anon;` and set `VITE_ALLOW_DIRECT_READS=true` if the fallback should come back.
 
 What this does and does not buy: it closes direct public database access with the key that ships in the page, and it makes bulk retrieval go through a per-IP limit. It does not make visible material impossible to copy: a signed-in student can still read, select, print and save what they are allowed to see, and a phone camera beats every one of these controls.
+
+## Notifications (web push, Dec 2026)
+
+- `api/push.js` saves devices (`public.push_subs`) and sends notifications with the `web-push` package. Owner-only actions check the caller's Supabase session against `owners`. Migration: `supabase/migrations/20261227_push.sql` (applied 27 Dec 2026; rollback lines in the file).
+- `public/sw.js` is the service worker. It only shows notifications and opens the link; it caches nothing.
+- Vercel env: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SECRET` (production + preview). Optional `VAPID_SUBJECT`.
+- Students turn notifications on from the exam notice at the bottom of the page or the Exams page. iPhone needs the site added to the Home Screen first (iOS 16.4+).
+- The owner sends from Dashboard → Exams and notifications: "exam is open", "reminder", or a custom message to everyone or one year.
+- Automatic sends: `POST /api/push {"a":"tick"}` with `Authorization: Bearer $CRON_SECRET` announces an exam once an hour before it opens and once when it opens (`push_log` makes each one go out once). Call it every 5 minutes from a timer, e.g. Supabase pg_cron + pg_net, once the code is on production.

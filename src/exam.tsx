@@ -1,3 +1,4 @@
+import { NotifyButton } from './notify';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, Navigate, useParams } from 'react-router-dom';
@@ -365,7 +366,7 @@ export function ExamHub({ owner, email, ready }: { owner: boolean; email: string
     const doneBy = new Map((me?.results || []).filter(r => r.status === 'submitted').map(r => [r.slug, r]));
     if (me && !me.profile?.year) return <Welcome init={{ name: me.profile?.name || me.me.google_name || '', year: null }} onSaved={p => { setMe(m => m && { ...m, profile: p }); if (p.year) setY(p.year); }} />;
     return <>
-        <section className="mk-hero mk-hero-s"><h1>{x('block')}</h1><p>{x('blockSub')}</p></section>
+        <section className="mk-hero mk-hero-s"><h1>{x('block')}</h1><p>{x('blockSub')}</p><NotifyButton /></section>
         {email && <Link to="/me" className="mk-exam-mine">{x('myPage')}<span className="mk-arw" aria-hidden="true" /></Link>}
         <YearTabsX y={year} setY={setY} />
         {err && <p className="mk-empty" role="alert">{x('err')} <button type="button" className="mk-linkbtn" onClick={load}>{x('retry')}</button></p>}
