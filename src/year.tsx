@@ -5,8 +5,9 @@ import { Book3D } from './components/book3d';
 import { ExamSheet, useExams } from './exam-sheet';
 import { useI18n } from './i18n';
 import { PulseRule, useProgress, Write } from './ink';
-import { KIND_DESC, KIND_LABEL, KIND_ORDER, kindStyle } from './kinds';
-import type { Mod, Subject, UpdateKind } from './lib';
+import { KIND_DESC, KIND_LABEL, KIND_ORDER } from './kinds';
+import type { Mod, Subject } from './lib';
+import { BeforeAfter, BookApart } from './page-art';
 import { NotifyButton } from './notify';
 import { Arw, Flatline, MAPS_URL, ModIcon, TG_GROUP, TG_TEAM, TelegramIcon, YEARS, modulesLabel, saveYear, subjectsLabel } from './ui';
 
@@ -17,13 +18,15 @@ const T = {
     ar: {
         years: 'السنين', mods: 'الموديولات', exams: 'الامتحانات', upd: 'التعديلات', book: 'الكتاب',
         examsOf: 'امتحانات السنة {y}', noExams: 'مفيش امتحانات للسنة دي دلوقتي. فعّل الإشعارات وهنبعتلك أول ما ينزل امتحان.', allExams: 'كل الامتحانات',
-        updH: 'إزاي تقرا التعديلات؟', updP: 'لو حاجة اتغيّرت بعد طباعة الكتاب، بننزّلها هنا. كل تعديل بيقولك تعمل إيه في كتابك بالظبط.',
+        updH: 'إزاي تقرا التعديلات؟', updP: 'لو حاجة اتغيّرت بعد طباعة الكتاب، بننزّلها هنا. كل تعديل بيقولك تعمل إيه في كتابك بالظبط. انزل وشوف الأنواع الأربعة.',
+        updEnd: 'نقلت التعديلات؟ كتابك كده محدّث زي آخر طبعة.', baH: 'نفس الصفحة، قبل وبعد', baP: 'اسحب الخط على الصفحة وشوف التعديلات بتغيّر إيه.', before: 'قبل', after: 'بعد',
         bookH: 'فين الكتاب؟', examErr: 'مش قادرين نجيب الامتحانات دلوقتي.',
     },
     en: {
         years: 'Years', mods: 'Modules', exams: 'Exams', upd: 'Updates', book: 'The Book',
         examsOf: 'Year {y} exams', noExams: 'No exams for this year right now. Turn on notifications and we will tell you when one is posted.', allExams: 'All exams',
-        updH: 'How to read the updates', updP: 'When something changes after the Book is printed, it is posted here. Each update tells you exactly what to do in your copy.',
+        updH: 'How to read the updates', updP: 'When something changes after the Book is printed, it is posted here. Each update tells you exactly what to do in your copy. Scroll to see the four kinds.',
+        updEnd: 'Copied them all? Your Book is as good as the latest print.', baH: 'The same page, before and after', baP: 'Drag the line across the page to see what the updates change.', before: 'Before', after: 'After',
         bookH: 'Where is the Book?', examErr: 'We cannot load the exams right now.',
     },
 };
@@ -47,31 +50,15 @@ function Leaf({ m, subs }: { m: Mod; subs: Subject[] }) {
     </article>;
 }
 
-/* A page of the Book being corrected by hand while the student scrolls: each of the four kinds
-   of update is the mark they will make in their own copy. */
-const PAGE_LINES = [92, 100, 84, 0, 96, 88, 100, 70, 0, 100, 94, 80, 0, 98, 86];
-function MarkedPage() {
-    return <svg className="mk-mpage" viewBox="0 0 360 440" aria-hidden="true">
-        <path className="mk-mpage-paper" d="M14 8 H340 Q350 8 350 18 V422 Q350 432 340 432 H14 Z" />
-        <path className="mk-mpage-gut" d="M14 8 V432" />
-        {PAGE_LINES.map((w, i) => w > 0 && <rect key={i} className="mk-mpage-ln" x={326 - w * 2.7} y={42 + i * 25} width={w * 2.7} height="7" rx="3.5" />)}
-        <g style={kindStyle('questions')}><circle className="mk-mk" style={{ ['--a' as string]: 0 }} pathLength={1} cx="312" cy="46" r="17" /><path className="mk-mk" style={{ ['--a' as string]: .07 }} pathLength={1} d="M58 52 q14 -16 26 -2 t24 -4" /></g>
-        <g style={kindStyle('correction')}><path className="mk-mk" style={{ ['--a' as string]: .25 }} pathLength={1} d="M196 148 L276 144" /><path className="mk-mk" style={{ ['--a' as string]: .33 }} pathLength={1} d="M188 128 q8 -14 16 -2 t16 -3 t16 2 t16 -4 t14 3" /><path className="mk-mk" style={{ ['--a' as string]: .4 }} pathLength={1} d="M60 172 l9 10 l18 -24" /></g>
-        <g style={kindStyle('removed')}><path className="mk-mk" style={{ ['--a' as string]: .5 }} pathLength={1} d="M330 262 L60 324 M60 262 L330 324" /></g>
-        <g style={kindStyle('new')}><path className="mk-mk" style={{ ['--a' as string]: .75 }} pathLength={1} d="M176 372 L186 356 L196 372" /><path className="mk-mk" style={{ ['--a' as string]: .82 }} pathLength={1} d="M250 346 q8 -14 16 0 t16 -2 t16 2 M108 346 q10 -16 20 -1 t18 -3 t18 3 t18 -4" /></g>
-    </svg>;
-}
 function HowUpdates({ x }: { x: typeof T.ar }) {
     const { t } = useI18n();
-    const ref = useProgress<HTMLElement>(.72, .08);
-    return <section ref={ref} className="mk-ysec mk-how" id="updates" aria-labelledby="mk-how-h">
-        <MarkedPage />
-        <div>
-            <Write as="h2" id="mk-how-h">{x.updH}</Write>
-            <p className="mk-ysec-p">{x.updP}</p>
-            <dl>{KIND_ORDER.map((k: UpdateKind, i) => <div key={k} style={{ ...kindStyle(k), ['--a' as string]: i * .25 } as React.CSSProperties}><dt>{t(KIND_LABEL[k])}</dt><dd>{t(KIND_DESC[k])}</dd></div>)}</dl>
-        </div>
-    </section>;
+    return <>
+        <BookApart id="updates" heading={<Write as="h2">{x.updH}</Write>} intro={x.updP} end={x.updEnd} items={KIND_ORDER.map(k => ({ kind: k, name: t(KIND_LABEL[k]), text: t(KIND_DESC[k]) }))} />
+        <section className="mk-ysec mk-bas" aria-labelledby="mk-ba-h">
+            <div><Write as="h2" id="mk-ba-h">{x.baH}</Write><p className="mk-ysec-p">{x.baP}</p></div>
+            <BeforeAfter before={x.before} after={x.after} label={x.baH} />
+        </section>
+    </>;
 }
 
 function BookPlace({ x }: { x: typeof T.ar }) {
