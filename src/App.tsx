@@ -8,10 +8,13 @@ import logoPurple from './photos/logo-purple.webp';
 import logoDark from './photos/logo-dark.webp';
 import logoSandDark from './photos/logo-sand-dark.webp';
 import logoWhitePurple from './photos/logo-white-purple.webp';
-import PulseShelf from './components/pulse-shelf';
+import { YearShelf, plural } from './components/year-shelf';
+import { Book3D } from './components/book3d';
+import { ArrowLeft, ArrowRight, BookOpen, ClipboardCheck, Clock, Dna, FlaskConical, HeartPulse, Brain, Bone, Pill, Microscope, Stethoscope, Baby, Eye, Ear, Droplets, Wind, ShieldPlus, Activity, PersonStanding, Users, Scale, Syringe, BrainCircuit, MapPin, RefreshCw, Lock, Check, X, Navigation, type LucideIcon } from 'lucide-react';
 import TextAnimation from './components/ui/staggerText';
 import { getSb, useSession, useCatalog, openAttachment, fmtSize, kindOf, itemsOf, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { UpdatesList, KindBadge, ReasonBlock, QList } from './updates';
+import { KIND_ORDER, KIND_LABEL, KindIcon, kindStyle } from './kinds';
 import { Prose } from './prose';
 import { ContentGuard } from './guard';
 import { VisitBeacon } from './visit';
@@ -262,6 +265,87 @@ function ThemeMenu() {
     </>;
 }
 
+/* One glyph per module, picked from its name, so a list of English module names reads at a glance. */
+const MOD_ICONS: [RegExp, LucideIcon][] = [
+    [/cardio|heart|cvs/i, HeartPulse], [/gene|dna/i, Dna], [/bio|chem|medical/i, FlaskConical],
+    [/neuro|brain|cns|nerv/i, Brain], [/psych/i, BrainCircuit], [/musc|locom|bone|skelet|ortho/i, Bone],
+    [/pharm|drug/i, Pill], [/disease|patho|princip|micro/i, Microscope], [/resp|lung|chest/i, Wind],
+    [/renal|kidney|urin|uro/i, Droplets], [/blood|hema|haem/i, Droplets], [/immun/i, ShieldPlus],
+    [/endo|hormon|metab/i, Activity], [/repro|obst|gyn|pedia|child/i, Baby], [/eye|ophth/i, Eye],
+    [/\bent\b|ear|otol/i, Ear], [/surg/i, Syringe], [/community|public|family/i, Users],
+    [/forens|tox|legal/i, Scale], [/body|anat|human/i, PersonStanding],
+];
+export function ModIcon({ name, size = 22 }: { name: string; size?: number }) {
+    const I = MOD_ICONS.find(([re]) => re.test(name))?.[1] || Stethoscope;
+    return <I size={size} strokeWidth={1.7} />;
+}
+function Arw({ size = 18 }: { size?: number }) {
+    const { lang } = useI18n();
+    return lang === 'ar' ? <ArrowLeft size={size} strokeWidth={1.8} aria-hidden="true" /> : <ArrowRight size={size} strokeWidth={1.8} aria-hidden="true" />;
+}
+
+function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx }) {
+    const { t, d, lang, setLang } = useI18n();
+    const nav = useNavigate();
+    const [stuck, setStuck] = useState(false);
+    useEffect(() => {
+        const on = () => setStuck(window.scrollY > 8);
+        on();
+        window.addEventListener('scroll', on, { passive: true });
+        return () => window.removeEventListener('scroll', on);
+    }, []);
+    return <>
+        <header className={`mk-bar${stuck ? ' is-stuck' : ''}`}>
+            <Link to="/" className="mk-mark" aria-label="MedKey"><img className="mk-logo-c" src={logo} alt="MedKey" width="600" height="458" decoding="async" /><img className="mk-logo-s" src={logoSand} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-p" src={logoPurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-d" src={logoDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-sd" src={logoSandDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-wp" src={logoWhitePurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /></Link>
+            <nav className="mk-bar-nav" aria-label={t('home')}>
+                <Link to="/exam" className="mk-bar-link"><ClipboardCheck size={17} strokeWidth={1.8} aria-hidden="true" />{t('examBlock')}</Link>
+                <Link to="/why-print" className="mk-bar-link"><BookOpen size={17} strokeWidth={1.8} aria-hidden="true" />{t('heroShop')}</Link>
+            </nav>
+            <div className="mk-bar-end">
+                <button type="button" className="mk-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label={d.langLabel} lang={lang === 'ar' ? 'en' : 'ar'}>{d.otherLang}</button>
+                <ThemeMenu />
+                {c.email && <Link to="/me" className="mk-pill mk-pill-ghost">{t('myPage')}</Link>}
+                {c.owner && <Link to="/owner" className="mk-pill mk-pill-ghost">{t('dashboard')}</Link>}
+                {c.email
+                    ? <button type="button" className="mk-pill mk-pill-ghost" onClick={async () => { await (await getSb()).auth.signOut(); nav('/'); }}>{t('signOut')}</button>
+                    : <Link to="/account" className="mk-pill mk-pill-on">{t('signIn')}</Link>}
+            </div>
+        </header>
+        {crumbs && <nav className="mk-crumbs" aria-label="Breadcrumb">{crumbs.map((x, i) => x.to ? <Link key={i} to={x.to}>{x.label}</Link> : <b key={i} aria-current="page">{x.label}</b>)}</nav>}
+    </>;
+}
+
+function subjectsLabel(lang: string, t: ReturnType<typeof useI18n>['t'], n: number) {
+    return plural(lang, n, t('subjects1'), t('subjects2'), t('subjectsN', { n }), t('subjectsMany', { n }));
+}
+
+/* Card spotlight: the border lights up under the pointer. Pointer devices only. */
+function spot(e: React.PointerEvent<HTMLElement>) {
+    if (e.pointerType !== 'mouse') return;
+    const el = e.currentTarget; const r = el.getBoundingClientRect();
+    el.style.setProperty('--sx', `${e.clientX - r.left}px`);
+    el.style.setProperty('--sy', `${e.clientY - r.top}px`);
+}
+
+function ModuleCard({ m, i, c }: { m: Mod; i: number; c: Ctx }) {
+    const { t, lang } = useI18n();
+    const subs = c.subjects.filter(x => x.year === m.year && x.module === m.slug).length;
+    return <motion.article className="mk-mod" onPointerMove={spot} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 + i * 0.06, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+        <Link to={`/year/${m.year}/${m.slug}`} className="mk-mod-main" aria-label={`${m.name}, ${t('openModule')}`}>
+            <span className="mk-mod-ic" aria-hidden="true"><ModIcon name={m.name} /></span>
+            <span className="mk-mod-tx">
+                <span className="mk-mod-t" dir="auto">{m.name}</span>
+                {subs > 0 && <small className="mk-mod-s">{subjectsLabel(lang, t, subs)}</small>}
+            </span>
+            <span className="mk-mod-n" aria-hidden="true">{pad(i + 1)}</span>
+        </Link>
+        <div className="mk-mod-actions">
+            <Link className="mk-btn mk-btn-note" to={`/year/${m.year}/${m.slug}/note`}><BookOpen size={17} strokeWidth={1.8} aria-hidden="true" />{t('note')}</Link>
+            <Link className="mk-btn mk-btn-add" to={`/year/${m.year}/${m.slug}/subjects`}><RefreshCw size={16} strokeWidth={1.8} aria-hidden="true" />{t('subjectsBtn')}</Link>
+        </div>
+    </motion.article>;
+}
+
 function Marquee() {
     const { d } = useI18n();
     const trackRef = React.useRef<HTMLDivElement>(null);
@@ -294,63 +378,72 @@ function Marquee() {
     return <div className="mk-marq" aria-hidden="true"><div className="mk-marq-track" ref={trackRef}>{items.map((x, i) => <span key={i}>{x}</span>)}</div></div>;
 }
 
-function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx }) {
-    const { t, d, lang, setLang } = useI18n();
-    const nav = useNavigate();
-    return <header className="mk-bar">
-        <Link to="/" className="mk-mark" aria-label="MedKey"><img className="mk-logo-c" src={logo} alt="MedKey" width="600" height="458" decoding="async" /><img className="mk-logo-s" src={logoSand} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-p" src={logoPurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-d" src={logoDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-sd" src={logoSandDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-wp" src={logoWhitePurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /></Link>
-        <div className="mk-bar-end">
-            <button type="button" className="mk-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label={d.langLabel} lang={lang === 'ar' ? 'en' : 'ar'}>{d.otherLang}</button>
-            <ThemeMenu />
-            {c.email && <Link to="/me" className="mk-pill mk-pill-ghost">{t('myPage')}</Link>}
-            {c.owner && <Link to="/owner" className="mk-pill mk-pill-ghost">{t('dashboard')}</Link>}
-            {c.email
-                ? <button type="button" className="mk-pill mk-pill-ghost" onClick={async () => { await (await getSb()).auth.signOut(); nav('/'); }}>{t('signOut')}</button>
-                : <Link to="/account" className="mk-pill mk-pill-on">{t('signIn')}</Link>}
-        </div>
-        {crumbs && <nav className="mk-crumbs" aria-label="Breadcrumb">{crumbs.map((x, i) => x.to ? <Link key={i} to={x.to}>{x.label}</Link> : <b key={i}>{x.label}</b>)}</nav>}
-    </header>;
-}
-
-function ModuleCard({ m, i, c }: { m: Mod; i: number; c: Ctx }) {
-    const { t } = useI18n();
-    return <motion.article className="mk-mod" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.07, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
-        <Link to={`/year/${m.year}/${m.slug}`} className="mk-mod-main">
-            <span className="mk-mod-n">{pad(i + 1)}</span>
-            <span className="mk-mod-t">{m.name}</span>
-        </Link>
-        <div className="mk-mod-actions">
-            <Link className="mk-btn mk-btn-note" to={`/year/${m.year}/${m.slug}/note`}>{t('note')}</Link>
-            <Link className="mk-btn mk-btn-add" to={`/year/${m.year}/${m.slug}/subjects`}>{t('subjectsBtn')}</Link>
-        </div>
-    </motion.article>;
-}
-
 function Flatline() {
     return <svg className="mk-flat" viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H24 L28 10 L31 6 L34 14 L37 10 H60" fill="none" /></svg>;
 }
 
+const TG_GROUP = 'https://t.me/+HAA-hAt3U4NkYjBk';
+
 function List({ n, c }: { n: number; c: Ctx }) {
-    const { t, lang } = useI18n();
+    const { t } = useI18n();
     const ms = c.mods.filter(m => m.year === n);
-    return <motion.div className={c.loading ? 'mk-list is-loading' : 'mk-list'} key={n} initial={{ opacity: 0, x: lang === 'ar' ? 30 : -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
-        {!c.loading && ms.length === 0 && <p className="mk-empty"><Flatline />{t('emptyYear')}</p>}
+    return <motion.div id="mk-mods" role="tabpanel" aria-labelledby={`mk-yt-${n}`} className={c.loading ? 'mk-list is-loading' : 'mk-list'} key={n} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+        {c.loading && ms.length === 0 && [0, 1, 2, 3].map(k => <div key={k} className="mk-mod mk-mod-skel" aria-hidden="true"><span /><span /></div>)}
+        {!c.loading && ms.length === 0 && <div className="mk-empty mk-empty-year">
+            <Flatline />
+            <p>{t('emptyYear')}</p>
+            <a className="mk-btn mk-btn-add" href={TG_GROUP} target="_blank" rel="noreferrer"><TelegramIcon size={16} />{t('tgFollow')}</a>
+        </div>}
         {ms.map((m, i) => <ModuleCard key={m.id} m={m} i={i} c={c} />)}
     </motion.div>;
 }
 
-function YearTabs({ n, setN }: { n: number; setN: (v: number) => void }) {
-    const { d } = useI18n();
-    return <div className="mk-tabs" role="tablist" aria-label={d.yearWord}>
-        {YEARS.map(v => <button key={v} type="button" role="tab" aria-selected={v === n} className={`mk-tab${v === n ? ' is-on' : ''}`} onClick={() => setN(v)}>
-            {v === n && <motion.span layoutId="mkTabLine" className="mk-tab-line" transition={{ type: 'spring', stiffness: 500, damping: 45 }} />}
-            <b>{pad(v)}</b><small>{d.yearWord}</small>
-        </button>)}
-    </div>;
+function Also() {
+    const { t } = useI18n();
+    return <section className="mk-also" aria-labelledby="mk-also-h">
+        <h2 id="mk-also-h" className="mk-sec-h">{t('alsoTitle')}</h2>
+        <div className="mk-bento">
+            <Link to="/exam" className="mk-tile mk-tile-exam" onPointerMove={spot}>
+                <span className="mk-tile-ic" aria-hidden="true"><ClipboardCheck size={22} strokeWidth={1.7} /></span>
+                <b className="mk-tile-t">{t('examBlock')}</b>
+                <span className="mk-tile-s">{t('examBlockSub')}</span>
+                <span className="mk-mock" aria-hidden="true">
+                    <span className="mk-mock-top"><span>{t('mockQ')}</span><Clock size={15} strokeWidth={1.8} /></span>
+                    <span className="mk-mock-q"><i /><i /></span>
+                    <span className="mk-mock-o"><u /><i /></span>
+                    <span className="mk-mock-o is-on"><u><Check size={12} strokeWidth={3} /></u><i /></span>
+                    <span className="mk-mock-o"><u /><i /></span>
+                </span>
+                <span className="mk-tile-go">{t('examGo')}<Arw size={17} /></span>
+            </Link>
+            <div className="mk-tile mk-tile-upd" onPointerMove={spot}>
+                <span className="mk-tile-ic" aria-hidden="true"><RefreshCw size={21} strokeWidth={1.7} /></span>
+                <b className="mk-tile-t">{t('updTitle')}</b>
+                <span className="mk-tile-s">{t('legend')}</span>
+                <span className="mk-kchips">{KIND_ORDER.map(k => <span key={k} className="mk-kchip" style={kindStyle(k)}><KindIcon kind={k} size={15} />{t(KIND_LABEL[k])}</span>)}</span>
+            </div>
+            <a className="mk-tile mk-tile-shop" href={MAPS_URL} target="_blank" rel="noreferrer" onPointerMove={spot}>
+                <span className="mk-tile-ic" aria-hidden="true"><MapPin size={21} strokeWidth={1.7} /></span>
+                <small className="mk-tile-k">{t('shopKick')}</small>
+                <b className="mk-tile-t">{t('bookshopName')}</b>
+                <span className="mk-tile-s">{t('bookshopAddr')}</span>
+                <span className="mk-tile-go">{t('openMaps')}<Navigation size={15} strokeWidth={1.8} aria-hidden="true" /></span>
+                <span className="mk-minimap" aria-hidden="true"><i className="mk-pin" /></span>
+            </a>
+            <div className="mk-tile mk-tile-tg" onPointerMove={spot}>
+                <span className="mk-tile-ic" aria-hidden="true"><TelegramIcon size={20} /></span>
+                <span className="mk-tile-tgx">
+                    <b className="mk-tile-t">{t('tgGroup')}</b>
+                    <span className="mk-tile-s">{t('tgTeamLead')} <a href="https://t.me/Medkey_team" target="_blank" rel="noreferrer"><span dir="ltr">@Medkey_team</span></a></span>
+                </span>
+                <a className="mk-btn mk-btn-note" href={TG_GROUP} target="_blank" rel="noreferrer">{t('tgJoin')}<Arw size={17} /></a>
+            </div>
+        </div>
+    </section>;
 }
 
 function Home({ c }: { c: Ctx }) {
-    const { t, d } = useI18n();
+    const { t, d, lang } = useI18n();
     const [n, setN] = useState(1);
     useEffect(() => {
         const on = (e: KeyboardEvent) => {
@@ -362,40 +455,48 @@ function Home({ c }: { c: Ctx }) {
         window.addEventListener('keydown', on);
         return () => window.removeEventListener('keydown', on);
     }, []);
-    const count = c.mods.filter(m => m.year === n).length;
+    const counts = [0, ...YEARS.map(v => c.mods.filter(m => m.year === v).length)];
+    const count = counts[n];
+    /* On a phone the module list sits below the shelf: after a pick, bring its heading into view. */
+    const onPick = () => {
+        const el = document.getElementById('mk-step2');
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        if (r.top > window.innerHeight * 0.7) window.scrollTo({ top: window.scrollY + r.top - 90, behavior: 'smooth' });
+    };
     return <>
-        <section className="mk-hero mk-hero-v2" onMouseMove={e => { const el = e.currentTarget; const r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`); }}>
-            <PulseShelf />
-            <div className="mk-spot" aria-hidden="true" />
-            <motion.p className="mk-kick" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: 'easeOut' }}><svg className="mk-kick-ecg" viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H16 L22 10 L27 3 L32 17 L37 10 H60" fill="none" /></svg>{d.heroKicker}</motion.p>
-            <h1><TextAnimation divideBy="word" delay={0.1}>{t('heroTitle')}</TextAnimation></h1>
-            <motion.p className="mk-hero-sub" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.5, ease: 'easeOut' }}>{t('heroSub')}</motion.p>
+        <section className="mk-hero mk-hero-v5">
+            <div className="mk-hero-copy">
+                <motion.p className="mk-kick" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: 'easeOut' }}><svg className="mk-kick-ecg" viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H16 L22 10 L27 3 L32 17 L37 10 H60" fill="none" /></svg>{d.heroKicker}</motion.p>
+                <h1><TextAnimation divideBy="word" delay={0.1}>{t('heroTitle')}</TextAnimation></h1>
+                <motion.p className="mk-hero-sub" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.5, ease: 'easeOut' }}>{t('heroSub')}</motion.p>
+                <motion.div className="mk-hero-cta" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6, duration: 0.5, ease: 'easeOut' }}>
+                    <Link to="/exam" className="mk-btn mk-btn-note"><ClipboardCheck size={18} strokeWidth={1.8} aria-hidden="true" />{t('examBlock')}</Link>
+                    <a href={MAPS_URL} target="_blank" rel="noreferrer" className="mk-btn mk-btn-add"><MapPin size={17} strokeWidth={1.8} aria-hidden="true" />{t('bookshopName')}</a>
+                </motion.div>
+            </div>
+            <div className="mk-hero-shelf">
+                <p className="mk-stp"><span className="mk-stp-n" aria-hidden="true">1</span>{t('pickYear')}</p>
+                <YearShelf n={n} setN={setN} counts={counts} onPick={onPick} />
+            </div>
         </section>
         <Marquee />
-        <YearTabs n={n} setN={setN} />
-        <div className="mk-head">
-            <h2>{t('yearTitle', { y: d.yearName[n] })}</h2>
-            <span>{count ? t('modulesCount', { n: count }) : t('comingSoon')}</span>
-        </div>
-        <List n={n} c={c} />
-        <Link to="/exam" className="mk-exam-card">
-            <span className="mk-exam-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h3v16H5V5h3z" /><path d="M9 11l2 2 4-4" /><path d="M9 17h6" /></svg></span>
-            <span className="mk-exam-card-t"><b>{t('examBlock')}</b><small>{t('examBlockSub')}</small></span>
-            <span className="mk-arw" aria-hidden="true" />
-        </Link>
-        <p className="mk-legend">{t('legend')}</p>
-        <p className="mk-tg">
-            <a href="https://t.me/+HAA-hAt3U4NkYjBk" target="_blank" rel="noreferrer">{t('tgGroup')}</a>
-            <span aria-hidden="true">·</span>
-            <span className="mk-tg-team">{t('tgTeamLead')} <a href="https://t.me/Medkey_team" target="_blank" rel="noreferrer"><span dir="ltr">@Medkey_team</span></a></span>
-        </p>
+        <section className="mk-mods-sec" aria-labelledby="mk-step2-h">
+            <div className="mk-head" id="mk-step2">
+                <p className="mk-stp"><span className="mk-stp-n" aria-hidden="true">2</span>{t('pickMod')}</p>
+                <h2 id="mk-step2-h" aria-live="polite">{t('yearTitle', { y: d.yearName[n] })}</h2>
+                <span className="mk-head-c">{count ? plural(lang, count, t('modules1'), t('modules2'), t('modulesCount', { n: count }), t('modulesMany', { n: count })) : t('comingSoon')}</span>
+            </div>
+            <List n={n} c={c} />
+        </section>
+        <Also />
     </>;
 }
 
 function YearPage({ n, c }: { n: number; c: Ctx }) {
     const { t, d } = useI18n();
     return <>
-        <section className="mk-hero mk-hero-s"><h1>{t('yearTitle', { y: d.yearName[n] })}</h1></section>
+        <section className="mk-hero mk-hero-s"><p className="mk-kick">{t('pickMod')}</p><h1>{t('yearTitle', { y: d.yearName[n] })}</h1></section>
         <List n={n} c={c} />
     </>;
 }
@@ -409,8 +510,9 @@ function Badge({ level }: { level: number }) {
 function Gate({ next }: { next: string }) {
     const { t } = useI18n();
     return <div className="mk-gate">
+        <span className="mk-gate-ic" aria-hidden="true"><Lock size={22} strokeWidth={1.8} /></span>
         <h2>{t('gateTitle')}</h2><p>{t('gateSub')}</p>
-        <Link className="mk-btn mk-btn-note" to={`/account?next=${encodeURIComponent(next)}`}>{t('gateBtn')}</Link>
+        <Link className="mk-btn mk-btn-note" to={`/account?next=${encodeURIComponent(next)}`}>{t('gateBtn')}<Arw size={17} /></Link>
     </div>;
 }
 
@@ -461,27 +563,35 @@ function AdditionPage({ m, c, id }: { m: Mod; c: Ctx; id: string }) {
 
 function ModulePage({ m, c }: { m: Mod; c: Ctx }) {
     const { t, d, lang } = useI18n();
-    const side = lang === 'ar' ? 90 : -90;
     const sib = c.mods.filter(o => o.year === m.year);
     const i = sib.indexOf(m);
+    const subs = c.subjects.filter(x => x.year === m.year && x.module === m.slug);
     return <>
-        <section className="mk-hero mk-hero-s">
+        <section className="mk-hero mk-hero-s mk-hero-mod">
+            <span className="mk-hero-ic" aria-hidden="true"><ModIcon name={m.name} size={26} /></span>
             <p className="mk-kick">{t('moduleKicker', { y: d.yearName[m.year], n: pad(i + 1) })}</p>
-            <h1>{m.name}</h1>
+            <h1 dir="auto">{m.name}</h1>
         </section>
         <div className="mk-docs">
-            <MotionLink to={`/year/${m.year}/${m.slug}/note`} className="mk-doc mk-doc-note" initial={{ opacity: 0, x: side }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
-                <span className="mk-doc-t">{t('noteTitle')}</span>
-                <span className="mk-add-go" aria-hidden="true" />
+            <MotionLink to={`/year/${m.year}/${m.slug}/note`} className="mk-doc mk-doc-note" onPointerMove={spot} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+                <span className="mk-doc-tx">
+                    <span className="mk-doc-t">{t('noteTitle')}</span>
+                    <span className="mk-doc-s">{t('noteTileSub')}</span>
+                    <span className="mk-doc-go">{t('note')}<Arw size={17} /></span>
+                </span>
+                <Book3D className="mk-doc-book" title={<span dir="auto">{m.name}</span>} meta={t('yearTitle', { y: d.yearName[m.year] })} spine={<b className="mk-sp-n">{m.year}</b>} />
             </MotionLink>
-            <MotionLink to={`/year/${m.year}/${m.slug}/subjects`} className="mk-doc mk-doc-add" initial={{ opacity: 0, x: -side }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.16, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
+            <MotionLink to={`/year/${m.year}/${m.slug}/subjects`} className="mk-doc mk-doc-add" onPointerMove={spot} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+                <span className="mk-doc-ic" aria-hidden="true"><RefreshCw size={22} strokeWidth={1.7} /></span>
                 <span className="mk-doc-t">{t('subjectsTitle')}</span>
-                <span className="mk-add-go" aria-hidden="true" />
+                <span className="mk-doc-s">{subs.length ? subjectsLabel(lang, t, subs.length) : t('subjectsSub')}</span>
+                {subs.length > 0 && <span className="mk-doc-chips">{subs.slice(0, 4).map(x => <span key={x.id} dir="auto">{x.name}</span>)}</span>}
+                <span className="mk-doc-go">{t('subjectsBtn')}<Arw size={17} /></span>
             </MotionLink>
         </div>
         {sib.length > 1 && <>
             <p className="mk-label">{t('otherModules', { y: d.yearName[m.year] })}</p>
-            <div className="mk-others">{sib.filter(o => o !== m).map(o => <Link key={o.id} to={`/year/${o.year}/${o.slug}`}>{o.name}</Link>)}</div>
+            <div className="mk-others">{sib.filter(o => o !== m).map(o => <Link key={o.id} to={`/year/${o.year}/${o.slug}`}><ModIcon name={o.name} size={17} /><span dir="auto">{o.name}</span></Link>)}</div>
         </>}
     </>;
 }
@@ -494,7 +604,7 @@ function SubjectsPage({ m, c }: { m: Mod; c: Ctx }) {
     const count = (id: string | null) => adds.filter(a => (a.subject_id ?? null) === id).length;
     return <>
         <section className="mk-hero mk-hero-s">
-            <p className="mk-kick">{m.name}</p>
+            <p className="mk-kick" dir="auto">{m.name}</p>
             <h1>{t('subjectsTitle')}</h1>
             <p className="mk-lede">{t('subjectsSub')}</p>
         </section>
@@ -502,13 +612,13 @@ function SubjectsPage({ m, c }: { m: Mod; c: Ctx }) {
             {subs.length === 0 && general === 0 && <p className="mk-empty"><Flatline />{t('noSubjects')}</p>}
             {subs.map((x, k) => <MotionLink key={x.id} to={`/year/${m.year}/${m.slug}/subjects/${x.id}`} className="mk-subj" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 + k * 0.05, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
                 <span className="mk-subj-n">{pad(k + 1)}</span>
-                <span className="mk-subj-t">{x.name}<small>{c.email ? t('countAdds', { n: count(x.id) }) : t('signInToOpen')}</small></span>
-                <span className="mk-add-go" aria-hidden="true" />
+                <span className="mk-subj-t" dir="auto">{x.name}<small>{c.email ? t('countAdds', { n: count(x.id) }) : <><Lock size={13} strokeWidth={2} aria-hidden="true" />{t('signInToOpen')}</>}</small></span>
+                <span className="mk-subj-go" aria-hidden="true"><Arw size={18} /></span>
             </MotionLink>)}
             {general > 0 && <MotionLink to={`/year/${m.year}/${m.slug}/additions`} className="mk-subj mk-subj-gen" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
                 <span className="mk-subj-n">·</span>
-                <span className="mk-subj-t">{t('generalSubject')}<small>{c.email ? t('countAdds', { n: general }) : t('signInToOpen')}</small></span>
-                <span className="mk-add-go" aria-hidden="true" />
+                <span className="mk-subj-t">{t('generalSubject')}<small>{c.email ? t('countAdds', { n: general }) : <><Lock size={13} strokeWidth={2} aria-hidden="true" />{t('signInToOpen')}</>}</small></span>
+                <span className="mk-subj-go" aria-hidden="true"><Arw size={18} /></span>
             </MotionLink>}
         </div>
         <p className="mk-back"><Link to={`/year/${m.year}/${m.slug}`}><span className="mk-arw" />{t('backTo', { name: m.name })}</Link></p>
@@ -527,7 +637,8 @@ function Account({ c }: { c: Ctx }) {
         const r = await (await getSb()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + next, queryParams: { prompt: 'select_account' } } });
         if (r.error) { setErr(r.error.message); setBusy(false); }
     };
-    return <section className="mk-auth">
+    return <section className="mk-auth mk-auth-v5">
+        <span className="mk-auth-ic" aria-hidden="true"><Lock size={22} strokeWidth={1.8} /></span>
         <h1>{t('signInTitle')}</h1>
         <p className="mk-auth-s">{t('signInSub')}</p>
         <button type="button" className="mk-google" onClick={go} disabled={busy}>
@@ -567,23 +678,29 @@ function ShopSection() {
     return <>
         <p className="mk-why-get">{t('whyGet')}</p>
         <a className="mk-shop" href={MAPS_URL} target="_blank" rel="noreferrer" aria-label={t('openMaps')}>
+            <span className="mk-shop-ic" aria-hidden="true"><MapPin size={22} strokeWidth={1.7} /></span>
             <b>{t('bookshopName')}</b>
             <span>{t('bookshopAddr')}</span>
-            <small>{t('openMaps')}</small>
+            <small>{t('openMaps')}<Navigation size={14} strokeWidth={1.9} aria-hidden="true" /></small>
         </a>
         <LazyMap />
     </>;
 }
 
 function NotePage({ m }: { m: Mod }) {
-    const { t } = useI18n();
-    return <article className="mk-article mk-why">
-        <p className="mk-kick">{m.name}</p>
-        <h1>{t('noteTitle')}</h1>
-        <p>{t('printOnlyMsg')}</p>
-        <ShopSection />
-        <p className="mk-why-more"><Link to="/why-print">{t('whyLinkLong')}</Link></p>
-    </article>;
+    const { t, d } = useI18n();
+    return <div className="mk-note">
+        <div className="mk-note-book">
+            <Book3D className="mk-book-lg" title={<span dir="auto">{m.name}</span>} meta={t('yearTitle', { y: d.yearName[m.year] })} spine={<b className="mk-sp-n">{m.year}</b>} />
+        </div>
+        <article className="mk-article mk-why">
+            <p className="mk-kick" dir="auto">{m.name}</p>
+            <h1>{t('noteTitle')}</h1>
+            <p>{t('printOnlyMsg')}</p>
+            <ShopSection />
+            <p className="mk-why-more"><Link to="/why-print">{t('whyLinkLong')}</Link></p>
+        </article>
+    </div>;
 }
 
 function RightsPage() {
@@ -596,9 +713,9 @@ function RightsPage() {
         <h2>{t('rightsOwnBookH')}</h2>
         <p>{t('rightsOwnBook')}</p>
         <h2>{t('rightsAllowedH')}</h2>
-        <ul>{d.rightsAllowed.map(x => <li key={x}>{x}</li>)}</ul>
+        <ul className="mk-ok">{d.rightsAllowed.map(x => <li key={x}><Check size={16} strokeWidth={2.2} aria-hidden="true" />{x}</li>)}</ul>
         <h2>{t('rightsForbiddenH')}</h2>
-        <ul>{d.rightsForbidden.map(x => <li key={x}>{x}</li>)}</ul>
+        <ul className="mk-no">{d.rightsForbidden.map(x => <li key={x}><X size={16} strokeWidth={2.2} aria-hidden="true" />{x}</li>)}</ul>
         <h2>{t('rightsPrintH')}</h2>
         <p>{t('rightsPrint')}</p>
         <h2>{t('rightsPermH')}</h2>
@@ -712,11 +829,11 @@ function Shell() {
     const c: Ctx = { ...cat, ...s };
     const bar = (crumbs?: { to?: string; label: string }[]) => <Bar crumbs={crumbs} c={c} />;
     const loc = useLocation();
-    return <MotionConfig reducedMotion="user"><div className="mk-root">
+    return <MotionConfig reducedMotion="user"><div className="mk-root mk-v5">
         <ScrollReset />
         <ScrollProgress />
         <BackTop />
-        <motion.div key={loc.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
+        <motion.div key={loc.pathname} className={/^\/(year\/|$)/.test(loc.pathname) && !/\/(additions|subjects\/)/.test(loc.pathname) ? 'mk-page is-wide' : 'mk-page'} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
         {c.error && <p className="mk-empty mk-loaderr" role="alert">{t('loadErr')}{' '}<button type="button" className="mk-linkbtn" onClick={c.reload}>{t('retry')}</button></p>}
         <Routes>
             <Route path="/" element={<>{bar()}<Home c={c} /></>} />
@@ -744,15 +861,30 @@ function Shell() {
         <ContentGuard />
         <VisitBeacon />
         <footer className="mk-foot">
-            <p>{t('footer')}</p>
+            <div className="mk-foot-top">
+                <div className="mk-foot-brand">
+                    <Link to="/" className="mk-mark" aria-label="MedKey"><img className="mk-logo-c" src={logo} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-s" src={logoSand} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-p" src={logoPurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-d" src={logoDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-sd" src={logoSandDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-wp" src={logoWhitePurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /></Link>
+                    <p>{t('footer')}</p>
+                </div>
+                <nav className="mk-foot-col" aria-label={t('footLinks')}>
+                    <b>{t('footLinks')}</b>
+                    <Link to="/exam">{t('examBlock')}</Link>
+                    <Link to="/why-print">{t('whyTitle')}</Link>
+                    <Link className="mk-foot-rl" to="/rights">{t('rightsLink')}</Link>
+                </nav>
+                <div className="mk-foot-col">
+                    <b>{t('footContact')}</b>
+                    <a href="https://t.me/+HAA-hAt3U4NkYjBk" target="_blank" rel="noreferrer">{t('tgGroup')}</a>
+                    <span className="mk-tg-team">{t('tgTeamLead')} <a href="https://t.me/Medkey_team" target="_blank" rel="noreferrer"><span dir="ltr">@Medkey_team</span></a></span>
+                </div>
+            </div>
             <p className="mk-foot-rights">
                 <span>{t('rights')}</span>{' '}
                 <span dir="ltr" className="mk-foot-id">
                     <span className="mk-foot-name">𝓐𝓫𝓭𝓸</span> © {new Date().getFullYear()}
                     <a className="mk-foot-ic" href="https://wa.me/201508391728" target="_blank" rel="noreferrer" aria-label={t('contactWhatsApp')}><WhatsAppIcon /></a>
                     <a className="mk-foot-ic" href="https://t.me/+201508391728" target="_blank" rel="noreferrer" aria-label={t('contactTelegram')}><TelegramIcon /></a>
-                </span>{' '}
-                <Link className="mk-foot-rl" to="/rights">{t('rightsLink')}</Link>
+                </span>
             </p>
         </footer>
     </div></MotionConfig>;

@@ -6,6 +6,7 @@ import { Analytics } from '@vercel/analytics/react';
 import './fonts.css';
 import './style.css';
 import './tw.css';
+import './v5.css';
 
 class Boundary extends React.Component<{ children: React.ReactNode }, { err: Error | null }> {
   state = { err: null as Error | null };
