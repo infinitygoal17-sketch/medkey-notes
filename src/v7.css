@@ -180,11 +180,12 @@ html[lang='ar'] .mk-page .mk-sheet :is(h2, h3) { font-weight: 400; line-height: 
 .mk-apart-3d { height: 100%; display: grid; place-items: center; perspective: 1500px; }
 .mk-apart-body { --bw: min(330px, 42vh); --gap: min(58px, 6.6vh); --side: 1; --out: 26%; --up: 3vh; position: relative; width: var(--bw); aspect-ratio: 360 / 500; transform-style: preserve-3d; }
 [dir='ltr'] .mk-apart-body { --side: -1; }
-/* every sheet carries its own place: closed (o=0), in the open stack (o=1), or risen to face you (r=1) */
+/* every sheet carries its own place: closed (o=0), in the open stack (o=1), or risen to face you (r=1).
+   A sheet leaves the stack completely before it rises, so it never cuts through the cover */
 .mk-lay { --ls: 0; --lr: 0; --lz: calc(var(--shut) * 1px + var(--lo) * var(--gap) * var(--lift)); position: absolute; inset: 0; border-radius: 3px 9px 9px 3px;
     transform: translate3d(calc(var(--side) * (var(--lr) * var(--out) - var(--lo) * (1 - var(--lr)) * 8%)), calc(var(--lo) * (1 - var(--lr)) * 5vh - var(--lr) * var(--up)), calc(var(--lr) * 400px)) scale(calc(1 - var(--lr) * .13))
         rotateX(calc((1 - var(--lr)) * (9deg + var(--lo) * 49deg))) rotateZ(calc(var(--side) * (1 - var(--lr)) * (-4deg - var(--lo) * 27deg) + var(--side) * var(--lr) * 2.5deg)) rotateY(calc(var(--side) * (1 - var(--lo)) * 24deg))
-        translate3d(0, calc(var(--ls) * (1 - var(--lr)) * 74%), calc((1 - var(--lr)) * var(--lz))); }
+        translate3d(0, calc(var(--ls) * (1 - var(--lr) * var(--lr) * var(--lr)) * 108%), calc((1 - var(--lr)) * var(--lz))); }
 [dir='rtl'] .mk-lay { border-radius: 9px 3px 3px 9px; }
 .mk-lay.is-back { --shut: -15; --lift: -2.7; background: color-mix(in oklab, var(--acc-btn) 60%, var(--book-deep)); box-shadow: 0 0 70px 14px color-mix(in srgb, #000 24%, transparent); }
 .mk-lay.is-page, .mk-lay.is-fill { --shut: calc(11 - var(--i) * 6); --lift: calc(1.4 - var(--i)); background: linear-gradient(to left, #e6e1d2, #fffdf6 7%); box-shadow: 0 0 0 1px #d8d2c1, 0 10px 24px -10px rgba(40, 32, 12, .3); }
