@@ -5,7 +5,7 @@ import { ecgPath } from '../ecg';
    The same faces serve the year shelf on the home page and the single book on a module's
    "The Book" page, so every book on the site is the same object. */
 
-const LINE = ecgPath(120, [60], 66, 17, 14);
+const LINE = ecgPath(120, [60], 44, 17, 14);
 export function CoverPulse() {
     return <svg className="mk-cv-ecg" viewBox="0 0 120 24" aria-hidden="true" focusable="false"><path d={LINE} /></svg>;
 }

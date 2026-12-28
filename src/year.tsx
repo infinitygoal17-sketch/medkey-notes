@@ -102,7 +102,7 @@ function DotHeart() {
     return <div ref={mark} className="mk-heart" aria-hidden="true"><canvas ref={ref} /></div>;
 }
 
-const BAND = ecgPath(1200, [120, 360, 600, 840, 1080], 210, 64, 52);
+const BAND = ecgPath(1200, [120, 360, 600, 840, 1080], 104, 64, 52);
 export function GroupBand() {
     const { t } = useI18n();
     return <section className="mk-tgband has-heart" aria-labelledby="mk-tg-h">

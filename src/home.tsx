@@ -86,19 +86,21 @@ export function Home({ mods, loading }: { mods: Mod[]; loading: boolean }) {
         else { setGoing(i); setTimeout(() => nav(to, { state: { book: true } }), 300); }
     };
     const goRef = useRef(go); goRef.current = go;
-    /* One beat under every standing book; two or more, evenly, under the pile. As the light passes a book, it answers. */
+    /* In front of standing books: a beat at every seam, and taller ones on the open floor at both sides. Under the pile:
+       one beat in the middle (more on a wide screen). As the light passes a book, it answers. */
     const boxes = () => links.current.map(a => a!.getBoundingClientRect());
     const isPile = (b: DOMRect[]) => Math.abs(b[0].left - b[1].left) < 40;
-    const grid = (el: HTMLElement, w: number): Grid => {
-        const b = boxes(), x = el.getBoundingClientRect().left;
-        if (isPile(b)) { const cell = w / Math.max(2, 2 * Math.round(w / 480)); return { cell, at: cell / 2 }; }
-        return { cell: Math.abs(b[0].left + b[0].width / 2 - b[4].left - b[4].width / 2) / 4, at: b[2].left + b[2].width / 2 - x };
+    const grid = (el: HTMLElement, w: number, h: number): Grid => {
+        const b = boxes(), o = el.getBoundingClientRect(), mid = (r: DOMRect) => r.left + r.width / 2 - o.left;
+        if (isPile(b)) return { cell: Math.max(180, Math.min(300, w * .55)), at: w / 2, amp: h * .4, cues: [w / 2] };
+        /* the line is nearer to the eye than the books, so its beats stand a little wider apart */
+        const cell = Math.abs(mid(b[0]) - mid(b[4])) / 4 * 1.095, u = cell / 1.62, from = Math.min(b[0].left, b[4].left) - o.left, to = Math.max(b[0].right, b[4].right) - o.left;
+        return {
+            cell, at: (from + to) / 2 + cell / 2, size: u * .8, amp: u * .6, line: Math.max(3, u * .046), speed: u * 4.4,
+            tall: { from, to, amp: h * .53 }, covers: { from: from + u * .22, to: to - u * .22, foot: Math.max(...b.map(r => r.bottom)) - o.top }, cues: b.map(mid),
+        };
     };
-    const beat = (x: number) => {
-        const s = scene.current; if (!s) return;
-        const b = boxes(); if (isPile(b)) { s.thump(null); return; }
-        const i = b.findIndex(r => Math.abs(r.left + r.width / 2 - x) < r.width / 3); if (i >= 0) s.thump(i);
-    };
+    const beat = (i: number) => scene.current?.thump(isPile(boxes()) ? null : i);
 
     useEffect(() => {
         if (!can3d()) { setMode('flat'); return; }

@@ -50,10 +50,12 @@ html[lang='ar'] .mk-home h1 { font-weight: 400; line-height: 1.32; letter-spacin
    place the live scene will take. The numbers are each book's box inside the picture, as the script prints them. */
 /* measured on an inner box: a flex item that grows has no height of its own to measure against */
 .mk-home-box { position: absolute; inset: 0; container-type: size; }
-/* the books' part of it: the rest is the heartbeat's floor. (Row or pile is still decided by the whole box.) */
-.mk-home-in { position: absolute; inset: 0 0 calc(var(--eh) * .72) 0; }
+/* the books' part of it. The heartbeat runs across the feet of standing books; a pile leaves it a floor of its own.
+   (Row or pile is still decided by the whole box.) */
+.mk-home-in { --room: 0px; position: absolute; inset: 0 0 var(--room) 0; }
+@container (max-aspect-ratio: 1299/1000) { .mk-home-in { --room: calc(var(--eh) * .72); } }
 .mk-home-spot { --eh: clamp(48px, 10.5vh, 96px); }
-.mk-shot, .mk-home-bk, .mk-home-ecg { --ar: 3.077; --foot: .425; --fw: min(100cqw, (100cqh - var(--eh) * .72) * var(--ar)); --fh: calc(var(--fw) / var(--ar)); }
+.mk-shot, .mk-home-bk, .mk-home-ecg { --ar: 3.077; --foot: .425; --fw: min(100cqw, (100cqh - var(--room)) * var(--ar)); --fh: calc(var(--fw) / var(--ar)); }
 .mk-shot { position: absolute; left: calc(50% - var(--fw) / 2); top: calc(50% - var(--fh) / 2); width: var(--fw); height: var(--fh); transition: opacity .45s ease .12s; }
 .mk-shot i { position: absolute; inset: -16% -5%; background: var(--row) 50% / 100% 100% no-repeat; }
 .mk-home.is-live .mk-shot { opacity: 0; }
@@ -128,9 +130,10 @@ html[lang='en'][data-theme='purpledark'] .mk-shot { --row: url(/shelf/1/row-en-p
 [data-go='3'] .mk-shot { transform-origin: 32% 50%; } html[lang='en'] [data-go='3'] .mk-shot { transform-origin: 68% 50%; }
 [data-go='4'] .mk-shot { transform-origin: 15% 50%; } html[lang='en'] [data-go='4'] .mk-shot { transform-origin: 85% 50%; }
 @container (max-aspect-ratio: 1299/1000) { html[lang] [data-go='0'] .mk-shot { transform-origin: 50% 29%; } html[lang] [data-go='1'] .mk-shot { transform-origin: 50% 42%; } html[lang] [data-go='2'] .mk-shot { transform-origin: 50% 55%; } html[lang] [data-go='3'] .mk-shot { transform-origin: 50% 68%; } html[lang] [data-go='4'] .mk-shot { transform-origin: 50% 79%; } }
-/* the heartbeat (src/ecg.tsx): on the floor right under the books, one beat for each */
+/* the heartbeat (src/ecg.tsx): across the feet of the row, or on the floor under the pile */
 .mk-ecg { display: block; color: var(--acc); pointer-events: none; }
-.mk-home-ecg { position: absolute; left: calc(50% - 50vw); width: 100vw; height: var(--eh); top: calc(50% + var(--foot) * var(--fh) + 4px); transition: opacity .2s; }
+.mk-home-ecg { position: absolute; left: calc(50% - 50vw); width: 100vw; height: calc(var(--fh) * .76); top: calc(50% + (var(--foot) - .43) * var(--fh)); transition: opacity .2s; }
+@container (max-aspect-ratio: 1299/1000) { .mk-home-ecg { height: calc(var(--eh) * 1.5); top: calc(50% + var(--foot) * var(--fh) + 6px - var(--eh) * .25); } }
 .mk-opening .mk-home-ecg, .mk-home.is-going .mk-home-ecg { opacity: 0; }
 /* the book under the pointer lights up when the shelf is a picture */
 .mk-home.is-flat .mk-home-bk { transition: background-color .2s; } .mk-home.is-flat .mk-home-bk:hover { background: color-mix(in srgb, #fff 13%, transparent); }
@@ -161,7 +164,8 @@ html[lang='en'][data-theme='purpledark'] .mk-shot { --row: url(/shelf/1/row-en-p
 .mk-wr.is-in > span { animation: mk-write var(--du) var(--at) cubic-bezier(.4, .1, .5, .95) forwards; }
 @keyframes mk-write { from { --w: -14%; } to { --w: 100%; } }
 .mk-prule { width: min(100vw, 1100px); margin-inline: calc(50% - min(50vw, 550px)); }
-.mk-prule .mk-ecg { width: 100%; height: clamp(64px, 9vh, 88px); }
+.mk-prule { --eh: clamp(64px, 9vh, 88px); height: var(--eh); }
+.mk-prule .mk-ecg { position: relative; width: 100%; height: calc(var(--eh) * 1.5); top: calc(var(--eh) * -.25); }
 
 /* ---------- the year: the first page of its book ---------- */
 .mk-root.is-year::before { content: ''; position: fixed; z-index: -1; inset-block: 0; inset-inline-start: 0; width: clamp(26px, 6vw, 96px); pointer-events: none; background: linear-gradient(to left, color-mix(in srgb, var(--ink) 13%, transparent), color-mix(in srgb, var(--ink) 4%, transparent) 38%, transparent); }
