@@ -462,3 +462,10 @@ html[lang='ar'] .mk-page .mk-own2 h1 { font-weight: 400; line-height: 1.42; lett
 .mk-flow-ok { width: 130px; overflow: visible; } .mk-flow-ok path { fill: none; stroke: var(--ink-green); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.2; animation: mk-ink .6s .1s var(--pen) both; }
 .mk-v5:has(.mk-flow) .mk-top { display: none; }
 @media (prefers-reduced-motion: reduce) { .mk-flow h1, .mk-flow-ok path { animation: none; } }
+
+/* text links are as easy to tap as buttons */
+.mk-page .mk-go { position: relative; } .mk-page .mk-go::after { content: ''; position: absolute; inset: -13px -10px; }
+
+/* a live exam's notice never covers the way out of the home page */
+@media (min-width: 900px) { .is-home .mk-notice { inset-inline: 28px auto; left: auto; right: auto; translate: none; transform: none; margin: 0; } [dir='rtl'] .is-home .mk-notice { right: 28px; } [dir='ltr'] .is-home .mk-notice { left: 28px; } }
+@media (max-width: 899px) { .is-home:has(.mk-notice) { padding-bottom: 82px; } }
