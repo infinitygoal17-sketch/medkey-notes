@@ -62,6 +62,7 @@ html[lang='en'] .mk-home-bk { left: calc(50% + (.5 - var(--bx) - var(--bw)) * va
 @container (max-aspect-ratio: 1299/1000) {
     .mk-shot, .mk-home-bk, .mk-shot-ecg { --ar: .835; }
     .mk-shot i { inset: -7% -5%; background-image: var(--pile); }
+    .mk-home .mk-shot-ecg { top: min(calc(50% + var(--fh) * .5 - clamp(46px, 9vh, 84px) * 1.02), calc(100% - clamp(46px, 9vh, 84px))); }
     html[lang] .mk-home-bk { left: calc(50% + (var(--bx) - .5) * var(--fw)); }
     .mk-home-bk:nth-child(1) { --bx: 0.042; --by: 0.21; --bw: 0.91; --bh: 0.153; }
     .mk-home-bk:nth-child(2) { --bx: 0.037; --by: 0.35; --bw: 0.922; --bh: 0.15; }
@@ -91,7 +92,7 @@ html[lang='en'][data-theme='purpledark'] .mk-shot { --row: url(/shelf/1/row-en-p
 [data-go='4'] .mk-shot { transform-origin: 15% 50%; } html[lang='en'] [data-go='4'] .mk-shot { transform-origin: 85% 50%; }
 @container (max-aspect-ratio: 1299/1000) { html[lang] [data-go='0'] .mk-shot { transform-origin: 50% 29%; } html[lang] [data-go='1'] .mk-shot { transform-origin: 50% 42%; } html[lang] [data-go='2'] .mk-shot { transform-origin: 50% 55%; } html[lang] [data-go='3'] .mk-shot { transform-origin: 50% 68%; } html[lang] [data-go='4'] .mk-shot { transform-origin: 50% 79%; } }
 /* without the live scene the heartbeat is a drawn line, and the book under the pointer lights up */
-.mk-shot-ecg { position: absolute; left: calc(50% - 50vw); width: 100vw; height: clamp(46px, 9vh, 84px); top: calc(50% + var(--fh) * .5 - clamp(46px, 9vh, 84px) * .62); overflow: visible; fill: none; stroke: var(--acc); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.mk-shot-ecg { position: absolute; left: calc(50% - 50vw); width: 100vw; height: clamp(46px, 9vh, 84px); top: min(calc(50% + var(--fh) * .5 - clamp(46px, 9vh, 84px) * .62), calc(100% - clamp(46px, 9vh, 84px))); overflow: visible; fill: none; stroke: var(--acc); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
 .mk-shot-ecg path { opacity: .28; } .mk-shot-ecg path.is-run { opacity: 1; stroke-dasharray: .16 1; stroke-dashoffset: .16; animation: mk-run 5.2s linear infinite; }
 @keyframes mk-run { to { stroke-dashoffset: -1; } }
 .mk-home.is-flat .mk-home-bk { transition: background-color .2s; } .mk-home.is-flat .mk-home-bk:hover { background: color-mix(in srgb, #fff 13%, transparent); }
