@@ -27,7 +27,7 @@ export type SceneOpts = {
     onBox: (i: number, box: { x: number; y: number; w: number; h: number }) => void; // where each book is on screen
     onHover: (i: number | null) => void;
 };
-export type BookScene = { open: (i: number, done: () => void) => void; focus: (i: number | null) => void; pick: (x: number, y: number) => number | null; point: (x: number, y: number) => void; setMeta: (meta: string[]) => void; dispose: () => void };
+export type BookScene = { open: (i: number, done: () => void) => void; focus: (i: number | null) => void; pick: (x: number, y: number) => number | null; point: (x: number, y: number) => void; setMeta: (meta: string[]) => void; solo: (i: number | null) => void; dispose: () => void };
 
 const W = 1.78, H = 2.5, C = 0.034;               // cover width, height, board thickness
 const TH = [0.5, 0.46, 0.52, 0.44, 0.48];         // each book's thickness
@@ -409,7 +409,7 @@ export async function createBookScene(o: SceneOpts): Promise<BookScene> {
         sum += ms; if (sum < 900) return;
         const avg = sum / (n - 5); n = sum = 0;
         if (avg < 24) { settled = true; return; }
-        if (avg > 85 || (before && avg > 48 && avg > before * .85)) { settled = true; o.onSlow?.(); return; }
+        if (avg > 200 || (before && avg > 55 && (ratio <= .8 || avg > before * .85))) { settled = true; o.onSlow?.(); return; }
         if ((before && avg > before * .85) || ratio <= .8) { settled = true; return; }
         before = avg; ratio = Math.max(.75, ratio * .68); renderer.setPixelRatio(ratio); renderer.setSize(vw, vh, false);
     };
@@ -488,6 +488,8 @@ export async function createBookScene(o: SceneOpts): Promise<BookScene> {
     return {
         open, pick, point,
         focus: i => setHover(i),
+        /* one book alone, without its shadow: for the pictures that fall into place (scripts/shelf-photos.cjs) */
+        solo: i => { books.forEach((b, k) => { b.root.visible = i === null || i === k; }); floor.visible = i === null; draw(); },
         setMeta: meta => { meta.forEach((m, i) => { if (o.text[i].meta !== m) { o.text[i].meta = m; paint(i); } }); if (still) draw(); },
         dispose: () => {
             dead = true; cancelAnimationFrame(raf); tl?.kill(); ro.disconnect(); mo.disconnect(); removeEventListener('scroll', onScroll);

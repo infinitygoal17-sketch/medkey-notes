@@ -52,6 +52,33 @@ html[lang='ar'] .mk-home h1 { font-weight: 400; line-height: 1.32; letter-spacin
 .mk-shot { position: absolute; left: calc(50% - var(--fw) / 2); top: calc(50% - var(--fh) / 2); width: var(--fw); height: var(--fh); transition: opacity .45s ease .12s; }
 .mk-shot i { position: absolute; inset: -16% -5%; background: var(--row) 50% / 100% 100% no-repeat; }
 .mk-home.is-live .mk-shot { opacity: 0; }
+/* The books fall into place, first year first, each a cut-out photograph of its 3D self (the five are one strip). It
+   starts when the strip has arrived (html.mk-fall) and runs without any code; the whole photograph, with its shadows,
+   takes over once they rest, then the live scene. --late: how long ago the fall began, when React redraws it half-way. */
+.mk-home-tx { position: relative; z-index: 1; }
+.mk-shot { z-index: 0; } /* the books fall behind the words */
+.is-home .mk-bar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mk-shot i { opacity: 0; }
+.mk-shot b { position: absolute; left: calc(var(--dx) * 100%); top: calc(var(--dy) * 100%); width: 21.2%; height: 91.5%; background: var(--row-b) 0 calc(var(--k) * 25%) / 100% 500% no-repeat; opacity: 0; --n: var(--k); }
+.mk-shot b:nth-of-type(1) { --k: 0; --tilt: 8deg; --dx: 0.747; --dy: 0.03; }
+.mk-shot b:nth-of-type(2) { --k: 1; --tilt: -7deg; --dx: 0.578; --dy: 0.011; }
+.mk-shot b:nth-of-type(3) { --k: 2; --tilt: 6deg; --dx: 0.408; --dy: 0.064; }
+.mk-shot b:nth-of-type(4) { --k: 3; --tilt: -8.6deg; --dx: 0.23; --dy: 0.026; }
+.mk-shot b:nth-of-type(5) { --k: 4; --tilt: 7deg; --dx: 0.059; --dy: 0.044; }
+html[lang='en'] .mk-shot b:nth-of-type(1) { --dx: 0.041; --dy: 0.03; }
+html[lang='en'] .mk-shot b:nth-of-type(2) { --dx: 0.215; --dy: 0.011; }
+html[lang='en'] .mk-shot b:nth-of-type(3) { --dx: 0.402; --dy: 0.063; }
+html[lang='en'] .mk-shot b:nth-of-type(4) { --dx: 0.579; --dy: 0.026; }
+html[lang='en'] .mk-shot b:nth-of-type(5) { --dx: 0.753; --dy: 0.045; }
+.mk-fall .mk-shot b { opacity: 1; animation: mk-fall .86s calc(var(--n) * .09s - var(--late, 0ms)) both; }
+.mk-fall .mk-shot i { opacity: 1; animation: mk-shade .3s ease calc(1.24s - var(--late, 0ms)) both; }
+@keyframes mk-fall {
+    0% { transform: translateY(-100vh) perspective(900px) rotateX(-26deg) rotate(var(--tilt)); animation-timing-function: cubic-bezier(.4, 0, .75, .32); }
+    58% { transform: translateY(0) perspective(900px) rotateX(0deg) rotate(0deg); animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+    76% { transform: translateY(-2.6%) perspective(900px) rotateX(3deg) rotate(calc(var(--tilt) * -.1)); animation-timing-function: cubic-bezier(.6, 0, .8, .5); }
+    100% { transform: none; }
+}
+@keyframes mk-shade { from { opacity: 0; } }
 .mk-home-bk { left: calc(50% + (var(--bx) - .5) * var(--fw)); top: calc(50% + (var(--by) - .5) * var(--fh)); width: calc(var(--bw) * var(--fw)); height: calc(var(--bh) * var(--fh)); }
 .mk-home-bk:nth-child(1) { --bx: 0.748; --by: 0.033; --bw: 0.207; --bh: 0.874; }
 .mk-home-bk:nth-child(2) { --bx: 0.579; --by: 0.015; --bw: 0.202; --bh: 0.908; }
@@ -62,6 +89,12 @@ html[lang='en'] .mk-home-bk { left: calc(50% + (.5 - var(--bx) - var(--bw)) * va
 @container (max-aspect-ratio: 1299/1000) {
     .mk-shot, .mk-home-bk, .mk-shot-ecg { --ar: .835; }
     .mk-shot i { inset: -7% -5%; background-image: var(--pile); }
+    .mk-shot b { width: 93.1%; height: 36%; background-image: var(--pile-b); --n: calc(4 - var(--k)); }
+    html[lang] .mk-shot b:nth-of-type(1) { --dx: 0.037; --dy: 0.021; z-index: 5; }
+    html[lang] .mk-shot b:nth-of-type(2) { --dx: 0.033; --dy: 0.144; z-index: 4; }
+    html[lang] .mk-shot b:nth-of-type(3) { --dx: 0.08; --dy: 0.273; z-index: 3; }
+    html[lang] .mk-shot b:nth-of-type(4) { --dx: 0.061; --dy: 0.388; z-index: 2; }
+    html[lang] .mk-shot b:nth-of-type(5) { --dx: 0.079; --dy: 0.501; z-index: 1; }
     .mk-home .mk-shot-ecg { top: min(calc(50% + var(--fh) * .5 - clamp(46px, 9vh, 84px) * 1.02), calc(100% - clamp(46px, 9vh, 84px))); }
     html[lang] .mk-home-bk { left: calc(50% + (var(--bx) - .5) * var(--fw)); }
     .mk-home-bk:nth-child(1) { --bx: 0.042; --by: 0.21; --bw: 0.91; --bh: 0.153; }
@@ -70,18 +103,18 @@ html[lang='en'] .mk-home-bk { left: calc(50% + (.5 - var(--bx) - var(--bw)) * va
     .mk-home-bk:nth-child(4) { --bx: 0.064; --by: 0.614; --bw: 0.878; --bh: 0.13; }
     .mk-home-bk:nth-child(5) { --bx: 0.083; --by: 0.73; --bw: 0.838; --bh: 0.122; }
 }
-html .mk-shot { --row: url(/shelf/1/row-ar-light.webp); --pile: url(/shelf/1/pile-ar-light.webp); }
-html[data-theme='sand'] .mk-shot { --row: url(/shelf/1/row-ar-sand.webp); --pile: url(/shelf/1/pile-ar-sand.webp); }
-html[data-theme='purple'] .mk-shot { --row: url(/shelf/1/row-ar-purple.webp); --pile: url(/shelf/1/pile-ar-purple.webp); }
-html[data-theme='dark'] .mk-shot { --row: url(/shelf/1/row-ar-dark.webp); --pile: url(/shelf/1/pile-ar-dark.webp); }
-html[data-theme='sanddark'] .mk-shot { --row: url(/shelf/1/row-ar-sanddark.webp); --pile: url(/shelf/1/pile-ar-sanddark.webp); }
-html[data-theme='purpledark'] .mk-shot { --row: url(/shelf/1/row-ar-purpledark.webp); --pile: url(/shelf/1/pile-ar-purpledark.webp); }
-html[lang='en'] .mk-shot { --row: url(/shelf/1/row-en-light.webp); --pile: url(/shelf/1/pile-en-light.webp); }
-html[lang='en'][data-theme='sand'] .mk-shot { --row: url(/shelf/1/row-en-sand.webp); --pile: url(/shelf/1/pile-en-sand.webp); }
-html[lang='en'][data-theme='purple'] .mk-shot { --row: url(/shelf/1/row-en-purple.webp); --pile: url(/shelf/1/pile-en-purple.webp); }
-html[lang='en'][data-theme='dark'] .mk-shot { --row: url(/shelf/1/row-en-dark.webp); --pile: url(/shelf/1/pile-en-dark.webp); }
-html[lang='en'][data-theme='sanddark'] .mk-shot { --row: url(/shelf/1/row-en-sanddark.webp); --pile: url(/shelf/1/pile-en-sanddark.webp); }
-html[lang='en'][data-theme='purpledark'] .mk-shot { --row: url(/shelf/1/row-en-purpledark.webp); --pile: url(/shelf/1/pile-en-purpledark.webp); }
+html .mk-shot { --row: url(/shelf/1/row-ar-light.webp); --pile: url(/shelf/1/pile-ar-light.webp); --row-b: url(/shelf/1/drop-row-ar-light.webp); --pile-b: url(/shelf/1/drop-pile-ar-light.webp); }
+html[data-theme='sand'] .mk-shot { --row: url(/shelf/1/row-ar-sand.webp); --pile: url(/shelf/1/pile-ar-sand.webp); --row-b: url(/shelf/1/drop-row-ar-sand.webp); --pile-b: url(/shelf/1/drop-pile-ar-sand.webp); }
+html[data-theme='purple'] .mk-shot { --row: url(/shelf/1/row-ar-purple.webp); --pile: url(/shelf/1/pile-ar-purple.webp); --row-b: url(/shelf/1/drop-row-ar-purple.webp); --pile-b: url(/shelf/1/drop-pile-ar-purple.webp); }
+html[data-theme='dark'] .mk-shot { --row: url(/shelf/1/row-ar-dark.webp); --pile: url(/shelf/1/pile-ar-dark.webp); --row-b: url(/shelf/1/drop-row-ar-dark.webp); --pile-b: url(/shelf/1/drop-pile-ar-dark.webp); }
+html[data-theme='sanddark'] .mk-shot { --row: url(/shelf/1/row-ar-sanddark.webp); --pile: url(/shelf/1/pile-ar-sanddark.webp); --row-b: url(/shelf/1/drop-row-ar-sanddark.webp); --pile-b: url(/shelf/1/drop-pile-ar-sanddark.webp); }
+html[data-theme='purpledark'] .mk-shot { --row: url(/shelf/1/row-ar-purpledark.webp); --pile: url(/shelf/1/pile-ar-purpledark.webp); --row-b: url(/shelf/1/drop-row-ar-purpledark.webp); --pile-b: url(/shelf/1/drop-pile-ar-purpledark.webp); }
+html[lang='en'] .mk-shot { --row: url(/shelf/1/row-en-light.webp); --pile: url(/shelf/1/pile-en-light.webp); --row-b: url(/shelf/1/drop-row-en-light.webp); --pile-b: url(/shelf/1/drop-pile-en-light.webp); }
+html[lang='en'][data-theme='sand'] .mk-shot { --row: url(/shelf/1/row-en-sand.webp); --pile: url(/shelf/1/pile-en-sand.webp); --row-b: url(/shelf/1/drop-row-en-sand.webp); --pile-b: url(/shelf/1/drop-pile-en-sand.webp); }
+html[lang='en'][data-theme='purple'] .mk-shot { --row: url(/shelf/1/row-en-purple.webp); --pile: url(/shelf/1/pile-en-purple.webp); --row-b: url(/shelf/1/drop-row-en-purple.webp); --pile-b: url(/shelf/1/drop-pile-en-purple.webp); }
+html[lang='en'][data-theme='dark'] .mk-shot { --row: url(/shelf/1/row-en-dark.webp); --pile: url(/shelf/1/pile-en-dark.webp); --row-b: url(/shelf/1/drop-row-en-dark.webp); --pile-b: url(/shelf/1/drop-pile-en-dark.webp); }
+html[lang='en'][data-theme='sanddark'] .mk-shot { --row: url(/shelf/1/row-en-sanddark.webp); --pile: url(/shelf/1/pile-en-sanddark.webp); --row-b: url(/shelf/1/drop-row-en-sanddark.webp); --pile-b: url(/shelf/1/drop-pile-en-sanddark.webp); }
+html[lang='en'][data-theme='purpledark'] .mk-shot { --row: url(/shelf/1/row-en-purpledark.webp); --pile: url(/shelf/1/pile-en-purpledark.webp); --row-b: url(/shelf/1/drop-row-en-purpledark.webp); --pile-b: url(/shelf/1/drop-pile-en-purpledark.webp); }
 /* tapped before the live scene was ready: walk into the picture */
 .mk-home.is-going .mk-shot { transform: scale(2.4); opacity: 0; transition: transform .34s cubic-bezier(.5, 0, .9, .5), opacity .2s .12s; }
 .mk-home.is-going :is(.mk-home-tx, .mk-home-hint) { opacity: 0; transition: opacity .2s; }
@@ -100,7 +133,7 @@ html[lang='en'][data-theme='purpledark'] .mk-shot { --row: url(/shelf/1/row-en-p
 /* moving between pages, and rows that come up one after another (was a 52 KB library) */
 .mk-page.is-next { animation: mk-next .35s ease-out backwards; } @keyframes mk-next { from { opacity: 0; transform: translateY(10px); } }
 .mk-rise { animation: mk-next .45s cubic-bezier(.22, 1, .36, 1) var(--d, 0s) backwards; }
-@media (prefers-reduced-motion: reduce) { .mk-page.is-next, .mk-rise, .mk-shot-ecg path.is-run { animation: none; } .mk-shot-ecg path.is-run { stroke-dasharray: none; opacity: .5; } .mk-top { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .mk-shot b { display: none; } .mk-shot i, .mk-fall .mk-shot i { opacity: 1; animation: none; } .mk-page.is-next, .mk-rise, .mk-shot-ecg path.is-run { animation: none; } .mk-shot-ecg path.is-run { stroke-dasharray: none; opacity: .5; } .mk-top { transition: none; } }
 .mk-foot-min { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 20px; padding: 6px 0 14px; font-size: 14px; color: var(--mute); }
 .mk-foot-min a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--mute) !important; }
 .mk-foot-min a:hover { color: var(--ink) !important; }
