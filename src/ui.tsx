@@ -51,6 +51,10 @@ export function Flatline() {
 export function subjectsLabel(lang: string, t: ReturnType<typeof useI18n>['t'], n: number) {
     return plural(lang, n, t('subjects1'), t('subjects2'), t('subjectsN', { n }), t('subjectsMany', { n }));
 }
+export function updatesLabel(lang: string, n: number) {
+    if (lang !== 'ar') return n === 0 ? 'No updates yet' : n === 1 ? '1 update' : `${n} updates`;
+    return n === 0 ? 'لسه مفيش تعديلات' : n === 1 ? 'تعديل واحد' : n === 2 ? 'تعديلين' : n <= 10 ? `${n} تعديلات` : `${n} تعديل`;
+}
 export function modulesLabel(lang: string, t: ReturnType<typeof useI18n>['t'], n: number) {
     return n ? plural(lang, n, t('modules1'), t('modules2'), t('modulesCount', { n }), t('modulesMany', { n })) : t('comingSoon');
 }

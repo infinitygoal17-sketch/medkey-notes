@@ -634,8 +634,7 @@ html.mk-theming, html.mk-theming *, html.mk-theming *::before, html.mk-theming *
 }
 .mk-top.is-on { opacity: 1; transform: none; pointer-events: auto; }
 .mk-top:hover { border-color: var(--acc); }
-.mk-top svg { width: 26px; height: 10px; }
-.mk-top svg path { stroke: var(--acc); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mk-top svg { color: var(--acc-text, var(--acc)); }
 
 /* logo heartbeat on hover */
 @keyframes mk-beat {

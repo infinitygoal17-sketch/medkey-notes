@@ -155,7 +155,7 @@ export function ExamNotice() {
         const id = window.setInterval(() => { if (document.visibilityState === 'visible') load(); }, 4 * 60_000);
         return () => window.clearInterval(id);
     }, [load]);
-    const off = /^\/(exam\/|owner)/.test(loc.pathname);
+    const off = /^\/(exam|owner|me|account)(\/|$)/.test(loc.pathname); // those pages list the exams themselves, or need no interruption
     const hit = list ? pick(list, now, readYear()) : null;
     if (off || !hit) return null;
     const key = `${hit.e.slug}:${hit.live ? 'live' : 'soon'}`;

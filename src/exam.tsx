@@ -7,7 +7,7 @@ import { xlsxBlob, type Cell } from './xlsx';
 import { ExamSheet, TitleParts, countQ, fmtWhen, type Kind, type Pub } from './exam-sheet';
 import { useProgress, Write } from './ink';
 import { NotifyButton } from './notify';
-import { Arw } from './ui';
+import { Arw, readYear } from './ui';
 
 /* بلوك الامتحان. The questions and the key stay on the server (/api/exam); this page
    only ever holds the questions the student is answering, in that student's order.
@@ -349,7 +349,11 @@ export function MyResultRow({ r, cert }: { r: MyResult; cert?: Cert }) {
 
 /* Exam papers turn round the title, some still blank, some already marked; the scroll sends them down to the list. */
 function PaperOrbit({ children }: { children: React.ReactNode }) {
-    const ref = useProgress<HTMLDivElement>(.16, -.42, (el, p) => (el.querySelector('.mk-orb-tilt') as HTMLElement).style.setProperty('--lp', p.toFixed(4)));
+    const ref = useProgress<HTMLDivElement>(.16, -.42, (el, p) => {
+        (el.querySelector('.mk-orb-tilt') as HTMLElement).style.setProperty('--lp', p.toFixed(4));
+        // faded one by one: opacity on their parent would flatten the ring onto the title
+        el.querySelectorAll<SVGElement>('.mk-orb-ring svg').forEach(v => { v.style.opacity = p ? (1 - p).toFixed(3) : ''; });
+    });
     return <div ref={ref} className="mk-orb"><div className="mk-orb-in">
         <div className="mk-orb-tilt" aria-hidden="true"><div className="mk-orb-ring">
             {[0, 1, 2, 3, 4, 5, 6, 7].map(i => <svg key={i} viewBox="0 0 80 109" style={{ ['--i' as string]: i, ['--rz' as string]: `${[-5, 4, -2, 6, -6, 3, -3, 5][i]}deg` }}>
@@ -371,7 +375,7 @@ export function ExamHub({ owner, email, ready }: { owner: boolean; email: string
     const load = useCallback(() => { setErr(false); api('GET', '').then(j => setList(j.exams || [])).catch(() => setErr(true)); }, []);
     useEffect(load, [load]);
     useEffect(() => { if (!y && me?.profile?.year) setY(me.profile.year); }, [me, y]);
-    const year = y || 1;
+    const year = y || readYear() || 1; // the year this visitor picked last
     const order = { open: 0, soon: 1, closed: 2, hidden: 3 };
     const shown = (list || []).filter(e => !e.year || e.year === year).sort((a, b) => order[a.state] - order[b.state]);
     const doneBy = new Map((me?.results || []).filter(r => r.status === 'submitted').map(r => [r.slug, r]));
@@ -380,13 +384,13 @@ export function ExamHub({ owner, email, ready }: { owner: boolean; email: string
         <section className="mk-yhead is-hub">
             <PaperOrbit><Write as="h1">{x('block')}</Write></PaperOrbit>
             <p className="mk-exam-sub">{x('blockSub')}</p>
-            <div className="mk-ysec-acts"><NotifyButton />{email && <Link to="/me" className="mk-go">{x('myPage')}<Arw size={18} /></Link>}</div>
         </section>
         <YearTabsX y={year} setY={setY} />
         {err && <p className="mk-empty" role="alert">{x('err')} <button type="button" className="mk-linkbtn" onClick={load}>{x('retry')}</button></p>}
         {!list && !err && <ExamSkeleton />}
         {list && !shown.length && <p className="mk-empty">{x('noneYear')}</p>}
         {shown.map(e => <ExamSheet key={e.slug} e={e} done={doneOf(doneBy.get(e.slug))} owner={owner} />)}
+        <div className="mk-ysec-acts"><NotifyButton />{email && <Link to="/me" className="mk-go">{x('myPage')}<Arw size={18} /></Link>}</div>
     </>;
 }
 

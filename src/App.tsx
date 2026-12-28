@@ -8,8 +8,8 @@ import logoDark from './photos/small/logo-dark.webp';
 import logoSandDark from './photos/small/logo-sand-dark.webp';
 import logoWhitePurple from './photos/small/logo-white-purple.webp';
 import { Book3D } from './components/book3d';
-import { BookOpen, ClipboardCheck, Clock, MapPin, RefreshCw, Lock, Check, X, Navigation, UserRound, LayoutDashboard, LogOut } from 'lucide-react';
-import { Arw, Flatline, LAST_KEY, MAPS_URL, ModIcon, SHOP_PIN, TG_GROUP, TG_TEAM, TelegramIcon, WhatsAppIcon, YEARS, YEAR_KEY, pad, subjectsLabel } from './ui';
+import { ArrowUp, BookOpen, ClipboardCheck, Clock, MapPin, RefreshCw, Lock, Check, X, Navigation, UserRound, LayoutDashboard, LogOut } from 'lucide-react';
+import { Arw, Flatline, LAST_KEY, MAPS_URL, ModIcon, SHOP_PIN, TG_GROUP, TG_TEAM, TelegramIcon, WhatsAppIcon, YEARS, YEAR_KEY, pad, subjectsLabel, updatesLabel } from './ui';
 import { Home } from './home';
 import { YearPage } from './year';
 import { Write } from './ink';
@@ -388,7 +388,7 @@ function ModulePage({ m, c }: { m: Mod; c: Ctx }) {
 }
 
 function SubjectsPage({ m, c }: { m: Mod; c: Ctx }) {
-    const { t } = useI18n();
+    const { t, lang } = useI18n();
     const adds = c.adds.filter(a => a.year === m.year && a.module === m.slug);
     const subs = c.subjects.filter(x => x.year === m.year && x.module === m.slug);
     const general = adds.filter(a => !a.subject_id).length;
@@ -402,12 +402,12 @@ function SubjectsPage({ m, c }: { m: Mod; c: Ctx }) {
             {subs.length === 0 && general === 0 && <p className="mk-empty"><Flatline />{t('noSubjects')}</p>}
             {subs.map((x, k) => <Link key={x.id} to={`/year/${m.year}/${m.slug}/subjects/${x.id}`} className="mk-subj mk-rise" style={rise(0.12 + k * 0.05)}>
                 <span className="mk-subj-n">{pad(k + 1)}</span>
-                <span className="mk-subj-t" dir="auto">{x.name}<small>{c.email ? t('countAdds', { n: count(x.id) }) : <><Lock size={13} strokeWidth={2} aria-hidden="true" />{t('signInToOpen')}</>}</small></span>
+                <span className="mk-subj-t" dir="auto">{x.name}<small>{c.email ? updatesLabel(lang, count(x.id)) : <><Lock size={13} strokeWidth={2} aria-hidden="true" />{t('signInToOpen')}</>}</small></span>
                 <span className="mk-subj-go" aria-hidden="true"><Arw size={18} /></span>
             </Link>)}
             {general > 0 && <Link to={`/year/${m.year}/${m.slug}/additions`} className="mk-subj mk-subj-gen mk-rise" style={rise(0)}>
                 <span className="mk-subj-n">·</span>
-                <span className="mk-subj-t">{t('generalSubject')}<small>{c.email ? t('countAdds', { n: general }) : <><Lock size={13} strokeWidth={2} aria-hidden="true" />{t('signInToOpen')}</>}</small></span>
+                <span className="mk-subj-t">{t('generalSubject')}<small>{c.email ? updatesLabel(lang, general) : <><Lock size={13} strokeWidth={2} aria-hidden="true" />{t('signInToOpen')}</>}</small></span>
                 <span className="mk-subj-go" aria-hidden="true"><Arw size={18} /></span>
             </Link>}
         </div>
@@ -578,6 +578,11 @@ function ScrollProgress() {
     return <div ref={ref} className="mk-progress" style={{ transform: 'scaleX(0)' }} aria-hidden="true" />;
 }
 
+/* A wrong or old link: say so, and offer the way on. */
+function Lost() {
+    const { t } = useI18n();
+    return <div className="mk-lost"><p className="mk-empty">{t('notFoundModule')}</p><Link to="/" className="mk-btn mk-btn-note">{t('pickYear')}</Link></div>;
+}
 function BackTop() {
     const { t } = useI18n();
     const [show, setShow] = useState(false);
@@ -588,7 +593,7 @@ function BackTop() {
         return () => window.removeEventListener('scroll', on);
     }, []);
     return <button type="button" className={`mk-top${show ? ' is-on' : ''}`} tabIndex={show ? 0 : -1} aria-hidden={!show} aria-label={t('toTop')} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-        <svg viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H16 L22 10 L27 3 L32 17 L37 10 H60" fill="none" /></svg>
+        <ArrowUp size={22} strokeWidth={2} aria-hidden="true" />
     </button>;
 }
 /* One logo per theme; the style sheet shows the right one. `loading` has to come before `src`:
@@ -607,7 +612,7 @@ function ModuleRoute({ c, bar, view }: { c: Ctx; bar: (x?: { to?: string; label:
     const { t, d } = useI18n();
     const { y, slug, id, sid } = useParams();
     const m = c.mods.find(o => String(o.year) === y && o.slug === slug);
-    if (!m) return <>{bar([{ to: '/', label: t('crumbHome') }])}<p className={c.loading ? 'mk-empty mk-hold' : 'mk-empty'}>{c.loading ? t('loading') : t('notFoundModule')}</p></>;
+    if (!m) return <>{bar([{ to: '/', label: t('crumbHome') }])}{c.loading ? <p className="mk-empty mk-hold">{t('loading')}</p> : <Lost />}</>;
     const crumbs = [{ to: '/', label: t('crumbHome') }, { to: `/year/${m.year}`, label: t('yearTitle', { y: d.yearName[m.year] }) }, view ? { to: `/year/${m.year}/${m.slug}`, label: m.name } : { label: m.name }];
     if (view === 'note') crumbs.push({ label: t('noteTitle') });
     if (view === 'subjects') crumbs.push({ label: t('subjectsTitle') });
@@ -656,7 +661,7 @@ function Shell() {
             <Route path="/year/:y/:slug/additions" element={<ModuleRoute c={c} bar={bar} view="list" />} />
             <Route path="/year/:y/:slug/subjects/:sid" element={<ModuleRoute c={c} bar={bar} view="subject" />} />
             <Route path="/year/:y/:slug/additions/:id" element={<ModuleRoute c={c} bar={bar} view="item" />} />
-            <Route path="*" element={<>{bar([{ to: '/', label: t('crumbHome') }])}<p className="mk-empty">{t('notFoundModule')}</p></>} />
+            <Route path="*" element={<>{bar([{ to: '/', label: t('crumbHome') }])}<Lost /></>} />
         </Routes>
         </div>
         <ExamNotice />

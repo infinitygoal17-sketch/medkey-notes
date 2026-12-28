@@ -404,7 +404,7 @@ html[lang='ar'] .mk-page .mk-phead h1 { font-weight: 400; line-height: 1.42; let
 .mk-phead p { display: flex; flex-wrap: wrap; gap: 2px 22px; margin: 6px 0 0; color: var(--mute); font-size: 18px; line-height: 1.7; }
 
 /* ---------- exams: hub, result, review ---------- */
-.mk-yhead.is-hub .mk-exam-sub { margin-top: 18px; font-size: 18px; }
+.mk-yhead.is-hub .mk-exam-sub { margin-top: 4px; font-size: 18px; }
 .mk-yhead.is-hub .mk-ysec-acts { justify-content: center; margin-top: 16px; }
 .mk-yhead + .mk-yrs { margin-top: clamp(30px, 6vh, 60px); }
 .mk-yrs button { min-height: 46px; padding: 0 12px; border: 0; background: none; color: var(--mute); font: inherit; cursor: pointer; }
@@ -576,7 +576,7 @@ html[lang='ar'] .mk-page .mk-own2 h1 { font-weight: 400; line-height: 1.42; lett
 .mk-page .mk-go { position: relative; } .mk-page .mk-go::after { content: ''; position: absolute; inset: -13px -10px; }
 
 /* a live exam's notice never covers the way out of the home page */
-@media (min-width: 900px) { .is-home .mk-notice { inset-inline: 28px auto; left: auto; right: auto; translate: none; transform: none; margin: 0; } [dir='rtl'] .is-home .mk-notice { right: 28px; } [dir='ltr'] .is-home .mk-notice { left: 28px; } }
+@media (min-width: 900px) { .is-home .mk-notice { inset-inline: 28px auto; left: auto; right: auto; translate: none; transform: none; margin: 0; } }
 /* the notice lies over the small print, and the page grows by its height so that stays reachable: the books do not move */
 @media (max-width: 899px) { .mk-root.is-home:has(.mk-notice) { min-height: calc(100svh + 72px); padding-bottom: 72px; } }
 
@@ -587,15 +587,24 @@ html[lang='ar'] .mk-page .mk-own2 h1 { font-weight: 400; line-height: 1.42; lett
 @media (max-width: 899px) { .mk-tgband.has-heart { grid-template-columns: minmax(0, 1fr); padding-top: 20px; } .mk-heart { grid-row: auto; grid-column: auto; height: min(116vw, 500px); } .has-heart .mk-tgband-tx { margin-top: 6px; } }
 
 /* exam papers turning round the title */
-.mk-orb { --R: clamp(150px, 30vw, 400px); position: relative; display: grid; place-items: center; width: 100%; perspective: 1300px; padding: clamp(44px, 4.6vw, 70px) 0 clamp(84px, 12.6vw, 180px); }
+.mk-orb { --R: clamp(150px, min(30vw, 40vh), 360px); position: relative; display: grid; place-items: center; width: 100%; perspective: 1300px; padding: clamp(40px, 5vh, 54px) 0 clamp(70px, min(12.6vw, 13vh), 130px); }
 .mk-orb-in { transform-style: preserve-3d; display: grid; place-items: center; } .mk-orb-in > * { grid-area: 1 / 1; }
-.mk-orb-tilt { transform-style: preserve-3d; width: 0; height: 0; opacity: calc(1 - var(--lp)); transform: translateY(calc(var(--lp) * 34vh)) rotateX(-21deg) rotateY(calc(var(--lp) * 150deg)) scale(calc(1 - var(--lp) * .4)); }
+.mk-orb-tilt { transform-style: preserve-3d; width: 0; height: 0; transform: translateY(calc(12px + var(--lp) * 34vh)) rotateX(-21deg) rotateY(calc(var(--lp) * 150deg)) scale(calc(1 - var(--lp) * .4)); }
 .mk-orb-ring { transform-style: preserve-3d; animation: mk-orb 44s linear infinite; } @keyframes mk-orb { to { transform: rotateY(-360deg); } }
 .mk-orb-ring svg { --s: clamp(50px, 7.4vw, 98px); position: absolute; width: var(--s); height: calc(var(--s) * 1.36); left: calc(var(--s) * -.5); top: calc(var(--s) * -.68); overflow: visible; transform: rotateY(calc(var(--i) * 45deg)) translateZ(var(--R)) rotateZ(var(--rz)); }
 .mk-orb-ring .is-sheet { fill: #fffefa; stroke: color-mix(in srgb, #2b2a27 16%, transparent); } .mk-orb-ring .is-o { fill: none; stroke: #9db5b4; stroke-width: 1.6; } .mk-orb-ring .is-on { fill: #0b6f77; } .mk-orb-ring .is-l { fill: #ddd8ca; } .mk-orb-ring .is-red { fill: none; stroke: #c22f3c; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
-.mk-page .mk-yhead .mk-orb h1 { margin: 0; }
+.mk-page .mk-yhead.is-hub { padding-top: clamp(4px, 2vh, 24px); } .mk-page .mk-yhead .mk-orb h1 { margin: 0; font-size: clamp(58px, min(12.5vw, 15.5vh), 150px); }
+/* the first exam belongs on the first screen */
+.mk-yhead.is-hub + .mk-yrs { margin: clamp(8px, 2.4vh, 24px) 0 clamp(14px, 3vh, 30px); } .mk-yhead.is-hub + .mk-yrs ~ .mk-xs { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .mk-orb-ring { animation: none; transform: rotateY(-20deg); } .mk-orb-tilt { --lp: 0 !important; } }
 
 /* the main button leans toward the hand and springs back */
 .mk-v5 .mk-btn-note, .mk-v5 .mk-tgband-btn, .mk-own-go { translate: var(--ex, 0) var(--ey, 0); scale: var(--sx, 1) var(--sy, 1); }
 .is-springy { transition: translate .8s linear(0, .55 9%, 1.12 20%, 1.2 25%, 1.07 35%, .95 46%, .97 56%, 1.01 68%, 1), scale .8s linear(0, .55 9%, 1.12 20%, 1.2 25%, 1.07 35%, .95 46%, .97 56%, 1.01 68%, 1), background-color .2s, transform .2s !important; }
+
+/* ---------- small things that make it easier ---------- */
+/* the exam notice waits in the corner instead of over the middle of the page */
+@media (min-width: 900px) { .mk-notice { margin: 0; } [dir='rtl'] .mk-notice { left: auto; right: 24px; } [dir='ltr'] .mk-notice { right: auto; left: 24px; } .mk-v5:has(.mk-notice) .mk-top { bottom: 24px; } }
+/* on a phone the module's two choices use the whole width */
+@media (max-width: 899px) { .mk-mhero-tx > .mk-acts { justify-self: stretch; } }
+.mk-lost { display: grid; justify-items: center; text-align: center; gap: 18px; padding: 12vh 0 6vh; } .mk-lost .mk-empty { margin: 0; justify-content: center; font-size: 19px; color: var(--ink); }
