@@ -9,19 +9,19 @@ import type { UpdateKind } from './lib';
 const Ln = ({ x = 30, y, w }: { x?: number; y: number; w: number }) => <rect className="mk-pa-ln" x={x} y={y - 7} width={w} height="6" rx="3" />;
 const PRINT: Record<UpdateKind, React.ReactNode> = {
     questions: <><text x="30" y="20" className="is-b">12.</text><text x="58" y="20">The first cell to reach a site</text><text x="58" y="42">of acute inflammation is the:</text>
-        <text x="64" y="72">A</text><text x="86" y="72">Macrophage</text><text x="196" y="72">B</text><text x="218" y="72">Neutrophil</text><rect className="mk-pa-key" x="58" y="56" width="110" height="22" rx="3" /></>,
-    correction: <><text x="30" y="20">Acute inflammation starts within</text><text x="30" y="46">minutes and lasts for</text><text x="196" y="46">months.</text><Ln y={72} w={278} /><Ln y={90} w={210} /></>,
+        <text x="64" y="72">A</text><text x="86" y="72">Macrophage</text><text x="210" y="72">B</text><text x="232" y="72">Neutrophil</text><rect className="mk-pa-key" x="55" y="55" width="134" height="25" rx="3" /></>,
+    correction: <><text x="30" y="20">Acute inflammation starts within</text><text x="30" y="46">minutes and lasts for <tspan>months.</tspan></text><Ln y={72} w={278} /><Ln y={90} w={210} /></>,
     removed: <><text x="30" y="20" className="is-b">Special stains of amyloid</text><Ln y={42} w={296} /><Ln y={60} w={270} /><Ln y={78} w={288} /><Ln y={96} w={180} /></>,
     new: <><text x="30" y="20" className="is-b">Stages of wound healing</text><text x="30" y="46">1. Hemostasis</text><text x="172" y="46">2. Inflammation</text><text x="30" y="72">3. Proliferation</text></>,
 };
 const m = (d: string, a = 0) => <path className="mk-pm-s" style={{ ['--a' as string]: a }} pathLength={1} d={d} />;
 const MARK: Record<UpdateKind, React.ReactNode> = {
-    questions: <>{m('M62 58 L166 78')}{m('M166 58 L62 78', .12)}{m('M286 54 C240 44 186 50 184 68 C182 88 240 90 274 84 C308 78 304 56 262 50', .3)}</>,
-    correction: <>{m('M192 43 L256 39')}{m('M262 40 q12 -2 14 -12', .3)}<text className="mk-pm-t" style={{ ['--a' as string]: .45 }} x="268" y="25">days</text></>,
+    questions: <>{m('M60 58 L184 78')}{m('M184 57 L60 78', .12)}{m('M308 51 C260 42 201 48 199 67 C197 88 258 92 296 86 C338 79 336 54 284 48', .3)}</>,
+    correction: <>{m('M196 43 L270 38')}<text className="mk-pm-t" style={{ ['--a' as string]: .3 }} x="280" y="47">days</text>{m('M279 54 q22 5 42 -1', .6)}</>,
     removed: <>{m('M22 6 L334 104')}{m('M334 4 L22 106', .35)}</>,
     new: <>{m('M160 86 L170 70 L180 86')}<text className="mk-pm-t" style={{ ['--a' as string]: .35 }} x="190" y="74">4. Remodeling</text>{m('M190 84 q40 7 118 -1', .6)}</>,
 };
-export const KINDS: UpdateKind[] = ['questions', 'correction', 'removed', 'new'];
+const KINDS: UpdateKind[] = ['questions', 'correction', 'removed', 'new'];
 
 export function PageArt({ kinds, marks = true, print = true, lead = 40, step = 116 }: { kinds: UpdateKind[]; marks?: boolean; print?: boolean; lead?: number; step?: number }) {
     return <svg className="mk-pa" viewBox="0 0 360 500" aria-hidden="true">
@@ -31,23 +31,38 @@ export function PageArt({ kinds, marks = true, print = true, lead = 40, step = 1
     </svg>;
 }
 
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const near = (p: number, i: number, half: number, rise: number) => clamp((half - Math.abs(p - .27 - i * .15)) * rise);
+/* Where everything stands at p of the way through. Only what changed since the last frame is written. */
+function turn(el: HTMLElement, p: number) {
+    const put = (e: HTMLElement, k: string, v: number) => { const s = v.toFixed(4); if (e.style.getPropertyValue(k) !== s) e.style.setProperty(k, s); };
+    const open = clamp((p - .07) * 8) * (1 - clamp((p - .84) * 9));
+    el.querySelectorAll<HTMLElement>('.mk-lay').forEach(l => put(l, '--lo', open));
+    // a page slides out of the stack and rises to face you; the pen marks it, and the mark stays
+    el.querySelectorAll<HTMLElement>('.mk-lay.is-page').forEach((l, i) => { put(l, '--lon', near(p, i, .082, 28)); l.classList.toggle('is-marked', p > .215 + i * .15); });
+    el.querySelectorAll<HTMLElement>('.mk-apart-say').forEach((t, i, all) => put(t, '--lon', i === 0 ? 1 - clamp((p - .12) * 18) : i === all.length - 1 ? clamp((p - .87) * 14) : near(p, i - 1, .067, 44)));
+}
+
 /* The Book comes apart while the page is held still: each corrected page slides out with its mark being
-   drawn, then everything goes back in and the Book closes, up to date. Driven only by the scroll. */
+   drawn, then everything goes back in and the Book closes, up to date. Driven only by the scroll (the section is 430vh tall, so 330vh of travel). */
 export function BookApart({ id, heading, intro, end, items }: { id: string; heading: React.ReactNode; intro: string; end: string; items: { kind: UpdateKind; name: string; text: string }[] }) {
-    const ref = useProgress<HTMLElement>(0, -3.6);
+    const ref = useProgress<HTMLElement>(0, -3.3, turn);
     return <section ref={ref} className="mk-apart" id={id}>
         <div className="mk-apart-stage">
             <div className="mk-apart-tx">
                 {heading}
                 <div className="mk-apart-says">
-                    <p className="mk-ysec-p is-first">{intro}</p>
-                    <dl>{items.map((it, i) => <div key={it.kind} style={{ ...kindStyle(it.kind), ['--i' as string]: i }}><dt>{it.name}</dt><dd>{it.text}</dd></div>)}</dl>
-                    <p className="mk-ysec-p is-last">{end}</p>
+                    <p className="mk-apart-say mk-ysec-p is-first">{intro}</p>
+                    <dl>{items.map((it, i) => <div key={it.kind} className="mk-apart-say" style={{ ...kindStyle(it.kind), ['--i' as string]: i }}><dt>{it.name}</dt><dd>{it.text}</dd></div>)}</dl>
+                    <p className="mk-apart-say mk-ysec-p is-last">{end}</p>
                 </div>
             </div>
             <div className="mk-apart-3d" aria-hidden="true"><div className="mk-apart-body">
                 <div className="mk-lay is-back" />
-                {[...KINDS].reverse().map(k => <div key={k} className="mk-lay is-page" style={{ ...kindStyle(k), ['--i' as string]: KINDS.indexOf(k) }}><PageArt kinds={[k]} /></div>)}
+                {KINDS.map((k, i) => <React.Fragment key={k}>
+                    {[2, 1].map(f => <div key={f} className="mk-lay is-fill" style={{ ['--i' as string]: i, ['--f' as string]: f }} />)}
+                    <div className="mk-lay is-page" style={{ ...kindStyle(k), ['--i' as string]: i }}><PageArt kinds={[k]} /></div>
+                </React.Fragment>)}
                 <div className="mk-lay is-cover"><i /><b>Med<em>Key</em></b><svg viewBox="0 0 200 40"><path d="M4 26 H62 Q70 26 74 20 Q78 26 86 26 H96 L102 32 L112 4 L122 36 L128 26 H142 Q152 26 158 17 Q164 26 174 26 H196" /></svg></div>
             </div></div>
         </div>

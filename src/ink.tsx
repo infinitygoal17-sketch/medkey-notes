@@ -5,36 +5,40 @@ import { reduced } from './ui';
    One small driver feeds every element a number from 0 to 1 (--p) for how far it has come up the
    screen; the CSS decides what that does. Reduced motion gets the finished state at once. */
 
-type Item = { el: HTMLElement; from: number; to: number; p: number };
+type Item = { el: HTMLElement; from: number; to: number; p: number; put: (p: number) => void };
 const items = new Set<Item>();
-let raf = 0;
-function step() {
+let raf = 0, last = 0;
+function step(now: number) {
     raf = 0;
+    const ease = 1 - Math.pow(.84, Math.min(12, Math.max(1, (now - last) / 16.7))); last = now; // the same pace on slow and fast screens
     const vh = innerHeight; let busy = false;
     const tops = [...items].map(i => [i, i.el.getBoundingClientRect().top] as const);
     const end = scrollY + vh >= document.documentElement.scrollHeight - 4; // what cannot scroll further is finished
     for (const [i, top] of tops) {
         const goal = end && top < vh ? 1 : Math.min(1, Math.max(0, (i.from * vh - top) / ((i.from - i.to) * vh)));
-        const next = Math.abs(goal - i.p) < .002 ? goal : i.p + (goal - i.p) * .16;
-        if (next !== i.p) { i.p = next; i.el.style.setProperty('--p', next.toFixed(4)); busy = true; }
+        const next = Math.abs(goal - i.p) < .002 ? goal : i.p + (goal - i.p) * ease;
+        if (next !== i.p) { i.p = next; i.put(next); busy = true; }
     }
     if (busy) raf = requestAnimationFrame(step);
 }
-const wake = () => { if (!raf) raf = requestAnimationFrame(step); };
+const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
 if (typeof window !== 'undefined') { addEventListener('scroll', wake, { passive: true }); addEventListener('resize', wake); }
 
-/* --p runs from 0 when the element's top is at `from` of the screen height to 1 at `to`. */
-export function useProgress<E extends HTMLElement>(from = .95, to = .5) {
+/* --p runs from 0 when the element's top is at `from` of the screen height to 1 at `to`.
+   A number set on a big element is worked out again for everything inside it on every frame, so a heavy
+   scene passes `put` and touches only the parts that moved. */
+export function useProgress<E extends HTMLElement>(from = .95, to = .5, put?: (el: E, p: number) => void) {
     const ref = useRef<E>(null);
     useEffect(() => {
         const el = ref.current; if (!el) return;
-        if (reduced()) { el.style.setProperty('--p', '1'); return; }
-        const it: Item = { el, from, to, p: 0 };
-        el.style.setProperty('--p', '0');
+        const set = (p: number) => put ? put(el, p) : el.style.setProperty('--p', p.toFixed(4));
+        if (reduced()) { set(1); return; }
+        const it: Item = { el, from, to, p: 0, put: set };
+        set(0);
         items.add(it);
         const ro = new ResizeObserver(wake); ro.observe(document.documentElement); wake();
         return () => { items.delete(it); ro.disconnect(); };
-    }, [from, to]);
+    }, [from, to]); // eslint-disable-line react-hooks/exhaustive-deps
     return ref;
 }
 

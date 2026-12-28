@@ -21,6 +21,7 @@ import { Prose } from './prose';
 import { ContentGuard } from './guard';
 import { VisitBeacon } from './visit';
 import { useBuildCheck } from './buildcheck';
+import { useElastic } from './elastic';
 const CubeWord = React.lazy(() => import('./components/cube-word'));
 function CubeBand() {
     const [on, setOn] = useState(false);
@@ -608,6 +609,7 @@ function ModuleRoute({ c, bar, view }: { c: Ctx; bar: (x?: { to?: string; label:
 function Shell() {
     useShine();
     useBuildCheck();
+    useElastic();
     const { t, d } = useI18n();
     const s = useSession();
     const cat = useCatalog(s.email);

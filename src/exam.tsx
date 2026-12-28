@@ -5,7 +5,7 @@ import { getSb } from './lib';
 import { useI18n } from './i18n';
 import { xlsxBlob, type Cell } from './xlsx';
 import { ExamSheet, TitleParts, countQ, fmtWhen, type Kind, type Pub } from './exam-sheet';
-import { PulseRule, Write } from './ink';
+import { useProgress, Write } from './ink';
 import { NotifyButton } from './notify';
 import { Arw } from './ui';
 
@@ -346,6 +346,21 @@ export function MyResultRow({ r, cert }: { r: MyResult; cert?: Cert }) {
     </div>;
 }
 
+/* Exam papers turn round the title, some still blank, some already marked; the scroll sends them down to the list. */
+function PaperOrbit({ children }: { children: React.ReactNode }) {
+    const ref = useProgress<HTMLDivElement>(.16, -.42, (el, p) => (el.querySelector('.mk-orb-tilt') as HTMLElement).style.setProperty('--lp', p.toFixed(4)));
+    return <div ref={ref} className="mk-orb"><div className="mk-orb-in">
+        <div className="mk-orb-tilt" aria-hidden="true"><div className="mk-orb-ring">
+            {[0, 1, 2, 3, 4, 5, 6, 7].map(i => <svg key={i} viewBox="0 0 80 109" style={{ ['--i' as string]: i, ['--rz' as string]: `${[-5, 4, -2, 6, -6, 3, -3, 5][i]}deg` }}>
+                <rect className="is-sheet" width="80" height="109" rx="3" /><rect className="is-l" x="10" y="11" width={i % 2 ? 34 : 26} height="5" rx="2.5" />
+                {[0, 1, 2, 3, 4].map(r => <React.Fragment key={r}>{[0, 1, 2, 3].map(c => <circle key={c} className={i % 3 !== 2 && c === (i * 3 + r * 5 + r) % 4 ? 'is-on' : 'is-o'} cx={18 + c * 14.6} cy={32 + r * 15} r="4.6" />)}</React.Fragment>)}
+                {i % 4 === 1 && <path className="is-red" d="M50 14 l7 8 L72 3" />}{i % 4 === 3 && <path className="is-red" d="M62 24 C48 24 46 6 60 4 C76 2 78 22 58 26" />}
+            </svg>)}
+        </div></div>
+        {children}
+    </div></div>;
+}
+
 export function ExamHub({ owner, email, ready }: { owner: boolean; email: string | null; ready: boolean }) {
     const { x } = useT();
     const { me, setMe } = useMe(email, ready);
@@ -362,8 +377,7 @@ export function ExamHub({ owner, email, ready }: { owner: boolean; email: string
     if (me && !me.profile?.year) return <Welcome init={{ name: me.profile?.name || me.me.google_name || '', year: null }} onSaved={p => { setMe(m => m && { ...m, profile: p }); if (p.year) setY(p.year); }} />;
     return <>
         <section className="mk-yhead is-hub">
-            <Write as="h1">{x('block')}</Write>
-            <PulseRule />
+            <PaperOrbit><Write as="h1">{x('block')}</Write></PaperOrbit>
             <p className="mk-exam-sub">{x('blockSub')}</p>
             <div className="mk-ysec-acts"><NotifyButton />{email && <Link to="/me" className="mk-go">{x('myPage')}<Arw size={18} /></Link>}</div>
         </section>

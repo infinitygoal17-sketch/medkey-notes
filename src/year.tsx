@@ -1,10 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BookOpen, RefreshCw } from 'lucide-react';
 import { Book3D } from './components/book3d';
 import { ExamSheet, useExams } from './exam-sheet';
 import { useI18n } from './i18n';
-import { PulseRule, useProgress, Write } from './ink';
+import { PulseRule, useProgress, useSeen, Write } from './ink';
 import { KIND_DESC, KIND_LABEL, KIND_ORDER } from './kinds';
 import type { Mod, Subject } from './lib';
 import { BeforeAfter, BookApart } from './page-art';
@@ -88,11 +88,24 @@ export function Strip() {
     return <div className="mk-strip" ref={ref} aria-hidden="true"><div>{row.map((s, i) => <span key={i}>{s}</span>)}</div></div>;
 }
 
+/* Loaded when the reader gets near it. */
+function DotHeart() {
+    const ref = useRef<HTMLCanvasElement>(null);
+    const [mark, near] = useSeen<HTMLDivElement>('900px 0px');
+    useEffect(() => {
+        if (!near || !ref.current) return;
+        let off: (() => void) | null = null, gone = false; const c = ref.current;
+        import('./components/heart').then(m => { if (!gone) off = m.heart(c, matchMedia('(prefers-reduced-motion: reduce)').matches); if (!gone && !off) c.hidden = true; }).catch(() => { c.hidden = true; });
+        return () => { gone = true; off?.(); };
+    }, [near]);
+    return <div ref={mark} className="mk-heart" aria-hidden="true"><canvas ref={ref} /></div>;
+}
+
 export function GroupBand() {
     const { t } = useI18n();
-    return <section className="mk-tgband" aria-labelledby="mk-tg-h">
+    return <section className="mk-tgband has-heart" aria-labelledby="mk-tg-h">
         <svg className="mk-tgband-ecg" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 H180 L190 40 L198 46 L210 8 L222 52 L230 40 H330 Q345 30 360 40 H600" /></svg>
-        <span className="mk-tgband-ic" aria-hidden="true"><TelegramIcon size={30} /></span>
+        <DotHeart />
         <div className="mk-tgband-tx">
             <Write as="h2" id="mk-tg-h">{t('tgGroup')}</Write>
             <p>{t('tgTeamLead')} <a href={TG_TEAM} target="_blank" rel="noreferrer"><span dir="ltr">@Medkey_team</span></a></p>
