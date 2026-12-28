@@ -1,13 +1,12 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { Link, Route, Routes, useLocation, useNavigate, useNavigationType, useParams, useSearchParams, Navigate } from 'react-router-dom';
-import { motion, MotionConfig, useScroll } from 'framer-motion';
-import logo from './photos/logo.webp';
-import logoSand from './photos/logo-sand.webp';
-import logoPurple from './photos/logo-purple.webp';
-import logoDark from './photos/logo-dark.webp';
-import logoSandDark from './photos/logo-sand-dark.webp';
-import logoWhitePurple from './photos/logo-white-purple.webp';
+import logo from './photos/small/logo.webp';
+import logoSand from './photos/small/logo-sand.webp';
+import logoPurple from './photos/small/logo-purple.webp';
+import logoDark from './photos/small/logo-dark.webp';
+import logoSandDark from './photos/small/logo-sand-dark.webp';
+import logoWhitePurple from './photos/small/logo-white-purple.webp';
 import { Book3D } from './components/book3d';
 import { BookOpen, ClipboardCheck, Clock, MapPin, RefreshCw, Lock, Check, X, Navigation, UserRound, LayoutDashboard, LogOut } from 'lucide-react';
 import { Arw, Flatline, LAST_KEY, MAPS_URL, ModIcon, SHOP_PIN, TG_GROUP, TG_TEAM, TelegramIcon, WhatsAppIcon, YEARS, YEAR_KEY, pad, subjectsLabel } from './ui';
@@ -272,7 +271,7 @@ function Bar({ crumbs, c }: { crumbs?: { to?: string; label: string }[]; c: Ctx 
     }, []);
     return <>
         <header className={`mk-bar${stuck ? ' is-stuck' : ''}`}>
-            <Link to="/" className="mk-mark" aria-label="MedKey"><img className="mk-logo-c" src={logo} alt="MedKey" width="600" height="458" decoding="async" /><img className="mk-logo-s" src={logoSand} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-p" src={logoPurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-d" src={logoDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-sd" src={logoSandDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-wp" src={logoWhitePurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /></Link>
+            <Link to="/" className="mk-mark" aria-label="MedKey"><Logo /></Link>
             <nav className="mk-bar-nav" aria-label={t('home')}>
                 <Link to="/exam" className="mk-bar-link"><ClipboardCheck size={17} strokeWidth={1.8} aria-hidden="true" />{t('examBlock')}</Link>
                 <Link to="/why-print" className="mk-bar-link"><BookOpen size={17} strokeWidth={1.8} aria-hidden="true" />{t('heroShop')}</Link>
@@ -368,16 +367,16 @@ function ModulePage({ m, c }: { m: Mod; c: Ctx }) {
                 <p className="mk-kick">{t('moduleKicker', { y: d.yearName[m.year], n: pad(i + 1) })}</p>
                 <h1 dir="auto">{m.name}</h1>
                 <nav className="mk-acts" aria-label={m.name}>
-                    <MotionLink to={`/year/${m.year}/${m.slug}/note`} className="mk-act mk-act-main" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+                    <Link to={`/year/${m.year}/${m.slug}/note`} className="mk-act mk-act-main mk-rise" style={rise(0.08)}>
                         <span className="mk-act-ic" aria-hidden="true"><BookOpen size={22} strokeWidth={1.7} /></span>
                         <span className="mk-act-tx"><b>{t('noteTitle')}</b><small>{t('noteTileSub')}</small></span>
                         <Arw size={20} />
-                    </MotionLink>
-                    <MotionLink to={`/year/${m.year}/${m.slug}/subjects`} className="mk-act" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+                    </Link>
+                    <Link to={`/year/${m.year}/${m.slug}/subjects`} className="mk-act mk-rise" style={rise(0.16)}>
                         <span className="mk-act-ic" aria-hidden="true"><RefreshCw size={21} strokeWidth={1.7} /></span>
                         <span className="mk-act-tx"><b>{t('subjectsTitle')}</b><small>{subs.length ? <>{subjectsLabel(lang, t, subs.length)}: <span dir="auto">{subs.slice(0, 4).map(x => x.name).join('، ')}</span></> : t('subjectsSub')}</small></span>
                         <Arw size={20} />
-                    </MotionLink>
+                    </Link>
                 </nav>
             </div>
         </section>
@@ -401,16 +400,16 @@ function SubjectsPage({ m, c }: { m: Mod; c: Ctx }) {
         </section>
         <div className="mk-subjs">
             {subs.length === 0 && general === 0 && <p className="mk-empty"><Flatline />{t('noSubjects')}</p>}
-            {subs.map((x, k) => <MotionLink key={x.id} to={`/year/${m.year}/${m.slug}/subjects/${x.id}`} className="mk-subj" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 + k * 0.05, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
+            {subs.map((x, k) => <Link key={x.id} to={`/year/${m.year}/${m.slug}/subjects/${x.id}`} className="mk-subj mk-rise" style={rise(0.12 + k * 0.05)}>
                 <span className="mk-subj-n">{pad(k + 1)}</span>
                 <span className="mk-subj-t" dir="auto">{x.name}<small>{c.email ? t('countAdds', { n: count(x.id) }) : <><Lock size={13} strokeWidth={2} aria-hidden="true" />{t('signInToOpen')}</>}</small></span>
                 <span className="mk-subj-go" aria-hidden="true"><Arw size={18} /></span>
-            </MotionLink>)}
-            {general > 0 && <MotionLink to={`/year/${m.year}/${m.slug}/additions`} className="mk-subj mk-subj-gen" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+            </Link>)}
+            {general > 0 && <Link to={`/year/${m.year}/${m.slug}/additions`} className="mk-subj mk-subj-gen mk-rise" style={rise(0)}>
                 <span className="mk-subj-n">·</span>
                 <span className="mk-subj-t">{t('generalSubject')}<small>{c.email ? t('countAdds', { n: general }) : <><Lock size={13} strokeWidth={2} aria-hidden="true" />{t('signInToOpen')}</>}</small></span>
                 <span className="mk-subj-go" aria-hidden="true"><Arw size={18} /></span>
-            </MotionLink>}
+            </Link>}
         </div>
         <p className="mk-back"><Link to={`/year/${m.year}/${m.slug}`}><span className="mk-arw" />{t('backTo', { name: m.name })}</Link></p>
     </>;
@@ -522,7 +521,8 @@ function WhyPrint() {
     </article>;
 }
 
-const MotionLink = motion(Link);
+/* Rows come up one after another (.mk-rise). */
+const rise = (after: number) => ({ ['--d' as string]: `${after}s` });
 
 
 /* Shine sweep on primary buttons: start on pointer enter or press, let it finish on its own. */
@@ -567,8 +567,15 @@ function ScrollReset() {
 }
 
 function ScrollProgress() {
-    const { scrollYProgress } = useScroll();
-    return <motion.div className="mk-progress" style={{ scaleX: scrollYProgress }} aria-hidden="true" />;
+    const ref = React.useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        let raf = 0;
+        const put = () => { raf = 0; const all = document.documentElement.scrollHeight - innerHeight; if (ref.current) ref.current.style.transform = `scaleX(${all > 0 ? Math.min(1, scrollY / all).toFixed(4) : 0})`; };
+        const on = () => { raf ||= requestAnimationFrame(put); };
+        on(); addEventListener('scroll', on, { passive: true }); addEventListener('resize', on);
+        return () => { cancelAnimationFrame(raf); removeEventListener('scroll', on); removeEventListener('resize', on); };
+    }, []);
+    return <div ref={ref} className="mk-progress" style={{ transform: 'scaleX(0)' }} aria-hidden="true" />;
 }
 
 function BackTop() {
@@ -580,10 +587,14 @@ function BackTop() {
         window.addEventListener('scroll', on, { passive: true });
         return () => window.removeEventListener('scroll', on);
     }, []);
-    return <motion.button type="button" className="mk-top" aria-label={t('toTop')} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} initial={false} animate={{ opacity: show ? 1 : 0, scale: show ? 1 : 0.6 }} style={{ pointerEvents: show ? 'auto' : 'none' }}>
+    return <button type="button" className={`mk-top${show ? ' is-on' : ''}`} tabIndex={show ? 0 : -1} aria-hidden={!show} aria-label={t('toTop')} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
         <svg viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10 H16 L22 10 L27 3 L32 17 L37 10 H60" fill="none" /></svg>
-    </motion.button>;
+    </button>;
 }
+/* One logo per theme; the style sheet shows the right one. `loading` has to come before `src`:
+   React sets attributes in order, and a src set first starts the download of all six. */
+const LOGOS: [string, string][] = [['c', logo], ['s', logoSand], ['p', logoPurple], ['d', logoDark], ['sd', logoSandDark], ['wp', logoWhitePurple]];
+const Logo = () => <>{LOGOS.map(([k, src]) => <img key={k} className={`mk-logo-${k}`} loading="lazy" decoding="async" src={src} alt="MedKey" width="600" height="458" />)}</>;
 const Owner = React.lazy(() => import('./owner').then(m => ({ default: m.Owner })));
 const ExamHub = React.lazy(() => import('./exam').then(m => ({ default: m.ExamHub })));
 const ExamPage = React.lazy(() => import('./exam').then(m => ({ default: m.ExamPage })));
@@ -616,11 +627,14 @@ function Shell() {
     const c: Ctx = { ...cat, ...s };
     const bar = (crumbs?: { to?: string; label: string }[]) => <Bar crumbs={crumbs} c={c} />;
     const loc = useLocation();
-    return <MotionConfig reducedMotion="user"><div className={`mk-root mk-v5 mk-v6${loc.pathname === '/' ? ' is-home' : /^\/year\/\d$/.test(loc.pathname) ? ' is-year' : ''}`}>
+    /* Pages ease in when moving between them; the first one is simply there. */
+    const first = React.useRef(loc.pathname), moved = React.useRef(false);
+    if (loc.pathname !== first.current) moved.current = true;
+    return <div className={`mk-root mk-v5 mk-v6${loc.pathname === '/' ? ' is-home' : /^\/year\/\d$/.test(loc.pathname) ? ' is-year' : ''}`}>
         <ScrollReset />
         <ScrollProgress />
         <BackTop />
-        <motion.div key={loc.pathname} className={/^\/(year\/|$)/.test(loc.pathname) && !/\/(additions|subjects\/)/.test(loc.pathname) ? 'mk-page is-wide' : 'mk-page'} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
+        <div key={loc.pathname} className={(/^\/(year\/|$)/.test(loc.pathname) && !/\/(additions|subjects\/)/.test(loc.pathname) ? 'mk-page is-wide' : 'mk-page') + (moved.current ? ' is-next' : '')}>
         {c.error && <p className="mk-empty mk-loaderr" role="alert">{t('loadErr')}{' '}<button type="button" className="mk-linkbtn" onClick={c.reload}>{t('retry')}</button></p>}
         <Routes>
             <Route path="/" element={<>{bar()}<Home mods={c.mods} loading={c.loading} /></>} />
@@ -644,7 +658,7 @@ function Shell() {
             <Route path="/year/:y/:slug/additions/:id" element={<ModuleRoute c={c} bar={bar} view="item" />} />
             <Route path="*" element={<>{bar([{ to: '/', label: t('crumbHome') }])}<p className="mk-empty">{t('notFoundModule')}</p></>} />
         </Routes>
-        </motion.div>
+        </div>
         <ExamNotice />
         <ContentGuard />
         <VisitBeacon />
@@ -656,7 +670,7 @@ function Shell() {
         </footer> : <footer className="mk-foot">
             <div className="mk-foot-top">
                 <div className="mk-foot-brand">
-                    <Link to="/" className="mk-mark" aria-label="MedKey"><img className="mk-logo-c" src={logo} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-s" src={logoSand} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-p" src={logoPurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-d" src={logoDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-sd" src={logoSandDark} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /><img className="mk-logo-wp" src={logoWhitePurple} alt="MedKey" width="600" height="458" loading="lazy" decoding="async" /></Link>
+                    <Link to="/" className="mk-mark" aria-label="MedKey"><Logo /></Link>
                     <p>{t('footer')}</p>
                 </div>
                 <nav className="mk-foot-col" aria-label={t('footLinks')}>
@@ -681,7 +695,7 @@ function Shell() {
                 </span>
             </p>
         </footer>}
-    </div></MotionConfig>;
+    </div>;
 }
 
 export function App() {

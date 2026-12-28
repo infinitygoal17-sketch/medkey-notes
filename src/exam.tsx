@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { getSb } from './lib';
+import { getSb, maySignedIn } from './lib';
 import { useI18n } from './i18n';
 import { xlsxBlob, type Cell } from './xlsx';
 import { ExamSheet, TitleParts, countQ, fmtWhen, type Kind, type Pub } from './exam-sheet';
@@ -129,6 +129,7 @@ function useT() {
    accepts it for saving and handing in. Never waits more than 8 seconds for the renewal. */
 let lastTok = '';
 async function token() {
+    if (!lastTok && !maySignedIn()) return '';
     try {
         const t = await Promise.race([
             (async () => { const { data } = await (await getSb()).auth.getSession(); return data.session?.access_token || ''; })(),

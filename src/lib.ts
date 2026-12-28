@@ -1,6 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export const getSb = () => import('./sb').then(m => m.sb);
+/* Most visitors never sign in. The account code (60 KB) is only fetched when this device holds a
+   session, or when Google has just sent the visitor back with one. */
+export const maySignedIn = () => {
+  try {
+    if (/[?#&](code|access_token|error|error_description)=/.test(location.search + location.hash)) return true;
+    for (let i = 0; i < localStorage.length; i++) if (/^sb-.+-auth-token/.test(localStorage.key(i) || '')) return true;
+    return false;
+  } catch { return true; }
+};
+/* The public exam list. The notice, the year page and the exams page ask for it at the same moment:
+   they share one request. */
+let exams: { at: number; p: Promise<any> } | null = null;
+export const examList = (): Promise<any> => {
+  if (!exams || Date.now() - exams.at > 15_000) {
+    const p = fetch('/api/exam', { cache: 'no-store' }).then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+    exams = { at: Date.now(), p }; p.catch(() => { exams = null; });
+  }
+  return exams.p;
+};
 
 export type Mod = { id: string; year: number; slug: string; name: string; position: number };
 export type Subject = { id: string; year: number; module: string; name: string; position: number; created_at: string };
@@ -26,14 +45,18 @@ export function useSession() {
       if (e) { const sb = await getSb(); const { data } = await sb.from('owners').select('email').limit(1); setOwner(!!data?.length); } else setOwner(false);
       setReady(true);
     };
-    let unsub = () => {}; let gone = false;
-    getSb().then(sb => {
+    let unsub = () => {}; let gone = false, begun = false;
+    const begin = () => { if (begun) return; begun = true; getSb().then(sb => {
       if (gone) return;
       sb.auth.getSession().then(({ data }) => apply(data.session?.user.email ?? null));
       const { data: sub } = sb.auth.onAuthStateChange((_e, s) => { apply(s?.user.email ?? null); });
       unsub = () => sub.subscription.unsubscribe();
-    });
-    return () => { gone = true; unsub(); };
+    }); };
+    // signing in happens on Google's page, or in another tab: both leave the session in storage
+    const other = (e: StorageEvent) => { if (e.key?.startsWith('sb-')) begin(); };
+    if (maySignedIn()) begin(); else setReady(true);
+    addEventListener('storage', other);
+    return () => { gone = true; unsub(); removeEventListener('storage', other); };
   }, []);
   return { email, ready, owner };
 }
@@ -42,11 +65,17 @@ export function useSession() {
    Flip VITE_ALLOW_DIRECT_READS to false in the same change that revokes them. */
 const ALLOW_DIRECT = String(import.meta.env.VITE_ALLOW_DIRECT_READS ?? 'true') !== 'false';
 
+/* The public catalogue as this device last saw it: a returning visitor reads it at once while the
+   fresh copy is on its way. `loading` stays true until that copy arrives. */
+const CAT_KEY = 'medkey-cat.v1';
+const lastCat = (): { modules?: Mod[]; files?: FileRow[]; subjects?: Subject[] } => { try { return JSON.parse(localStorage.getItem(CAT_KEY) || '{}') || {}; } catch { return {}; } };
+
 export function useCatalog(key: string | null) {
-  const [mods, setMods] = useState<Mod[]>([]);
-  const [files, setFiles] = useState<FileRow[]>([]);
+  const [seen] = useState(lastCat);
+  const [mods, setMods] = useState<Mod[]>(seen.modules ?? []);
+  const [files, setFiles] = useState<FileRow[]>(seen.files ?? []);
   const [adds, setAdds] = useState<Addition[]>([]);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [subjects, setSubjects] = useState<Subject[]>(seen.subjects ?? []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [tick, setTick] = useState(0);
@@ -57,6 +86,7 @@ export function useCatalog(key: string | null) {
         if (!live) return;
         setMods((m ?? []) as Mod[]); setFiles((f ?? []) as FileRow[]); setAdds((a ?? []) as Addition[]); setSubjects((sj ?? []) as Subject[]);
         setError(false); setLoading(false);
+        try { localStorage.setItem(CAT_KEY, JSON.stringify({ modules: m ?? [], files: f ?? [], subjects: sj ?? [] })); } catch {}
       };
       // index.html already started this request; take it when we have no module key.
       const pre = (window as unknown as { __mkPre?: Promise<any> | null }).__mkPre;

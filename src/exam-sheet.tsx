@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from './i18n';
 import { useProgress } from './ink';
-import { getSb } from './lib';
+import { examList, getSb } from './lib';
 import { Arw } from './ui';
 
 /* One exam as the sheet you will sit in front of: bubbles down the side, a stamp for its state.
@@ -65,7 +65,7 @@ export function useExams(email: string | null, ready: boolean) {
     const [list, setList] = useState<Pub[] | null>(null);
     const [done, setDone] = useState<Map<string, Done>>(new Map());
     const [err, setErr] = useState(false);
-    useEffect(() => { fetch('/api/exam', { cache: 'no-store' }).then(r => (r.ok ? r.json() : Promise.reject())).then(j => setList(j.exams || [])).catch(() => setErr(true)); }, []);
+    useEffect(() => { examList().then(j => setList(j.exams || [])).catch(() => setErr(true)); }, []);
     useEffect(() => {
         if (!ready || !email) { setDone(new Map()); return; }
         let live = true;

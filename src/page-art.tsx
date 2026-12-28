@@ -34,7 +34,7 @@ export function PageArt({ kinds, marks = true, print = true, lead = 40, step = 1
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const near = (p: number, i: number, half: number, rise: number) => clamp((half - Math.abs(p - .27 - i * .15)) * rise);
 /* Where everything stands at p of the way through. Only what changed since the last frame is written. */
-function turn(el: HTMLElement, p: number) {
+export function turn(el: HTMLElement, p: number) {
     const put = (e: HTMLElement, k: string, v: number) => { const s = v.toFixed(4); if (e.style.getPropertyValue(k) !== s) e.style.setProperty(k, s); };
     const open = clamp((p - .07) * 8) * (1 - clamp((p - .84) * 9));
     el.querySelectorAll<HTMLElement>('.mk-lay').forEach(l => put(l, '--lo', open));
@@ -44,9 +44,9 @@ function turn(el: HTMLElement, p: number) {
 }
 
 /* The Book comes apart while the page is held still: each corrected page slides out with its mark being
-   drawn, then everything goes back in and the Book closes, up to date. Driven only by the scroll (the section is 430vh tall, so 330vh of travel). */
+   drawn, then everything goes back in and the Book closes, up to date. Driven only by the scroll (the section is 360vh tall, so 260vh of travel). */
 export function BookApart({ id, heading, intro, end, items }: { id: string; heading: React.ReactNode; intro: string; end: string; items: { kind: UpdateKind; name: string; text: string }[] }) {
-    const ref = useProgress<HTMLElement>(0, -3.3, turn);
+    const ref = useProgress<HTMLElement>(0, -2.6, turn);
     return <section ref={ref} className="mk-apart" id={id}>
         <div className="mk-apart-stage">
             <div className="mk-apart-tx">

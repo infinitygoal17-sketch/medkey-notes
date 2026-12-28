@@ -629,8 +629,10 @@ html.mk-theming, html.mk-theming *, html.mk-theming *::before, html.mk-theming *
     background: var(--card); border: 1.5px solid var(--line);
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 10px 24px -14px rgba(18,33,47,.5);
-    transition: border-color .2s;
+    opacity: 0; transform: scale(.6); pointer-events: none;
+    transition: border-color .2s, opacity .25s ease, transform .3s cubic-bezier(.3, 1.5, .5, 1);
 }
+.mk-top.is-on { opacity: 1; transform: none; pointer-events: auto; }
 .mk-top:hover { border-color: var(--acc); }
 .mk-top svg { width: 26px; height: 10px; }
 .mk-top svg path { stroke: var(--acc); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }

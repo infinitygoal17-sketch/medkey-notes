@@ -505,7 +505,7 @@ html[data-theme='purpledark'] .mk-foot-brand .mk-mark img.mk-logo-wp { display: 
 .mk-notice-tx small { font-size: 12.5px; font-weight: 600; color: var(--acc-text); }
 .mk-notice.is-live .mk-notice-tx small { color: #d1343a; }
 html[data-theme='dark'] .mk-notice.is-live .mk-notice-tx small, html[data-theme='sanddark'] .mk-notice.is-live .mk-notice-tx small, html[data-theme='purpledark'] .mk-notice.is-live .mk-notice-tx small { color: #ff8a8d; }
-.mk-notice-tx b { font-size: 15.5px; font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-notice-tx b { font-size: 15.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mk-notice-tx span { font-size: 13px; color: var(--mute); }
 .mk-notice-acts { display: flex; align-items: center; gap: 6px; flex: none; }
 .mk-notice-go { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--acc-btn); color: var(--acc-btn-ink) !important; font-weight: 600; font-size: 14.5px; }

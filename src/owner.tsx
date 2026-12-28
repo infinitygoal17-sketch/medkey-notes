@@ -5,6 +5,7 @@ import { sb } from './sb';
 import { fmtSize, kindOf, type Mod, type FileRow, type Addition, type Subject } from './lib';
 import { KIND_LABEL, KindIcon, kindStyle } from './kinds';
 import { useI18n, fmtDate } from './i18n';
+import { MotionConfig } from 'framer-motion';
 import { GlassStats } from './components/glass-stats';
 import { OwnerExams } from './exam';
 import { OwnerPush } from './notify';
@@ -350,11 +351,11 @@ export function Owner({ c }: { c: C }) {
             </li>)}</ul>
         </>}
         <h2>{h.nums}</h2>
-        <GlassStats caption={t('statCaption')} items={[
+        <MotionConfig reducedMotion="user"><GlassStats caption={t('statCaption')} items={[
             { key: 'subjects', value: num(c.subjects.length), label: t('statSubjects'), chip: pctChip(c.subjects.filter(s => c.adds.some(a => a.subject_id === s.id)).length, c.subjects.length, 'statWithAdds') },
             { key: 'modules', value: num(c.mods.length), label: t('statModules'), chip: pctChip(c.mods.filter(m => c.files.some(f => f.year === m.year && f.module === m.slug)).length, c.mods.length, 'statWithNotes') },
             { key: 'adds', value: num(c.adds.length), label: t('statAdditions'), chip: pctChip(c.adds.filter(a => a.file_path).length, c.adds.length, 'statWithFile'), mute: !c.loading && c.adds.length === 0 },
             { key: 'visitors', value: vis ? String(vis.visitors) : '—', label: t('statVisitors'), chip: vis ? t('statViews', { n: vis.views }) : '—', mute: !vis },
-        ]} />
+        ]} /></MotionConfig>
     </section>;
 }

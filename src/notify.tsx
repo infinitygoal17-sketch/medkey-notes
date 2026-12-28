@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Bell, BellOff, BellRing, Clock, Send, X } from 'lucide-react';
 import { useI18n } from './i18n';
+import { examList } from './lib';
 
 const T = {
     ar: {
@@ -146,7 +147,7 @@ export function ExamNotice() {
     const [hidden, setHidden] = useState<string[]>(() => { try { return JSON.parse(sessionStorage.getItem(HIDE_KEY) || '[]'); } catch { return []; } });
     const [now, setNow] = useState(Date.now());
     const load = useCallback(() => {
-        fetch('/api/exam', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(j => { if (j && Array.isArray(j.exams)) { setList(j.exams); setNow(Date.now()); } }).catch(() => {});
+        examList().then(j => { if (Array.isArray(j?.exams)) { setList(j.exams); setNow(Date.now()); } }).catch(() => {});
     }, []);
     useEffect(() => {
         load();
@@ -182,7 +183,7 @@ type Stats = { devices: number; byYear: Record<string, number>; log: { kind: str
 export function OwnerPush({ token }: { token: () => Promise<string | null> }) {
     const { x, lang } = useN();
     const [exams, setExams] = useState<Ex[]>([]);
-    useEffect(() => { fetch('/api/exam', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(j => { if (j && Array.isArray(j.exams)) setExams(j.exams); }).catch(() => {}); }, []);
+    useEffect(() => { examList().then(j => { if (Array.isArray(j?.exams)) setExams(j.exams); }).catch(() => {}); }, []);
     const [stats, setStats] = useState<Stats | null>(null);
     const [busy, setBusy] = useState('');
     const [msg, setMsg] = useState('');

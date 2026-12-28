@@ -22,10 +22,12 @@ export type SceneOpts = {
     text: SceneText[];             // five of them
     displayFont: string;           // the site's heading font, as resolved by the browser
     still: boolean;                // reduced motion
+    bare?: boolean;                // no heartbeat: used to photograph the shelf (scripts/shelf-photos.cjs)
+    onSlow?: () => void;           // this device cannot keep up, even with a smaller picture
     onBox: (i: number, box: { x: number; y: number; w: number; h: number }) => void; // where each book is on screen
     onHover: (i: number | null) => void;
 };
-export type BookScene = { open: (i: number, done: () => void) => void; focus: (i: number | null) => void; pick: (x: number, y: number) => number | null; point: (x: number, y: number) => void; dispose: () => void };
+export type BookScene = { open: (i: number, done: () => void) => void; focus: (i: number | null) => void; pick: (x: number, y: number) => number | null; point: (x: number, y: number) => void; setMeta: (meta: string[]) => void; dispose: () => void };
 
 const W = 1.78, H = 2.5, C = 0.034;               // cover width, height, board thickness
 const TH = [0.5, 0.46, 0.52, 0.44, 0.48];         // each book's thickness
@@ -120,8 +122,10 @@ export async function createBookScene(o: SceneOpts): Promise<BookScene> {
 
     /* The covers are lettered in the site's own fonts: wait for them, but not for ever. */
     const face = o.displayFont;
+    /* only weights the page itself already uses, so the scene downloads no font of its own */
+    const small = lang === 'ar' ? `'IBM Plex Sans Arabic', sans-serif` : `Inter, sans-serif`;
     await Promise.race([
-        Promise.all([document.fonts.load(`80px ${face}`, o.text[0].title.join(' ')), document.fonts.load(`600 40px ${face}`, 'MedKey'), document.fonts.load(`500 40px 'IBM Plex Sans Arabic'`, o.text[0].meta), document.fonts.load(`700 60px Inter`, 'MedKey')]),
+        Promise.all([document.fonts.load(`80px ${face}`, o.text[0].title.join(' ')), document.fonts.load(`600 40px ${small}`, 'MedKey ' + o.text[0].title[0])]),
         new Promise(r => setTimeout(r, 1800)),
     ]).catch(() => {});
 
@@ -166,7 +170,7 @@ export async function createBookScene(o: SceneOpts): Promise<BookScene> {
         c.strokeStyle = c.fillStyle = p.ink; c.lineCap = c.lineJoin = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.lineWidth = 3; c.strokeRect(44, 44, w - 88, h - 88);
         c.lineWidth = 1.5; c.strokeRect(56, 56, w - 112, h - 112);
-        c.direction = 'ltr'; c.font = `700 34px Inter, sans-serif`; c.fillText('MedKey', w / 2, 112);
+        c.direction = 'ltr'; c.font = `600 34px ${small}`; c.fillText('MedKey', w / 2, 112);
         const s = 10.4; c.save(); c.translate(w / 2 - 12 * s, 178); c.scale(s, s); c.lineWidth = .82;
         EMBLEM[i].forEach(d => c.stroke(new Path2D(d))); c.restore();
         c.direction = lang === 'ar' ? 'rtl' : 'ltr';
@@ -174,7 +178,7 @@ export async function createBookScene(o: SceneOpts): Promise<BookScene> {
         c.font = `${lang === 'ar' ? 400 : 600} ${size}px ${face}`;
         T.forEach((line, k) => { let f = size; while (c.measureText(line).width > w - 150 && f > 40) { f -= 4; c.font = `${lang === 'ar' ? 400 : 600} ${f}px ${face}`; } c.lineWidth = 2; c.strokeText(line, w / 2, 545 + k * size * 1.12); c.fillText(line, w / 2, 545 + k * size * 1.12); });
         c.lineWidth = 5; ecg(c, 120, 830, w - 240, 56);
-        c.font = `500 34px 'IBM Plex Sans Arabic', Inter, sans-serif`; c.fillText(o.text[i].meta, w / 2, 900);
+        c.font = `600 34px ${small}`; c.fillText(o.text[i].meta, w / 2, 900);
         c.restore();
     };
     const drawSpine = (i: number, t: number) => (p: Print) => {
@@ -185,16 +189,15 @@ export async function createBookScene(o: SceneOpts): Promise<BookScene> {
         c.direction = ar ? 'rtl' : 'ltr'; c.textAlign = 'start';
         let f = Math.round(h * (ar ? .56 : .5)); c.font = `${ar ? 400 : 600} ${f}px ${face}`;
         c.lineWidth = 2; c.strokeText(o.text[i].label, near, h * .5); c.fillText(o.text[i].label, near, h * .5);
-        c.textAlign = 'end'; c.font = `500 ${Math.round(h * .2)}px 'IBM Plex Sans Arabic', Inter, sans-serif`;
+        c.textAlign = 'end'; c.font = `600 ${Math.round(h * .2)}px ${small}`;
         c.fillText(o.text[i].meta, far, h * .5);
         c.restore();
         return f;
     };
 
     const spineH = (t: number) => Math.round(1280 * t / H);
-    const paint = () => {
-        books.forEach((b, i) => {
-            const t = TH[i], cloth = clothOf(i);
+    const paint = (i: number) => {
+            const b = books[i], t = TH[i], cloth = clothOf(i);
             const [coverM, spineM, plain] = cloths[i];
             for (const m of [coverM, spineM]) { m.map?.dispose(); m.metalnessMap?.dispose(); }
             const cv = printed(712, 1000, cloth, drawCover(i), aniso), sp = printed(1280, spineH(t), cloth, drawSpine(i, t), aniso);
@@ -202,13 +205,17 @@ export async function createBookScene(o: SceneOpts): Promise<BookScene> {
             spineM.map = sp.map; spineM.metalnessMap = spineM.roughnessMap = sp.surf;
             plain.color.copy(cloth);
             b.page.color.copy(bg);
-            const hc = canvasOf(1024, 1440), hx = hc.getContext('2d')!;
-            hx.fillStyle = '#' + css('--ink', '#12212f').getHexString(); hx.textAlign = 'center'; hx.textBaseline = 'middle'; hx.direction = lang === 'ar' ? 'rtl' : 'ltr';
-            hx.font = `${lang === 'ar' ? 400 : 600} 150px ${face}`; hx.lineWidth = 2; hx.strokeStyle = hx.fillStyle; hx.strokeText(o.text[i].label, 512, 620, 860); hx.fillText(o.text[i].label, 512, 620, 860);
-            hx.strokeStyle = '#' + accent.getHexString(); hx.lineWidth = 7; hx.lineCap = hx.lineJoin = 'round'; ecg(hx, 232, 800, 560, 74);
-            b.head.map?.dispose(); const ht = new CanvasTexture(hc); ht.colorSpace = SRGBColorSpace; ht.anisotropy = aniso; b.head.map = ht; b.head.needsUpdate = true;
+            b.head.map?.dispose(); b.head.map = null;
             [coverM, spineM, plain].forEach(m => { m.needsUpdate = true; });
-        });
+    };
+    /* The first page is only lettered for the book that is being opened. */
+    const paintHead = (i: number) => {
+        const b = books[i]; if (b.head.map) return;
+        const hc = canvasOf(1024, 1440), hx = hc.getContext('2d')!;
+        hx.fillStyle = '#' + css('--ink', '#12212f').getHexString(); hx.textAlign = 'center'; hx.textBaseline = 'middle'; hx.direction = lang === 'ar' ? 'rtl' : 'ltr';
+        hx.font = `${lang === 'ar' ? 400 : 600} 150px ${face}`; hx.lineWidth = 2; hx.strokeStyle = hx.fillStyle; hx.strokeText(o.text[i].label, 512, 620, 860); hx.fillText(o.text[i].label, 512, 620, 860);
+        hx.strokeStyle = '#' + accent.getHexString(); hx.lineWidth = 7; hx.lineCap = hx.lineJoin = 'round'; ecg(hx, 232, 800, 560, 74);
+        const ht = new CanvasTexture(hc); ht.colorSpace = SRGBColorSpace; ht.anisotropy = aniso; b.head.map = ht; b.head.needsUpdate = true;
     };
 
     /* ---- build the five books ---- */
@@ -245,7 +252,12 @@ export async function createBookScene(o: SceneOpts): Promise<BookScene> {
         books.push({ root, hinge, leaves, hit, page, head, home: { p: new Vector3(), q: new Quaternion(), s: SC[i] }, out: { p: new Vector3(), q: new Quaternion() }, hop: 0, vel: 0, lift: 0, want: 0, beat: false });
         (books[i] as Book & { print?: Mesh }).print = print;
     }
-    paint();
+    /* One book at a time, giving the page a chance to answer in between. */
+    const breathe = () => new Promise(r => setTimeout(r));
+    for (let i = 0; i < 5; i++) {
+        paint(i);
+        for (const m of cloths[i].slice(0, 2)) for (const t of [m.map, m.metalnessMap]) if (t) { renderer.initTexture(t); await breathe(); }
+    }
 
     /* ---- the heartbeat: one sheet of light in front of the books. Each cell of the sheet holds one
        beat; the shader measures the distance to its line, so corners stay round at any size.
@@ -278,7 +290,7 @@ export async function createBookScene(o: SceneOpts): Promise<BookScene> {
               #include <colorspace_fragment>
             }`,
     }));
-    const beat = new Mesh<BufferGeometry, ShaderMaterial>(new PlaneGeometry(1, 1), beatMat); beat.renderOrder = 5; beat.frustumCulled = false; scene.add(beat);
+    const beat = new Mesh<BufferGeometry, ShaderMaterial>(new PlaneGeometry(1, 1), beatMat); beat.renderOrder = 5; beat.frustumCulled = false; beat.visible = !o.bare; scene.add(beat);
     let half = 5, traceZ = 1;
     const setTrace = (h: number, z: number, y: number, u: { cell: number; off: number; k: number; amp: number; open: number; openAmp: number; w: number; tail: number }) => {
         half = h; traceZ = z; const top = Math.max(u.amp, u.openAmp) + .5;
@@ -332,7 +344,7 @@ export async function createBookScene(o: SceneOpts): Promise<BookScene> {
             return { w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
         };
         for (let k = 0; k < 26; k++) { const m = (lo + hi) / 2, f = fits(m); if (f.w > r.width || f.h > r.height) lo = m; else hi = m; }
-        const f = fits(hi); camDist = hi;
+        const f = fits(hi); camDist = hi; canvas.dataset.fit = `${f.w.toFixed(1)} ${f.h.toFixed(1)}`;
         off = { x: -(r.left + r.width / 2 - vw / 2) + f.cx, y: -(r.top + r.height / 2 - vh / 2) - f.cy };
         applyView(); cam.updateProjectionMatrix();
         /* The trace crosses the whole screen: small beats at the seams between books, tall ones on the open floor. */
@@ -389,8 +401,22 @@ export async function createBookScene(o: SceneOpts): Promise<BookScene> {
     /* ---- the loop ---- */
     const draw = () => renderer.render(scene, cam);
     let raf = 0, last = performance.now(), headS = 0;
+    /* Watch the first seconds. Too slow: draw a smaller picture. Still too slow: hand the shelf back to its photograph. */
+    let n = 0, sum = 0, before = 0, ratio = renderer.getPixelRatio(), settled = false;
+    const judge = (ms: number) => {
+        if (settled || ms > 600 || opening >= 0) return;
+        n++; if (n < 6) return;
+        sum += ms; if (sum < 900) return;
+        const avg = sum / (n - 5); n = sum = 0;
+        if (avg < 24) { settled = true; return; }
+        if (avg > 85 || (before && avg > 48 && avg > before * .85)) { settled = true; o.onSlow?.(); return; }
+        if ((before && avg > before * .85) || ratio <= .8) { settled = true; return; }
+        before = avg; ratio = Math.max(.75, ratio * .68); renderer.setPixelRatio(ratio); renderer.setSize(vw, vh, false);
+    };
     const frame = (now: number) => {
         raf = requestAnimationFrame(frame);
+        judge(now - last);
+        if (dead) return;
         const dt = Math.min(.05, (now - last) / 1000); last = now;
         if (document.visibilityState !== 'visible') return;
         headS += dt * (pile ? 2.5 : 4.4);
@@ -419,7 +445,7 @@ export async function createBookScene(o: SceneOpts): Promise<BookScene> {
         if (still) { done(); return; }
         opening = i; hover = null;
         const b = books[i], print = (b as Book & { print?: Mesh }).print!;
-        intro?.progress(1);
+        paintHead(i);
         const camP = cam.position.clone(), camQ = cam.quaternion.clone(), fwd = new Vector3(0, 0, -1).applyQuaternion(camQ);
         const tan = Math.tan(MathUtils.degToRad(cam.fov / 2)), T2 = TH[i] / 2;
         /* near: the whole book in view. deep: its first page is wider and taller than the screen. */
@@ -452,27 +478,19 @@ export async function createBookScene(o: SceneOpts): Promise<BookScene> {
     layout(); ro.observe(spot); ro.observe(document.documentElement);
     const onScroll = () => { if (opening < 0) { layout(); if (still) draw(); } };
     addEventListener('scroll', onScroll, { passive: true });
-    const mo = new MutationObserver(() => { readTheme(); beatMat.uniforms.uCol.value = accent; beatMat.uniforms.uDark.value = dark ? 1 : 0; paint(); if (still) draw(); });
+    const mo = new MutationObserver(() => { readTheme(); beatMat.uniforms.uCol.value = accent; beatMat.uniforms.uDark.value = dark ? 1 : 0; books.forEach((_, i) => paint(i)); if (still) draw(); });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    let intro: gsap.core.Timeline | null = null;
+    /* Shaders are built off the main thread where the browser can; nothing is shown until they are ready. */
+    await renderer.compileAsync(scene, cam).catch(() => {});
     if (still) { beatMat.uniforms.uHead.value = half * .3; draw(); }
-    else {
-        [.14, -.12, .1, -.15, .12].forEach((v, i) => { tilt[i] = v; drop[i] = 7; });
-        intro = gsap.timeline();
-        const order = pile ? [4, 3, 2, 1, 0] : [0, 1, 2, 3, 4];
-        order.forEach((i, k) => {
-            const land = .1 + k * .085;
-            intro!.to(drop, { [i]: 0, duration: .5, ease: 'power2.in', onComplete: () => { books[i].vel += .55; } }, land)
-                .to(tilt, { [i]: 0, duration: .3, ease: 'power2.out' }, land + .42);
-        });
-        headS = -1.2; raf = requestAnimationFrame(frame);
-    }
+    else { draw(); headS = -.6; last = performance.now(); raf = requestAnimationFrame(frame); }
 
     return {
         open, pick, point,
         focus: i => setHover(i),
+        setMeta: meta => { meta.forEach((m, i) => { if (o.text[i].meta !== m) { o.text[i].meta = m; paint(i); } }); if (still) draw(); },
         dispose: () => {
-            dead = true; cancelAnimationFrame(raf); tl?.kill(); intro?.kill(); ro.disconnect(); mo.disconnect(); removeEventListener('scroll', onScroll);
+            dead = true; cancelAnimationFrame(raf); tl?.kill(); ro.disconnect(); mo.disconnect(); removeEventListener('scroll', onScroll);
             cloths.flat().forEach(m => { m.map?.dispose(); m.metalnessMap?.dispose(); });
             books.forEach(b => (b.head.map as Texture | null)?.dispose());
             trash.forEach(x => x.dispose()); beat.geometry.dispose(); renderer.dispose(); renderer.forceContextLoss();
