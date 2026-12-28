@@ -22,9 +22,9 @@ const MX = .05, MY = { row: .16, pile: .07 }; // room around the books for their
                 const root = document.documentElement; if (theme === 'light') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme);
                 const { createBookScene } = await import('/src/components/book-scene.ts');
                 const N = lang === 'ar' ? ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة'] : ['One', 'Two', 'Three', 'Four', 'Five'];
-                const spot = document.querySelector('.mk-home-spot'), s = spot.getBoundingClientRect(), canvas = document.createElement('canvas'), box = [];
+                const spot = document.querySelector('.mk-home-in'), s = spot.getBoundingClientRect(), canvas = document.createElement('canvas'), box = [];
                 const links = [...document.querySelectorAll('.mk-home-bk > span')].map(e => e.firstChild.textContent);
-                const scene = await createBookScene({ canvas, spot, lang, still: true, bare: true, displayFont: getComputedStyle(document.querySelector('.mk-home h1')).fontFamily,
+                const scene = await createBookScene({ canvas, spot, lang, still: true, displayFont: getComputedStyle(document.querySelector('.mk-home h1')).fontFamily,
                     text: links.map((label, i) => ({ title: label.split(' '), label, meta: '' })), onBox: (i, q) => { box[i] = q; }, onHover: () => {} });
                 const k = canvas.width / innerWidth, [w, h] = canvas.dataset.fit.split(' ').map(Number), x = s.x + (s.width - w) / 2, y = s.y + (s.height - h) / 2;
                 const out = document.createElement('canvas'); out.width = width; out.height = Math.round(width * h * (1 + 2 * my) / (w * (1 + 2 * MX)));

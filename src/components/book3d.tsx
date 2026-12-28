@@ -1,13 +1,13 @@
 import React from 'react';
+import { ecgPath } from '../ecg';
 
 /* A printed MedKey book drawn in CSS 3D: spine, front cover and the top edge of the pages.
    The same faces serve the year shelf on the home page and the single book on a module's
    "The Book" page, so every book on the site is the same object. */
 
+const LINE = ecgPath(120, [60], 66, 17, 14);
 export function CoverPulse() {
-    return <svg className="mk-cv-ecg" viewBox="0 0 120 24" aria-hidden="true" focusable="false">
-        <path d="M0 14 H34 Q38 14 40 10 Q42 14 46 14 L52 14 L56 17 L61 3 L66 21 L70 14 H82 Q88 14 92 9 Q96 14 100 14 H120" />
-    </svg>;
+    return <svg className="mk-cv-ecg" viewBox="0 0 120 24" aria-hidden="true" focusable="false"><path d={LINE} /></svg>;
 }
 
 type Props = {

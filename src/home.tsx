@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from './i18n';
+import { Ecg, type Grid } from './ecg';
 import { Arw, LAST_KEY, YEARS, modulesLabel, reduced, saveYear } from './ui';
 import type { BookScene, SceneText } from './components/book-scene';
 import type { Mod } from './lib';
@@ -64,7 +65,7 @@ export function Home({ mods, loading }: { mods: Mod[]; loading: boolean }) {
     const first = useRef(w.__mkFall !== undefined);
     const [late, setLate] = useState(() => (w.__mkFall ? performance.now() - w.__mkFall : 0));
     useLayoutEffect(() => {
-        if (first.current) { first.current = false; return () => { w.__mkFall = undefined; }; }
+        if (first.current) { first.current = false; if (w.__mkFall) shot.current!.style.setProperty('--late', `${performance.now() - w.__mkFall | 0}ms`); return () => { w.__mkFall = undefined; }; }
         if (reduced()) return;
         const root = document.documentElement, im = new Image(); let gone = false;
         root.classList.remove('mk-fall'); w.__mkFall = 0; setLate(0); setMode('wait');
@@ -85,6 +86,19 @@ export function Home({ mods, loading }: { mods: Mod[]; loading: boolean }) {
         else { setGoing(i); setTimeout(() => nav(to, { state: { book: true } }), 300); }
     };
     const goRef = useRef(go); goRef.current = go;
+    /* One beat under every standing book; two or more, evenly, under the pile. As the light passes a book, it answers. */
+    const boxes = () => links.current.map(a => a!.getBoundingClientRect());
+    const isPile = (b: DOMRect[]) => Math.abs(b[0].left - b[1].left) < 40;
+    const grid = (el: HTMLElement, w: number): Grid => {
+        const b = boxes(), x = el.getBoundingClientRect().left;
+        if (isPile(b)) { const cell = w / Math.max(2, 2 * Math.round(w / 480)); return { cell, at: cell / 2 }; }
+        return { cell: Math.abs(b[0].left + b[0].width / 2 - b[4].left - b[4].width / 2) / 4, at: b[2].left + b[2].width / 2 - x };
+    };
+    const beat = (x: number) => {
+        const s = scene.current; if (!s) return;
+        const b = boxes(); if (isPile(b)) { s.thump(null); return; }
+        const i = b.findIndex(r => Math.abs(r.left + r.width / 2 - x) < r.width / 3); if (i >= 0) s.thump(i);
+    };
 
     useEffect(() => {
         if (!can3d()) { setMode('flat'); return; }
@@ -108,7 +122,7 @@ export function Home({ mods, loading }: { mods: Mod[]; loading: boolean }) {
             }));
             const code = import('./components/book-scene'), rest = new Promise<void>(r => { stop = landed(r); });
             Promise.all([code, rest]).then(([m]) => { if (gone) throw 0; return m.createBookScene({
-                canvas, spot: spot.current!, lang, text, still: reduced(), displayFont: getComputedStyle(head.current!).fontFamily,
+                canvas, spot: spot.current!, lang, text, still: reduced(), steady: sessionStorage.getItem(OFF) === '1', displayFont: getComputedStyle(head.current!).fontFamily,
                 onBox: (i, b) => {
                     const a = links.current[i], s = spot.current; if (!a || !s) return;
                     const r = s.getBoundingClientRect();
@@ -155,11 +169,9 @@ export function Home({ mods, loading }: { mods: Mod[]; loading: boolean }) {
             <p>{t('heroSub')}</p>
             {last && <Link to={`/year/${last.year}/${last.slug}`} className="mk-home-cont"><span>{t('continueAt')}</span><b dir="auto">{last.name}</b><Arw size={17} /></Link>}
         </div>
-        <div className="mk-home-spot" ref={spot} data-go={going ?? undefined}><div className="mk-home-box">
+        <div className="mk-home-spot" data-go={going ?? undefined}><div className="mk-home-box"><div className="mk-home-in" ref={spot}>
             <div className="mk-shot" aria-hidden="true" ref={shot} style={{ '--late': `${late | 0}ms` } as React.CSSProperties}><i />{YEARS.map(y => <b key={lang + y} />)}</div>
-            {mode === 'flat' && <svg className="mk-shot-ecg" viewBox="0 0 1920 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                {['', 'is-run'].map(c => <path key={c} className={c} pathLength={1} d="M0 62 H0 Q14 62 22 50 Q30 62 42 62 H58 L68 70 L81 6 L96 86 L106 62 H128 Q144 62 152 46 Q160 62 174 62 H320 Q334 62 342 50 Q350 62 362 62 H378 L388 70 L401 6 L416 86 L426 62 H448 Q464 62 472 46 Q480 62 494 62 H640 Q654 62 662 50 Q670 62 682 62 H698 L708 70 L721 6 L736 86 L746 62 H768 Q784 62 792 46 Q800 62 814 62 H960 Q974 62 982 50 Q990 62 1002 62 H1018 L1028 70 L1041 6 L1056 86 L1066 62 H1088 Q1104 62 1112 46 Q1120 62 1134 62 H1280 Q1294 62 1302 50 Q1310 62 1322 62 H1338 L1348 70 L1361 6 L1376 86 L1386 62 H1408 Q1424 62 1432 46 Q1440 62 1454 62 H1600 Q1614 62 1622 50 Q1630 62 1642 62 H1658 L1668 70 L1681 6 L1696 86 L1706 62 H1728 Q1744 62 1752 46 Q1760 62 1774 62 H1920" />)}
-            </svg>}
+            <Ecg className="mk-home-ecg" grid={grid} onBeat={beat} />
             <nav aria-label={t('pickYear')}>{YEARS.map((y, i) => <a
                 key={y} href={`/year/${y}`} ref={el => { links.current[i] = el; }} className="mk-home-bk"
                 onFocus={e => { if (e.currentTarget.matches(':focus-visible')) scene.current?.focus(i); }}
@@ -168,7 +180,7 @@ export function Home({ mods, loading }: { mods: Mod[]; loading: boolean }) {
                 onPointerLeave={() => { if (!scene.current) setHover(null); }}
                 onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); e.stopPropagation(); go(i); }}
             ><span>{t('yearTitle', { y: d.yearName[y] })}<small>{modulesLabel(lang, t, counts[i])}</small></span></a>)}</nav>
-        </div></div>
+        </div></div></div>
         <p className="mk-home-hint" aria-live="polite">{hover === null ? t('shelfHint') : t('openYear', { y: d.yearName[hover + 1] })}</p>
     </section>;
 }

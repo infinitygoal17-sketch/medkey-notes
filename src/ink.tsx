@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Ecg } from './ecg';
 import { reduced } from './ui';
 
 /* Motion that means something: words are written, lines are drawn, and both answer the scroll.
@@ -67,13 +68,8 @@ export function Write({ children, as: As = 'span', className = '', delay = 0, sp
         }));
 }
 
-/* A heartbeat drawn by the scroll: the rule that opens a section. */
-export function PulseRule({ className = '' }: { className?: string }) {
-    const ref = useProgress<HTMLDivElement>(.98, .62);
-    return <div ref={ref} className={`mk-prule ${className}`} aria-hidden="true">
-        <svg viewBox="0 0 600 40" preserveAspectRatio="none"><path pathLength={1} d="M0 28 H236 Q250 28 256 22 Q262 28 272 28 L282 28 L288 33 L298 3 L309 38 L316 28 H334 Q348 28 356 18 Q364 28 376 28 H600" /></svg>
-    </div>;
-}
+/* The heartbeat that opens a section. */
+export const PulseRule = ({ className = '' }: { className?: string }) => <div className={`mk-prule ${className}`}><Ecg /></div>;
 
 /* A Lucide icon that draws itself: every stroke gets the same nominal length. */
 export function Drawn({ children, className = '' }: { children: React.ReactNode; className?: string }) {

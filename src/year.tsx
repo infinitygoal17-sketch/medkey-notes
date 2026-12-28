@@ -4,6 +4,7 @@ import { BookOpen, RefreshCw } from 'lucide-react';
 import { Book3D } from './components/book3d';
 import { ExamSheet, useExams } from './exam-sheet';
 import { useI18n } from './i18n';
+import { ecgPath } from './ecg';
 import { PulseRule, useProgress, useSeen, Write } from './ink';
 import { KIND_DESC, KIND_LABEL, KIND_ORDER } from './kinds';
 import type { Mod, Subject } from './lib';
@@ -101,10 +102,11 @@ function DotHeart() {
     return <div ref={mark} className="mk-heart" aria-hidden="true"><canvas ref={ref} /></div>;
 }
 
+const BAND = ecgPath(1200, [120, 360, 600, 840, 1080], 210, 64, 52);
 export function GroupBand() {
     const { t } = useI18n();
     return <section className="mk-tgband has-heart" aria-labelledby="mk-tg-h">
-        <svg className="mk-tgband-ecg" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 H180 L190 40 L198 46 L210 8 L222 52 L230 40 H330 Q345 30 360 40 H600" /></svg>
+        <svg className="mk-tgband-ecg" viewBox="0 0 1200 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d={BAND} /></svg>
         <DotHeart />
         <div className="mk-tgband-tx">
             <Write as="h2" id="mk-tg-h">{t('tgGroup')}</Write>
